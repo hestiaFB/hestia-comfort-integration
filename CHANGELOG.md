@@ -1,5 +1,23 @@
 ## À venir
 
+## 3.3.0b1 — Ma maison, une fiche pour toutes les briques
+
+### Nouveautés
+
+- « Ma maison », dans le menu Hestia-FB, sous « Accueil Hestia-FB » : la maison décrite une fois, lue par Confort, Chauffage et Énergie. Onze questions, une à la fois, comme « Votre station » dans Hestia Weather : le type de logement, l'époque de construction, les travaux d'isolation, le vitrage, les murs, le chauffage principal et l'appoint, l'eau chaude, le nombre d'habitants, les pièces et la surface chauffée. Chaque question accepte « Je ne sais pas ».
+- Les pièces sont les zones de Home Assistant, avec leur surface, leur hauteur sous plafond, les côtés de leurs fenêtres et une case « Chauffée ». La surface chauffée de la maison est la somme des pièces chauffées, ou un chiffre tapé à la main. Le jardin et la terrasse restent hors de la maison.
+- « Ajouter une pièce » crée la zone dans Home Assistant, ou une pièce connue de Hestia seule, comme un couloir ou un escalier. Hestia ne renomme et ne supprime jamais une zone.
+- L'Accueil invite à décrire la maison tant que la fiche n'est pas remplie.
+
+### Améliorations
+
+- Confort reprend une seule fois dans la fiche ce qu'il sait déjà : la surface et la hauteur de chaque pièce liée à une zone, le vitrage et les murs de « Votre maison ». Ensuite, une surface ou une hauteur changée sur la fiche revient dans la pièce de Confort, et une surface changée dans Confort va sur la fiche. Il n'y a plus qu'un seul chiffre.
+- Le passage de l'ancien nom au nom Hestia ne réécrit plus vos tableaux de bord ni vos automatisations : une réparation de Home Assistant liste ce qu'il reste à changer vous-même, et part toute seule une fois tout changé (comme dans Hestia Weather).
+
+### Socle du panneau 1.25
+
+### Moteur de conseil 3.23.1 — inchangé
+
 ## 3.2.3b1 — Moins de demandes au Salon · Cuisine
 
 ### Améliorations

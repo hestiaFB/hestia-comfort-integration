@@ -255,8 +255,8 @@
   },
   "issues": {
     "migration_manual": {
-      "title": "Hestia Comfort: a few lines to change by hand",
-      "description": "Hestia Comfort's technical name is now “hestia_comfort”. Your rooms, settings, learning, history and statistics were kept, and what was made in the interface was updated.\n\nThese hand-written files still use the former name (line numbers in brackets). Replace it there with “hestia_comfort” (or “hestia-comfort” for the cards):\n\n{items}"
+      "title": "Hestia Comfort: a few things to change yourself",
+      "description": "Hestia Comfort's technical name is now “hestia_comfort”. Your rooms, settings, learning, history and statistics were kept.\n\nHestia Comfort never changes your automations, files, dashboards or other integrations' settings. The ones listed still use the former name: replace it with “hestia_comfort” (“hestia-comfort” for the cards, “/hestia” for the panel). In a Hestia Comfort card, choose the room again.\n\nFiles have their line numbers in brackets, dashboards their address:\n\n{items}\n\nThis message goes by itself at the next start, once everything is changed."
     },
     "migration_restart": {
       "title": "Hestia Comfort: restart Home Assistant",

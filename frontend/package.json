@@ -1,6 +1,6 @@
 {
   "name": "hestia-comfort-configuration",
-  "version": "3.2.3b1",
+  "version": "3.3.0b1",
   "private": true,
   "type": "module",
   "scripts": {
