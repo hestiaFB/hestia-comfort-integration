@@ -185,9 +185,11 @@ class DomainMigrationTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await Store(hass, 1, f"hestia_comfort.{name}.{salon.entry_id}").async_load(),
                              {"room": salon.entry_id, "kind": name, "openings": 12})
             self.assertFalse((self.config / ".storage" / f"{OLD}.{name}.{self.ids['salon']}").exists())
-        # The dashboard's cards.
+        # The dashboard is the user's: never rewritten (HACS review, socle copy of 24 November); the repair lists it by its address.
         cards = (await hass.data["lovelace"].dashboards[None].async_load(False))["views"][0]["cards"]
-        self.assertEqual(cards, [{"type": "custom:hestia-comfort-card", "entry_id": salon.entry_id}, {"type": "custom:hestia-comfort-home-card"}])
+        self.assertEqual([c["type"] for c in cards], [f"custom:{OLD.replace('_', '-')}-card", f"custom:{OLD.replace('_', '-')}-home-card"])
+        items = ir.async_get(hass).issues[("hestia_comfort", "migration_manual")].translation_placeholders["items"].splitlines()
+        self.assertIn("- /lovelace", items)
         # The former folder is gone; a restart is asked for.
         self.assertFalse((self.config / "custom_components" / OLD).exists())
         self.assertIn(("hestia_comfort", "migration_restart"), ir.async_get(hass).issues)

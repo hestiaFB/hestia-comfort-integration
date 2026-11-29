@@ -12,6 +12,7 @@
 ### Améliorations
 
 - Confort reprend une seule fois dans la fiche ce qu'il sait déjà : la surface et la hauteur de chaque pièce liée à une zone, le vitrage et les murs de « Votre maison ». Ensuite, une surface ou une hauteur changée sur la fiche revient dans la pièce de Confort, et une surface changée dans Confort va sur la fiche. Il n'y a plus qu'un seul chiffre.
+- Le passage de l'ancien nom au nom Hestia ne réécrit plus vos tableaux de bord ni vos automatisations : une réparation de Home Assistant liste ce qu'il reste à changer vous-même, et part toute seule une fois tout changé (comme dans Hestia Weather).
 
 ### Socle du panneau 1.25
 
