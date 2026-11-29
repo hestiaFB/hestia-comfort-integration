@@ -1,0 +1,70 @@
+"""« Ma maison » (socle 1.25): Confort hands its rooms' size to the sheet once, writes there what the person changes in
+Confort, and takes back what the person changes on the sheet."""
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from homeassistant.config_entries import ConfigEntries, ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar, floor_registry as fr, frame
+from custom_components.hestia_comfort import home_sheet, socle
+from custom_components.hestia_comfort.configuration import ROOM_NUMBERS
+
+
+class HomeSheetTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.hass = HomeAssistant(self.temp.name)
+        frame.async_setup(self.hass)
+        self.hass.config_entries = ConfigEntries(self.hass, {})
+        await self.hass.config_entries.async_initialize()
+        await fr.async_load(self.hass)
+        await ar.async_load(self.hass)
+        areas = ar.async_get(self.hass)
+        self.living = areas.async_create("Séjour").id
+        self.bedroom = areas.async_create("Chambre").id
+
+    async def asyncTearDown(self):
+        await self.hass.async_stop()
+        self.temp.cleanup()
+
+    def room(self, name, area_id, built):
+        entry = ConfigEntry(domain="hestia_comfort", title=name, unique_id=area_id, version=1, minor_version=1, source="user",
+                            data={"name": name, "area_id": area_id}, options={"room": built}, discovery_keys={}, subentries_data=[])
+        self.hass.config_entries._entries[entry.entry_id] = entry
+        return entry
+
+    def test_the_bounds_are_confort_s_own(self):
+        self.assertEqual(home_sheet.ROOM_NUMBERS, ROOM_NUMBERS)
+
+    async def test_confort_fills_the_sheet_once_and_never_over_an_answer(self):
+        self.room("Séjour", self.living, {"surface": 34, "height": 2.6, "outside": ["S"], "uses": "living"})
+        self.room("Chambre", self.bedroom, {"surface": 12})
+        await socle.async_set_room(self.hass, self.bedroom, {"surface": 14})
+        await home_sheet.async_follow(self.hass, {"vitrage": "double", "murs": "heavy"})
+        home = await socle.async_home(self.hass)
+        rooms = {r["name"]: r for r in home["rooms"]}
+        self.assertEqual((rooms["Séjour"]["surface"], rooms["Séjour"]["height"], rooms["Séjour"]["sides"]), (34, 2.6, []))
+        self.assertEqual(rooms["Séjour"]["from"], "hestia_comfort")
+        self.assertEqual(rooms["Chambre"]["surface"], 14)  # the person's answer stays
+        self.assertEqual(home["house"], {"vitrage": "double", "murs": "lourds"})
+
+    async def test_the_sheet_leads_afterwards(self):
+        entry = self.room("Chambre", self.bedroom, {"surface": 12, "uses": "bedroom"})
+        await home_sheet.async_follow(self.hass, {})
+        await socle.async_set_room(self.hass, self.bedroom, {"surface": 13.5, "height": 2.4})
+        await self.hass.async_block_till_done()
+        self.assertEqual(entry.options["room"], {"surface": 13.5, "height": 2.4, "uses": "bedroom"})
+        # A figure Confort cannot hold stays on the sheet only.
+        await socle.async_set_room(self.hass, self.bedroom, {"surface": 300})
+        await self.hass.async_block_till_done()
+        self.assertEqual(entry.options["room"]["surface"], 13.5)
+
+    async def test_a_room_saved_in_confort_writes_the_sheet(self):
+        await home_sheet.async_give(self.hass, self.living, {"room": {"surface": 30, "height": 2.5}})
+        living = next(r for r in (await socle.async_home(self.hass))["rooms"] if r["name"] == "Séjour")
+        self.assertEqual((living["surface"], living["height"], living["from"]), (30, 2.5, "hestia_comfort"))
+        await home_sheet.async_give(self.hass, None, {"room": {"surface": 30}})  # a room without an area: nothing
+        await home_sheet.async_give(self.hass, "gone", {"room": {"surface": 30}})  # never fails the save

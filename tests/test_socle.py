@@ -378,3 +378,106 @@ class CardResourceTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HomeSheetTests(unittest.IsolatedAsyncioTestCase):
+    """« Ma maison » (socle 1.25): one description of the home, kept by the socle and read by every brick."""
+
+    async def asyncSetUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.hass = HomeAssistant(self.temp.name)
+        await fr.async_load(self.hass)
+        await ar.async_load(self.hass)
+        floors = fr.async_get(self.hass)
+        self.ground = floors.async_create("Rez-de-chaussée", level=0).floor_id
+        areas = ar.async_get(self.hass)
+        self.living = areas.async_create("Séjour", floor_id=self.ground).id
+        self.bedroom = areas.async_create("Chambre").id
+        self.garden = areas.async_create("Jardin").id
+
+    async def asyncTearDown(self):
+        await self.hass.async_stop()
+        self.temp.cleanup()
+
+    async def test_the_rooms_follow_the_areas_and_the_garden_stays_outside(self):
+        home = await socle.async_home(self.hass)
+        self.assertEqual([r["name"] for r in home["rooms"]], ["Séjour", "Chambre"])
+        self.assertEqual(home["rooms"][0]["floor"], "Rez-de-chaussée")
+        self.assertEqual(home["aside"], [{"area_id": self.garden, "name": "Jardin"}])
+        self.assertIsNone(home["surface"])
+
+    async def test_the_surface_is_the_sum_of_the_heated_rooms_unless_typed(self):
+        await socle.async_set_room(self.hass, self.living, {"surface": 30, "height": 2.6})
+        await socle.async_set_room(self.hass, self.bedroom, {"surface": 12})
+        home = await socle.async_home(self.hass)
+        self.assertEqual((home["surface"], home["surface_source"]), (42, "rooms"))
+        self.assertEqual(home["volume"], 30 * 2.6 + 12 * 2.5)  # the usual height where none is given
+        home = await socle.async_set_room(self.hass, self.bedroom, {"heated": False})
+        self.assertEqual(home["surface"], 30)
+        home = await socle.async_set_house(self.hass, {"surface": 95})
+        self.assertEqual((home["surface"], home["surface_source"], home["rooms_surface"]), (95, "manual", 30))
+        home = await socle.async_set_house(self.hass, {"surface": None})
+        self.assertEqual(home["surface_source"], "rooms")
+
+    async def test_answers_are_checked_and_i_dont_know_is_remembered(self):
+        home = await socle.async_set_house(self.hass, {"type": "maison", "travaux": ["murs", "combles"], "habitants": 3})
+        self.assertEqual(home["house"], {"type": "maison", "travaux": ["combles", "murs"], "habitants": 3})
+        home = await socle.async_set_house(self.hass, {"vitrage": None})
+        self.assertNotIn("vitrage", home["house"])
+        self.assertIn("vitrage", home["asked"])
+        for wrong in ({"type": "chateau"}, {"habitants": 0}, {"couleur": "bleu"}, {"travaux": "murs"}):
+            with self.assertRaises(ValueError):
+                await socle.async_set_house(self.hass, wrong)
+        with self.assertRaises(ValueError):
+            await socle.async_set_room(self.hass, self.living, {"height": 12})
+        with self.assertRaises(ValueError):
+            await socle.async_set_room(self.hass, self.living, {"name": "Salon"})  # Home Assistant names its areas
+
+    async def test_a_brick_fills_what_is_missing_and_never_an_answer(self):
+        await socle.async_set_room(self.hass, self.living, {"surface": 30})
+        await socle.async_set_house(self.hass, {"murs": None})
+        taken = await socle.async_seed_home(self.hass, "hestia_comfort", house={"vitrage": "double", "murs": "lourds"},
+                                            rooms={self.living: {"surface": 28, "height": 2.7, "sides": ["S"]}, self.bedroom: {"surface": 11},
+                                                   "gone": {"surface": 9}})
+        self.assertEqual(taken, 4)
+        home = await socle.async_home(self.hass)
+        living = home["rooms"][0]
+        self.assertEqual((living["surface"], living["height"], living["sides"]), (30, 2.7, ["S"]))
+        self.assertEqual(home["house"], {"vitrage": "double"})  # « murs » was answered « Je ne sais pas »
+        self.assertEqual(home["rooms"][1]["from"], "hestia_comfort")
+        self.assertEqual(await socle.async_seed_home(self.hass, "hestia_comfort", rooms={self.bedroom: {"surface": 15}}), 0)
+
+    async def test_a_room_added_creates_an_area_or_stays_in_hestia(self):
+        await socle.async_add_room(self.hass, "Bureau", self.ground, {"surface": 9})
+        self.assertIsNotNone(ar.async_get(self.hass).async_get_area_by_name("Bureau"))
+        key = await socle.async_add_room(self.hass, "Couloir", None, {"surface": 6}, create_area=False)
+        self.assertIsNone(ar.async_get(self.hass).async_get_area_by_name("Couloir"))
+        home = await socle.async_home(self.hass)
+        self.assertEqual({r["name"]: r["surface"] for r in home["rooms"] if r["surface"]}, {"Bureau": 9, "Couloir": 6})
+        with self.assertRaises(ValueError):
+            await socle.async_add_room(self.hass, "Séjour")
+        await socle.async_remove_room(self.hass, key)
+        with self.assertRaises(ValueError):  # an area is set aside, never removed
+            await socle.async_remove_room(self.hass, self.living)
+        home = await socle.async_set_aside(self.hass, self.living, True)
+        self.assertNotIn("Séjour", [r["name"] for r in home["rooms"]])
+        home = await socle.async_set_aside(self.hass, self.garden, False)
+        self.assertIn("Jardin", [r["name"] for r in home["rooms"]])
+
+    async def test_the_description_survives_a_restart_and_each_change_is_announced(self):
+        from homeassistant.helpers.dispatcher import async_dispatcher_connect
+        heard = []
+        async_dispatcher_connect(self.hass, socle.SIGNAL_HOME, lambda: heard.append(1))
+        await socle.async_set_house(self.hass, {"chauffage": "poele_granules"})
+        await socle.async_set_room(self.hass, self.living, {"surface": 30}, source="hestia_comfort")
+        await self.hass.async_block_till_done()
+        self.assertEqual(len(heard), 2)
+        del self.hass.data[socle.HOME_KEY]  # as after a restart
+        home = await socle.async_home(self.hass)
+        self.assertEqual(home["house"], {"chauffage": "poele_granules"})
+        self.assertEqual((home["rooms"][0]["surface"], home["rooms"][0]["from"]), (30, "hestia_comfort"))
+
+    async def test_the_home_page_says_how_much_is_told(self):
+        await socle.async_set_room(self.hass, self.living, {"surface": 30})
+        summary = (await socle.async_overview(self.hass))["home"]
+        self.assertEqual(summary, {"asked": 0, "total": 9, "rooms": 2, "measured": 1, "heated": 2, "surface": 30})

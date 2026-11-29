@@ -18,6 +18,7 @@ from .engine.assessment import EXPOSURES, KINDS, Settings
 from .engine.ventilation import DEFAULT_MODE as VENTILATION_DEFAULT, MODES as VENTILATION_MODES
 from .air_references import AIR_DEFAULTS, AIR_REFERENCE_VERSION
 from .foyer import clean_foyer
+from . import home_sheet
 from .advisor.physics.heaters import KINDS as HEATER_BEHAVIOURS
 
 DATA_CONFIG = DOMAIN + "_configuration"
@@ -526,6 +527,8 @@ class Configuration:
                 result = await self.hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"}, data={"panel_config": cleaned, "acknowledged": acknowledged or []})
                 if result["type"] != "create_entry":
                     raise ValueError(t("La pièce n’a pas pu être ajoutée."))
+            # « Ma maison » (socle 1.25): the room's surface and height are the sheet's too.
+            await home_sheet.async_give(self.hass, unique_id, cleaned)
             return self.snapshot()
 
     async def remove(self, entry_id, revision):

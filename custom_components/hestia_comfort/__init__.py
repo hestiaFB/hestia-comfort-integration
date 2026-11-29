@@ -15,6 +15,7 @@ from .air_references import apply_air_references, apply_freshness
 from .api import API_KEY, HestiaComfortApi
 from .entities import async_clean, home_clean
 from .domain_migration import async_setup_migration
+from . import home_sheet
 from .marketplace_link import async_setup_marketplace_link
 from .light_driver import async_start_lights
 
@@ -38,8 +39,10 @@ async def async_setup(hass, config):
 
 
 async def async_setup_entry(hass, entry):
-    await get_configuration(hass)
+    configuration = await get_configuration(hass)
     await async_setup_panel(hass)
+    # « Ma maison » (socle 1.25): what Confort knows goes to the sheet once, then the sheet leads.
+    await home_sheet.async_follow(hass, configuration.home.get("foyer") or {})
     if entry.data.get("home"):
         # « Mon logement »: the whole home's gesture and colour, for a light or a notification.
         home_clean(hass, entry)
