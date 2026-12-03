@@ -447,6 +447,35 @@ class HomeSheetTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(home["rooms"][1]["from"], "hestia_comfort")
         self.assertEqual(await socle.async_seed_home(self.hass, "hestia_comfort", rooms={self.bedroom: {"surface": 15}}), 0)
 
+    async def test_a_room_open_to_another_shares_its_space(self):
+        kitchen = ar.async_get(self.hass).async_create("Cuisine").id
+        await socle.async_set_room(self.hass, self.living, {"surface": 36, "height": 2.6})
+        await socle.async_set_room(self.hass, self.living, {"heated": True})
+        home = await socle.async_set_room(self.hass, kitchen, {"open_to": self.living})
+        rooms = {r["id"]: r for r in home["rooms"]}
+        self.assertEqual((rooms[kitchen]["open_to"], rooms[kitchen]["space"]), (self.living, self.living))
+        space = next(s for s in home["spaces"] if s["id"] == self.living)
+        self.assertEqual((space["name"], space["rooms"], space["surface"]), ("Séjour · Cuisine", [self.living, kitchen], 36))
+        self.assertEqual(home["surface"], 36)  # said once, on the living room
+        await socle.async_set_room(self.hass, self.living, {"heated": False})
+        home = await socle.async_set_room(self.hass, kitchen, {"surface": 8})
+        rooms = {r["id"]: r for r in home["rooms"]}
+        self.assertFalse(rooms[kitchen]["heated"])  # it follows the room it opens to
+        self.assertEqual(home["volume"], None if not home["rooms_surface"] else home["volume"])
+        # Open to a room itself open to another: to that one; never to itself.
+        home = await socle.async_set_room(self.hass, self.bedroom, {"open_to": kitchen})
+        self.assertEqual({r["id"]: r for r in home["rooms"]}[self.bedroom]["open_to"], self.living)
+        with self.assertRaises(ValueError):
+            await socle.async_set_room(self.hass, self.living, {"open_to": self.living})
+        # The living room opens onto the bedroom: the rooms open to it follow.
+        await socle.async_set_room(self.hass, self.bedroom, {"open_to": None})
+        home = await socle.async_set_room(self.hass, self.living, {"open_to": self.bedroom})
+        rooms = {r["id"]: r for r in home["rooms"]}
+        self.assertEqual((rooms[self.living]["open_to"], rooms[kitchen]["open_to"]), (self.bedroom, self.bedroom))
+        # A room set aside leaves its space: the rooms open to it stand alone again.
+        home = await socle.async_set_aside(self.hass, self.bedroom, True)
+        self.assertTrue(all(r["open_to"] is None and r["space"] == r["id"] for r in home["rooms"]))
+
     async def test_a_room_added_creates_an_area_or_stays_in_hestia(self):
         await socle.async_add_room(self.hass, "Bureau", self.ground, {"surface": 9})
         self.assertIsNotNone(ar.async_get(self.hass).async_get_area_by_name("Bureau"))

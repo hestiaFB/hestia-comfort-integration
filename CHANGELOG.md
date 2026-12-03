@@ -1,5 +1,7 @@
 ## À venir
 
+- « Ma maison » (socle 1.27) : « Relier deux pièces ouvertes », pour une cuisine ouverte sur le salon (une surface, dite une fois).
+
 ## 3.4.0b1 — Ma maison, une seule fois pour toute la maison
 
 ### Améliorations
