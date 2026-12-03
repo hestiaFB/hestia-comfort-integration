@@ -22,20 +22,20 @@ const SOURCES:Record<string,string>={hestia_comfort:fr('Confort'),hestia_heating
 export const QUESTIONS:Question[]=[
  {key:'type',title:fr('Votre logement est…'),why:fr('La forme de la maison change ses pertes : une maison a plus de murs vers dehors qu’un appartement.'),reads:['H','E'],
   options:[['maison',fr('Une maison individuelle')],['mitoyenne',fr('Une maison mitoyenne'),fr('Un ou deux murs partagés avec les voisins')],['appartement',fr('Un appartement')]]},
- {key:'annee',title:fr('Elle a été construite…'),why:fr('L’époque dit comment on isolait : presque rien avant 1975, la RT 2012 ensuite.'),reads:['H','E'],
+ {key:'annee',title:fr('Elle a été construite…'),why:fr('L’époque dit comment on isolait : presque rien avant 1975, la RT 2012 ensuite.'),reads:['C','H','E'],
   options:[['avant_1948',fr('Avant 1948')],['1948_1974',fr('De 1948 à 1974')],['1975_2000',fr('De 1975 à 2000')],['2001_2012',fr('De 2001 à 2012')],['apres_2012',fr('Après 2012')]]},
- {key:'dpe',title:fr('Son DPE, si vous le connaissez'),why:fr('Si vous avez un diagnostic de performance énergétique (DPE), sa classe, de A à G. Les briques la comparent à ce qu’elles mesurent.'),reads:['H','E'],
+ {key:'dpe',title:fr('Son DPE, si vous le connaissez'),why:fr('Si vous avez un diagnostic de performance énergétique (DPE), sa classe, de A à G. Les briques la comparent à ce qu’elles mesurent.'),reads:['C','H','E'],
   options:[['A',fr('Classe A')],['B',fr('Classe B')],['C',fr('Classe C')],['D',fr('Classe D')],['E',fr('Classe E')],['F',fr('Classe F')],['G',fr('Classe G')]]},
- {key:'travaux',title:fr('Quels travaux d’isolation ont été faits ?'),why:fr('Plusieurs réponses possibles. Ils comptent à la place de l’époque.'),reads:['H'],multi:true,
+ {key:'travaux',title:fr('Quels travaux d’isolation ont été faits ?'),why:fr('Plusieurs réponses possibles. Ils comptent à la place de l’époque.'),reads:['C','H'],multi:true,
   options:[['combles',fr('Les combles ou le toit')],['murs',fr('Les murs')],['fenetres',fr('Les fenêtres')],['plancher',fr('Le plancher bas')]]},
  {key:'travaux_age',title:fr('Ces travaux datent de…'),why:fr('Des combles isolés il y a trente ans ne valent pas ceux d’aujourd’hui. Pour les plus importants, s’ils ont des âges différents.'),reads:['H'],
   when:house=>Array.isArray(house.travaux)&&house.travaux.length>0,
   options:[['moins_10',fr('Moins de 10 ans')],['plus_10',fr('Plus de 10 ans')]]},
- {key:'vitrage',title:fr('Les fenêtres sont surtout en…'),why:fr('Pour les pertes de chaleur par les fenêtres.'),reads:['H'],
+ {key:'vitrage',title:fr('Les fenêtres sont surtout en…'),why:fr('Pour le ressenti près des vitres et les pertes de chaleur.'),reads:['C','H'],
   options:[['simple',fr('Simple vitrage')],['double',fr('Double vitrage')],['triple',fr('Triple vitrage')]]},
- {key:'murs',title:fr('Les murs sont plutôt…'),why:fr('Des murs lourds gardent la chaleur longtemps ; une maison en bois chauffe et refroidit vite.'),reads:['H'],
+ {key:'murs',title:fr('Les murs sont plutôt…'),why:fr('Des murs lourds gardent la chaleur longtemps ; une maison en bois chauffe et refroidit vite.'),reads:['C','H'],
   options:[['lourds',fr('Lourds'),fr('Pierre, brique, parpaing, béton')],['legers',fr('Légers'),fr('Ossature bois')]]},
- {key:'ventilation',title:fr('La maison est ventilée par…'),why:fr('Après les murs, l’air renouvelé emporte le plus de chaleur. Une double flux en reprend une grande partie.'),reads:['H'],
+ {key:'ventilation',title:fr('La maison est ventilée par…'),why:fr('Après les murs, l’air renouvelé emporte le plus de chaleur. Une double flux en reprend une grande partie.'),reads:['C','H'],
   options:[['aucune',fr('Rien de mécanique'),fr('Les grilles des fenêtres, on aère à la main')],['simple_flux',fr('Une VMC simple flux'),fr('Des bouches dans la cuisine et la salle de bain')],['double_flux',fr('Une VMC double flux'),fr('L’air qui sort réchauffe celui qui entre')]]},
  {key:'chauffage',title:fr('Ce qui chauffe surtout la maison'),why:fr('Le chauffage principal. L’appoint vient à la question suivante.'),reads:['H','E'],
   options:[['poele_granules',fr('Un poêle à granulés')],['radiateurs',fr('Des radiateurs électriques')],['plancher',fr('Un plancher chauffant électrique'),fr('Il chauffe lentement et garde la chaleur')],
@@ -45,7 +45,7 @@ export const QUESTIONS:Question[]=[
   options:[['radiateurs',fr('Des radiateurs électriques')],['clim',fr('Une clim réversible')],['poele',fr('Un poêle à granulés')],['bois',fr('Un poêle ou un insert à bois')]]},
  {key:'eau',title:fr('L’eau chaude vient…'),why:fr('Pour séparer l’eau chaude du chauffage dans la facture.'),reads:['E'],
   options:[['ballon',fr('D’un ballon électrique')],['thermodynamique',fr('D’un ballon thermodynamique')],['chaudiere',fr('De la chaudière')],['solaire',fr('D’un chauffe-eau solaire')]]},
- {key:'habitants',title:fr('Combien de personnes vivent ici ?'),why:fr('Pour comparer la consommation à celle de foyers de même taille.'),reads:['E'],number:[1,20,1,fr('personnes')]},
+ {key:'habitants',title:fr('Combien de personnes vivent ici ?'),why:fr('Pour comparer la consommation à celle de foyers de même taille.'),reads:['C','E'],number:[1,20,1,fr('personnes')]},
  {key:'occupation',title:fr('En semaine, la maison est…'),why:fr('Une maison vide l’après-midi n’a pas besoin d’être chaude : pour un planning de départ et la note du chauffage.'),reads:['H'],
   options:[['vide_journee',fr('Vide en journée'),fr('Tout le monde part le matin et rentre le soir')],['teletravail',fr('Occupée certains jours'),fr('Télétravail, temps partiel')],['toujours',fr('Presque toujours occupée'),fr('Quelqu’un est là la plupart du temps')]]},
  {key:'pieces',title:fr('Vos pièces'),why:fr('Les zones de Home Assistant. Pour chacune, la surface au sol et la hauteur du sol au plafond (2,5 m le plus souvent). Décochez une pièce qui n’est pas chauffée.'),reads:['C'],rooms:true},
@@ -113,7 +113,7 @@ export class HestiaMaison extends LitElement {
    ${listSection(t('Le foyer'),html`${this.row(q('habitants'),t('Personnes qui vivent ici'))}${this.row(q('occupation'),t('Qui est là en journée'))}`)}
    ${listSection(t('Les pièces'),this.roomsTable(),{more:t('Zones de Home Assistant')})}
    <section class="hm-who" aria-label=${t('Ce que chaque brique en tire')}>
-    <div><h3>${t('Confort')}</h3><p class="muted">${t('La surface et la hauteur de chaque pièce : le volume d’air de la pièce, pour ses conseils.')}</p></div>
+    <div><h3>${t('Confort')}</h3><p class="muted">${t('Pièces, isolation (époque, DPE, travaux, vitrage, murs), ventilation et habitants : le volume d’air, le ressenti, l’aération.')}</p></div>
     <div><h3>${t('Chauffage')}</h3><p class="muted">${t('Surface chauffée, logement, DPE, travaux, ventilation, chauffage et présence : la note du bilan, le coût par m², l’isolation et l’inertie.')}</p></div>
     <div><h3>${t('Énergie')}</h3><p class="muted">${t('Surface, habitants, chauffage, eau chaude, logement et DPE : la consommation par m² et par personne, la part de l’eau chaude, l’étiquette de la maison.')}</p></div>
    </section>`;
