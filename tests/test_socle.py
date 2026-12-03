@@ -381,7 +381,7 @@ if __name__ == "__main__":
 
 
 class HomeSheetTests(unittest.IsolatedAsyncioTestCase):
-    """« Ma maison » (socle 1.25): one description of the home, kept by the socle and read by every brick."""
+    """« Ma maison » (socle 1.25, 1.26): one description of the home, kept by the socle and read by every brick."""
 
     async def asyncSetUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -480,4 +480,21 @@ class HomeSheetTests(unittest.IsolatedAsyncioTestCase):
     async def test_the_home_page_says_how_much_is_told(self):
         await socle.async_set_room(self.hass, self.living, {"surface": 30})
         summary = (await socle.async_overview(self.hass))["home"]
-        self.assertEqual(summary, {"asked": 0, "total": 9, "rooms": 2, "measured": 1, "heated": 2, "surface": 30})
+        self.assertEqual(summary, {"asked": 0, "total": 12, "rooms": 2, "measured": 1, "heated": 2, "surface": 30})
+        await socle.async_set_house(self.hass, {"travaux": ["combles"], "travaux_age": "moins_10"})
+        summary = (await socle.async_overview(self.hass))["home"]
+        self.assertEqual((summary["asked"], summary["total"]), (2, 13))  # the age is asked once some work was done
+
+    async def test_socle_1_26_asks_more_and_forgets_the_age_of_no_work(self):
+        home = await socle.async_set_house(self.hass, {"dpe": "D", "ventilation": "simple_flux", "occupation": "teletravail",
+                                                       "chauffage": "clim", "travaux": ["murs"], "travaux_age": "plus_10"})
+        self.assertEqual(home["house"]["dpe"], "D")
+        self.assertEqual(home["house"]["chauffage"], "clim")
+        for wrong in ({"dpe": "H"}, {"ventilation": "fenetre"}, {"occupation": "jamais"}, {"travaux_age": "2020"}):
+            with self.assertRaises(ValueError):
+                await socle.async_set_house(self.hass, wrong)
+        home = await socle.async_set_house(self.hass, {"travaux": []})
+        self.assertNotIn("travaux_age", home["house"])
+        await socle.async_set_house(self.hass, {"travaux": ["murs"], "travaux_age": "plus_10"})
+        home = await socle.async_set_house(self.hass, {"travaux": None})
+        self.assertNotIn("travaux_age", home["house"])
