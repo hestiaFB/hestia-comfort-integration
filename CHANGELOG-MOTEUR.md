@@ -6,7 +6,7 @@ Chaque version de Confort dit quelle version du moteur elle contient. Le détail
 
 ## 3.23.2 — 3 décembre 2026
 
-Dans Confort 3.3.0b2.
+Dans Confort 3.3.0 (le moteur reste en bêta).
 
 ### Améliorations
 
