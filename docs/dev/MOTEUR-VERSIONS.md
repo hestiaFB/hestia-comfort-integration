@@ -20,6 +20,14 @@ Chaque version a aussi sa ligne en mots simples dans [CHANGELOG-MOTEUR.md](../..
 
 ## Historique
 
+### 3.24.0 — 3 décembre 2026
+
+Frank, 3/12 : « Ma maison » est le hub commun ; « si un réglage est dans le socle, utiliser celui-ci ».
+- `home_sheet.from_sheet` : vitrage, murs (`lourds`/`legers` → `heavy`/`wood`), isolation (DPE A-C bien, D-E moyenne, F-G peu ; sinon année, un cran mieux avec travaux combles ou murs), ventilation, habitants. `with_sheet` : la fiche avant le `foyer` de Confort (repli quand la fiche se tait). Lu à chaque `SIGNAL_HOME`.
+- `room/advice.spec` : `ventilation`, `people`. `first_twins` : VMC (`VMC_CHANGES` = 0,3 vol/h) ajoutée aux fuites du jumeau de chaleur (part perdue `VMC_HEAT` : 1 simple flux, 0,2 double flux) ; `airfit.first(kind, people, vented)` : fuites ×2 avec VMC, sources de CO₂ et d'eau × habitants / 2 (entre 0,5 et 2). Les valeurs de départ gardées dans `learned["start"]` pour `untrained`.
+- Seulement les jumeaux neufs (ou refaits par `_resized`) : un jumeau appris n'est pas touché.
+- Tests : test_home_sheet, test_point_3_decembre (TheHouseFromMaMaison).
+
 ### 3.23.2 — 3 décembre 2026
 
 Maison en 3.23.1 (Confort 3.3.0b1), 28/11-03/12. Repos et phrase tenus ; restaient : une urgence non suivie devenue « Rien à faire » avec « aérer 10 min aiderait » sur la ligne, la même urgence en 4 gestes en une heure, « Coupez le poêle » presque chaque soir à 23-24 °C pour 21,5.

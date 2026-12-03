@@ -73,7 +73,8 @@ export function topicDone(topic:GuideTopic,s:GuideState):boolean{
  if(s.kind==='house'){const f=s.foyer,seen=f.repondu??[];
   switch(topic){
    case 'outside':return s.outside;
-   case 'house':return seen.includes('vitrage');
+   // The glazing given in « Ma maison » (socle 1.26), or answered here before it.
+   case 'house':return seen.includes('vitrage')||!!f.vitrage;
    case 'sleep':return !!f.sommeil;
    case 'habits':return s.habits.every(q=>seen.includes(q));
    case 'lights':return !s.lightsFound||s.lights.mode==='rooms'||!!s.lights.home;

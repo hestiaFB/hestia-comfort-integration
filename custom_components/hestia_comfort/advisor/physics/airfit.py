@@ -186,11 +186,22 @@ TWINS = (("water", "water", "humidity"), ("air", "air", "co2"), ("particles", "p
          ("voc", "particles", "voc"))
 
 
-def first(kind: str) -> list[float]:
-    """Where a twin's search starts before anything is learned."""
-    if kind in START:
-        return list(START[kind])
-    return [0.0, 0.0, math.log(0.5), math.log(5.0), 30.0, 0.0, 0.0] if kind == "water" else [0.0, 0.0, 0.036, 0.0, 0.0]
+# The ordinary household the first values are made for (two people), and how far the household size moves them.
+ORDINARY_PEOPLE = 2
+PEOPLE_SHARE = (0.5, 2.0)
+
+
+def first(kind: str, people: int | None = None, vented: bool = False) -> list[float]:
+    """Where a twin's search starts before anything is learned. `people` (« Ma maison »): the household's breath and
+    water scale its sources; `vented`: a whole-house ventilation doubles the outdoor air of the leaks."""
+    x = list(START[kind]) if kind in START else (
+        [0.0, 0.0, math.log(0.5), math.log(5.0), 30.0, 0.0, 0.0] if kind == "water" else [0.0, 0.0, 0.036, 0.0, 0.0])
+    if vented:
+        x[0] = math.log(2.0)
+    if people and kind in ("water", "air"):
+        share = min(PEOPLE_SHARE[1], max(PEOPLE_SHARE[0], people / ORDINARY_PEOPLE))
+        x[4 if kind == "water" else 2] *= share
+    return x
 
 
 def untrained(learned: dict) -> set[str]:
@@ -202,7 +213,8 @@ def untrained(learned: dict) -> set[str]:
         twin = learned.get(key)
         if not isinstance(twin, dict):
             continue
-        start, _ = values(kind, first(kind), twin.get("volume") or 1.0)
+        # The values it started from, kept with it when « Ma maison » moved them (people, ventilation).
+        start = (learned.get("start") or {}).get(key) or values(kind, first(kind), twin.get("volume") or 1.0)[0]
         if all(k in twin and abs(twin[k] - v) <= 1e-9 * max(1.0, abs(v)) for k, v in start.items() if k != "volume"):
             out.add(subject)
     return out

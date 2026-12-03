@@ -58,5 +58,28 @@ class StoveWarmsTheHouse(unittest.TestCase):
         self.assertEqual(tip_text(tip, "en"), "23.8 °C: the stove is warming the whole house")
 
 
+class TheHouseFromMaMaison(unittest.TestCase):
+    """Socle 1.26: the household size and the whole-house ventilation move the twins' first values only."""
+
+    def test_people_scale_the_sources(self):
+        from advisor.physics.airfit import first
+        self.assertEqual(first("air"), [0.0, 0.0, 0.036, 0.0, 0.0])
+        self.assertAlmostEqual(first("air", people=4)[2], 0.072)
+        self.assertAlmostEqual(first("water", people=1)[4], 15.0)
+        self.assertAlmostEqual(first("air", people=9)[2], 0.072)  # at most twice the ordinary household
+
+    def test_a_ventilation_doubles_the_leaks(self):
+        import math
+        from advisor.physics.airfit import first
+        self.assertAlmostEqual(first("voc", vented=True)[0], math.log(2.0))
+        self.assertEqual(first("voc")[0], 0.0)
+
+    def test_still_untrained_when_started_from_the_house(self):
+        from advisor.physics.airfit import first, untrained, values
+        twin, flow = values("air", first("air", people=4), 40.0)
+        self.assertTrue(untrained({"air": twin, "air_flow": flow, "start": {"air": dict(twin)}}))
+        self.assertFalse(untrained({"air": {**twin, "sources": 0.05}, "air_flow": flow, "start": {"air": dict(twin)}}))
+
+
 if __name__ == "__main__":
     unittest.main()

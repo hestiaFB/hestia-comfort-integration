@@ -62,14 +62,17 @@ class HomeSheetTests(unittest.IsolatedAsyncioTestCase):
         await self.hass.async_block_till_done()
         self.assertEqual(entry.options["room"]["surface"], 13.5)
 
-    async def test_the_sheet_fills_what_confort_leaves_unset(self):
-        # Socle 1.26 (Frank, 3 December): Confort draws from the sheet, its own settings first.
+    async def test_the_sheet_comes_first(self):
+        # Socle 1.26 (Frank, 3 December): « si un réglage est dans le socle, utiliser celui-ci ».
         await home_sheet.async_follow(self.hass, {})
         await socle.async_set_house(self.hass, {"vitrage": "triple", "murs": "legers", "annee": "1948_1974",
                                                 "travaux": ["combles"]})
         await self.hass.async_block_till_done()
         self.assertEqual(home_sheet.with_sheet(self.hass, {}), {"vitrage": "triple", "murs": "wood", "isolation": "moyenne"})
-        self.assertEqual(home_sheet.with_sheet(self.hass, {"vitrage": "double", "isolation": None})["vitrage"], "double")
+        self.assertEqual(home_sheet.with_sheet(self.hass, {"vitrage": "double", "volet": "manual"}),
+                         {"vitrage": "triple", "murs": "wood", "isolation": "moyenne", "volet": "manual"})
+        # What Confort held stays only where the sheet is silent.
+        self.assertEqual(home_sheet.with_sheet(self.hass, {"isolation": "peu"})["isolation"], "moyenne")
         await socle.async_set_house(self.hass, {"dpe": "B"})
         await self.hass.async_block_till_done()
         self.assertEqual(home_sheet.with_sheet(self.hass, {})["isolation"], "bien")
@@ -78,6 +81,8 @@ class HomeSheetTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(home_sheet.from_sheet({}), {})
         self.assertEqual(home_sheet.from_sheet({"annee": "apres_2012"}), {"isolation": "bien"})
         self.assertEqual(home_sheet.from_sheet({"dpe": "G", "annee": "apres_2012"}), {"isolation": "peu"})
+        self.assertEqual(home_sheet.from_sheet({"ventilation": "double_flux", "habitants": 4}),
+                         {"ventilation": "double_flux", "habitants": 4})
 
     async def test_a_room_saved_in_confort_writes_the_sheet(self):
         await home_sheet.async_give(self.hass, self.living, {"room": {"surface": 30, "height": 2.5}})

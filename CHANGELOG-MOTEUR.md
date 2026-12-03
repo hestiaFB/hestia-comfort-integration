@@ -4,6 +4,15 @@ Le moteur de conseil de Hestia Confort a son propre numéro de version, à part 
 
 Chaque version de Confort dit quelle version du moteur elle contient. Le détail technique de chaque version est dans [docs/dev/MOTEUR-VERSIONS.md](docs/dev/MOTEUR-VERSIONS.md).
 
+## 3.24.0 — 3 décembre 2026
+
+Dans Confort 3.4.0b1.
+
+### Améliorations
+
+- Le moteur lit « Ma maison » : vitrage, murs, isolation, ventilation et nombre d'habitants. La réponse de la fiche passe avant celle de Confort.
+- Une nouvelle pièce part de valeurs plus justes avant sa première nuit d'apprentissage : plus d'air du dehors avec une VMC (presque toute la chaleur rendue avec une double flux), plus ou moins de CO₂ et d'humidité selon le nombre d'habitants. Ce qu'une pièce a déjà appris ne change pas.
+
 ## 3.23.2 — 3 décembre 2026
 
 Dans Confort 3.3.0 (le moteur reste en bêta).

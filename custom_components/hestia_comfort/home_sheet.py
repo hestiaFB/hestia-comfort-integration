@@ -6,9 +6,10 @@ Confort room is written to the sheet (configuration.py, save); what the person c
 room, which its own update listener then reloads. A value the sheet does not give leaves the room's own: Confort keeps
 working alone. The window sides are not exchanged: Confort's « Murs qui donnent dehors » are walls, not windows.
 
-Socle 1.26 (Frank, 3 December: « une base où chaque brique puise si nécessaire, sans supprimer ses autres ressources »):
-the sheet's glazing and walls, and an insulation drawn from its year, its insulation work and its energy label, fill what
-Confort's « Votre maison » leaves unset (`with_sheet`). What the person set in Confort always comes first.
+Socle 1.26 (Frank, 3 December: « supprimons les doublons, si un réglage est dans le socle, utiliser celui-ci »): the
+sheet's glazing, walls, ventilation and household size, and an insulation drawn from its energy label, else its year and
+its insulation work, come before what Confort's « Votre maison » held (`with_sheet`). Confort no longer asks them; what
+it held before is only a fallback while the sheet does not say.
 """
 import logging
 
@@ -45,13 +46,21 @@ def from_sheet(house: dict) -> dict:
             insulation = BETTER[insulation]
     if insulation is not None:
         out["isolation"] = insulation
+    if house.get("ventilation") in ("aucune", "simple_flux", "double_flux"):
+        out["ventilation"] = house["ventilation"]
+    if isinstance(house.get("habitants"), int) and house["habitants"] > 0:
+        out["habitants"] = house["habitants"]
     return out
 
 
+def sheet_house(hass) -> dict:
+    """What the sheet says of the house for Confort, as last read (`from_sheet`)."""
+    return dict((getattr(hass, "data", None) or {}).get(SHEET_HOUSE) or {})
+
+
 def with_sheet(hass, foyer: dict | None) -> dict:
-    """Confort's household settings, the sheet filling what the person left unset there."""
-    own = {k: v for k, v in (foyer or {}).items() if v is not None}
-    return {**((getattr(hass, "data", None) or {}).get(SHEET_HOUSE) or {}), **own}
+    """Confort's household settings, the sheet's answers first: what Confort held is kept only where the sheet is silent."""
+    return {**(foyer or {}), **sheet_house(hass)}
 
 
 def linked_rooms(hass):

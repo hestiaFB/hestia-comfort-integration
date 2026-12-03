@@ -360,7 +360,15 @@ def spec(coordinator, houses: dict) -> dict:
             "volume": sum(b["surface"] * b.get("height", house.get("hauteur", 2.5)) for b in (c.get("room") or {} for c in configs)
                           if b.get("surface"))
             or None,
-            "walls": {"heavy": "heavy", "wood": "light"}.get(built.get("wall_material") or house.get("murs"))}
+            "walls": {"heavy": "heavy", "wood": "light"}.get(built.get("wall_material") or house.get("murs")),
+            # « Ma maison » (socle 1.26): the house's ventilation and household size, for the twins' first values.
+            "ventilation": house.get("ventilation"), "people": house.get("habitants")}
+
+
+# A whole-house ventilation's air changes per hour, on top of the leaks (LEAKS, 0.3), and the share of its air's heat lost:
+# all of it for a simple flow, a fifth for a double flow, which gives the rest back.
+VMC_CHANGES = 0.3
+VMC_HEAT = {"simple_flux": 1.0, "double_flux": 0.2}
 
 
 def first_twins(room: dict, hass, houses: dict) -> dict:
@@ -373,12 +381,20 @@ def first_twins(room: dict, hass, houses: dict) -> dict:
     heat = ordinary(declared)
     if houses:
         heat = replace(heat, share=HOUSE_SHARE_OWN if room["thermostat_plage"] in houses else HOUSE_SHARE)
+    # A whole-house ventilation (« Ma maison »): more outdoor air than the leaks alone; a double flow gives most of its
+    # heat back. The first night relearns both from the room's measures.
+    vented = room.get("ventilation") in ("simple_flux", "double_flux")
+    if vented:
+        kept = VMC_HEAT[room["ventilation"]]
+        heat = replace(heat, leaks=heat.leaks + kept * VMC_CHANGES * declared.air)
     # The volume they were made for: a size declared later on makes them again (`_resized`).
     entry = {"heat": asdict(heat), "gestures": {}, "volume": declared.air}
     sensors = {"water": room["humidity"], "air": room["co2"], "particles": room["particles"], "voc": room["voc"]}
     for key, kind, _ in TWINS:
         if sensors[key]:
-            entry[key], entry[f"{key}_flow"] = values(kind, first(kind), declared.air)
+            entry[key], entry[f"{key}_flow"] = values(kind, first(kind, people=room.get("people"), vented=vented), declared.air)
+            if room.get("people") or vented:
+                entry.setdefault("start", {})[key] = dict(entry[key])
     return entry
 
 

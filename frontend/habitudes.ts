@@ -18,9 +18,15 @@ export interface HabitsContext {
  change:(next:Foyer)=>void;
  /** Opens the questionnaire: « Vos habitudes » shows only it while nothing is answered. */
  quiz?:()=>void;
+ /** « Ma maison » (socle 1.26): what the hub's sheet says of the house, read before Confort's own (home_sheet.py). */
+ sheet?:Sheet;
+ /** Opens « Ma maison », where these answers are given. */
+ openSheet?:()=>void;
 }
 
-const GLAZING_WORDS:[Glazing,string][]=[['simple',fr('Simple')],['double',fr('Double')],['triple',fr('Triple')]];
+/** The house as the sheet « Ma maison » gives it to Confort (home_sheet.from_sheet). */
+export type Sheet=Partial<{vitrage:Glazing;murs:'heavy'|'wood';isolation:'bien'|'moyenne'|'peu';ventilation:'aucune'|'simple_flux'|'double_flux';habitants:number}>;
+
 const hm=(s:string)=>{const [h,m]=s.split(':');return m==='00'?t('{h} h',{h:Number(h)}):t('{h} h {m}',{h:Number(h),m});};
 const VOLETS=fr('Les volets à la main');
 
@@ -33,10 +39,7 @@ export function questions(o:HabitsContext):Asked[]{
  const shutters=(key:'volets_absence'|'volets_nuit'|'volets_ete',title:string,short:string,why:string,last:string):Asked=>({key,group:t(VOLETS),title,short,why,
   choices:[['fermes',t('Fermés')],['ouverts',t('Ouverts')],['variable',last]],value:(f,seen)=>f[key]??(seen?'variable':undefined),
   answer:(f,v)=>{const n={...f};if(v==='variable')delete n[key];else n[key]=v as ShutterHabit;return n;}});
- const list:Asked[]=[
-  {key:'vitrage',group:t('Les fenêtres'),title:t('Vos fenêtres sont en…'),short:t('Vitrage'),why:t('Hestia-FB saura quand vos vitres s’embuent, et ce que le soleil apporte.'),
-   choices:[['simple',t('Simple vitrage')],['double',t('Double vitrage')],['triple',t('Triple vitrage')],['variable',t('Ça dépend des fenêtres')]],
-   value:(f,seen)=>f.vitrage??(seen?'variable':undefined),answer:(f,v)=>{const n={...f};if(v==='variable')delete n.vitrage;else n.vitrage=v as Glazing;return n;}}];
+ const list:Asked[]=[];
  if(o.manual.length)list.push(
   shutters('volets_absence',t('Quand vous partez, les volets restent…'),t('Quand vous partez'),t('Hestia-FB saura que le soleil n’entre pas pendant vos absences.'),t('Ça dépend')),
   shutters('volets_nuit',t('La nuit, les volets sont…'),t('La nuit'),t('Hestia-FB comptera la chaleur qu’ils gardent jusqu’au matin.'),t('Ça dépend des pièces')),
@@ -112,6 +115,21 @@ export function habitsSection(o:HabitsContext):TemplateResult{
 export function weekendRow(o:HabitsContext):TemplateResult{return row(o,questions(o).find(x=>x.key==='fin_weekend')!);}
 
 export interface HouseUses {glazing:string;shutter:string;rooms:string;thermostat:string}
+/** What Confort reads from « Ma maison » (Frank, 3 December: « si un réglage est dans le socle, utiliser celui-ci »): shown
+ *  here, given there. Nothing set: « À dire dans Ma maison ». */
+export function sheetRows(o:Pick<HabitsContext,'sheet'|'openSheet'>,glazingUse?:string):TemplateResult[]{
+ const s=o.sheet??{},open=o.openSheet;
+ const said=(text:string|undefined)=>html`<span class="hb-sheet">${text??t('Pas encore dit')}${open?html` · <button type="button" class="nk-reset-s" @click=${open}>${t('Ma maison')}</button>`:nothing}</span>`;
+ const glazing={simple:t('Simple vitrage'),double:t('Double vitrage'),triple:t('Triple vitrage')},walls={heavy:t('Pierre, béton, brique'),wood:t('Bois')};
+ const insulation={bien:t('Bien isolés'),moyenne:t('Moyennement isolés'),peu:t('Peu ou pas isolés')};
+ const vent={aucune:t('Aucune'),simple_flux:t('VMC simple flux'),double_flux:t('VMC double flux')};
+ return [
+  listRow({label:t('Vitrage'),sub:glazingUse,value:said(s.vitrage&&glazing[s.vitrage])}),
+  listRow({label:t('Murs du dehors'),value:said(s.murs&&walls[s.murs])}),
+  listRow({label:t('Isolation des murs'),sub:t('Tirée du DPE, sinon de l’année et des travaux.'),value:said(s.isolation&&insulation[s.isolation])}),
+  listRow({label:t('Ventilation'),value:said(s.ventilation&&vent[s.ventilation])}),
+  listRow({label:t('Habitants'),value:said(s.habitants!=null?String(s.habitants):undefined)})];
+}
 /** Réglages › « Votre maison »: what each window and each room takes when it does not set its own (« Comme la maison »). */
 export function houseSection(o:HabitsContext&{uses:HouseUses}):TemplateResult{
  const f=o.foyer,set=(next:Foyer)=>o.change(next);
@@ -120,11 +138,9 @@ export function houseSection(o:HabitsContext&{uses:HouseUses}):TemplateResult{
  const plage={minimum:20,maximum:24,summer_maximum:26,...(f.plage??{})};
  const degree=(key:'minimum'|'maximum'|'summer_maximum',label:string,values:number[])=>pick(label,String(plage[key]),values.map(v=>[String(v),String(v).replace('.',',')+' °C']),v=>set({...f,plage:{...(f.plage??{}),[key]:Number(v)}}));
  return listSection(t('Votre maison'),[
-  listRow({label:t('Vitrage'),sub:o.uses.glazing,value:segmented(t('Vitrage'),GLAZING_WORDS.map(([v,l])=>[v,t(l)] as [Glazing,string]),f.vitrage??'double',v=>set(noted({...f,vitrage:v},'vitrage')),o.busy)}),
+  ...sheetRows(o,o.uses.glazing),
   listRow({label:t('Volets'),sub:o.uses.shutter,value:segmented(t('Volets'),[['none',t('Aucun')],['manual',t('À la main')],['connected',t('Motorisé')]],f.volet??'none',v=>set(without('volet',v==='none'?undefined:v)),o.busy)}),
   listRow({label:t('Hauteur sous plafond'),sub:o.uses.rooms,value:pick(t('Hauteur sous plafond'),f.hauteur!=null?String(f.hauteur):'',[['',t('Je ne sais pas')],...[2.4,2.5,2.6,2.7,2.8,3].map(v=>[String(v),v.toFixed(2).replace('.',',')+' m'] as [string,string])],v=>set(without('hauteur',v===''?undefined:Number(v))))}),
-  listRow({label:t('Murs du dehors'),sub:o.uses.rooms,value:pick(t('Murs du dehors'),f.murs,[['',t('Je ne sais pas')],['heavy',t('Pierre, béton, brique')],['wood',t('Bois')]],v=>set(without('murs',v||undefined)))}),
-  listRow({label:t('Isolation des murs'),value:pick(t('Isolation des murs'),f.isolation??'moyenne',[['bien',t('Bien isolés')],['moyenne',t('Moyennement isolés')],['peu',t('Peu ou pas isolés')]],v=>set(without('isolation',v==='moyenne'?undefined:v)))}),
   // Each value named above its list (Frank, 5 November: « on ne sait pas à quoi correspondent les plages »).
   listRow({label:t('Plage de confort'),sub:html`${t('La température visée dans chaque pièce.')}<br>${t('Le thermostat de la pièce la remplace, s’il est renseigné.')}${o.uses.thermostat?html`<br>${o.uses.thermostat}`:nothing}`,
    value:html`<span class="hb-ranges">${([['minimum',t('Minimum'),[16,17,18,19,19.5,20,20.5,21,22]],['maximum',t('Maximum en hiver'),[21,22,23,24,25,26]],['summer_maximum',t('Maximum en été'),[24,25,26,27,28]]] as const)
