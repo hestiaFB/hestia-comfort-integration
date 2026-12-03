@@ -1,5 +1,6 @@
 ## À venir
 
+- Confort lit aussi « Ma maison » pour la maison entière : le vitrage, les murs, et une isolation tirée du DPE, sinon de l'année de construction et des travaux (combles ou murs). Ce que vous avez réglé dans « Votre maison » de Confort passe toujours en premier ; la fiche ne remplit que ce qui manque. Plus de réponse en double qui ne suit pas.
 - « Ma maison » (socle 1.26) : quatre questions de plus (classe du DPE, ventilation, occupation en journée, âge des travaux d'isolation), un chauffage principal plus précis, et chaque question dit les briques qui s'en servent vraiment.
 
 ## 3.3.0 — Ma maison, et un conseil pas suivi reste dit

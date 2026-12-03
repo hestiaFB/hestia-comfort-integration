@@ -62,6 +62,23 @@ class HomeSheetTests(unittest.IsolatedAsyncioTestCase):
         await self.hass.async_block_till_done()
         self.assertEqual(entry.options["room"]["surface"], 13.5)
 
+    async def test_the_sheet_fills_what_confort_leaves_unset(self):
+        # Socle 1.26 (Frank, 3 December): Confort draws from the sheet, its own settings first.
+        await home_sheet.async_follow(self.hass, {})
+        await socle.async_set_house(self.hass, {"vitrage": "triple", "murs": "legers", "annee": "1948_1974",
+                                                "travaux": ["combles"]})
+        await self.hass.async_block_till_done()
+        self.assertEqual(home_sheet.with_sheet(self.hass, {}), {"vitrage": "triple", "murs": "wood", "isolation": "moyenne"})
+        self.assertEqual(home_sheet.with_sheet(self.hass, {"vitrage": "double", "isolation": None})["vitrage"], "double")
+        await socle.async_set_house(self.hass, {"dpe": "B"})
+        await self.hass.async_block_till_done()
+        self.assertEqual(home_sheet.with_sheet(self.hass, {})["isolation"], "bien")
+
+    def test_what_the_sheet_does_not_know_is_not_said(self):
+        self.assertEqual(home_sheet.from_sheet({}), {})
+        self.assertEqual(home_sheet.from_sheet({"annee": "apres_2012"}), {"isolation": "bien"})
+        self.assertEqual(home_sheet.from_sheet({"dpe": "G", "annee": "apres_2012"}), {"isolation": "peu"})
+
     async def test_a_room_saved_in_confort_writes_the_sheet(self):
         await home_sheet.async_give(self.hass, self.living, {"room": {"surface": 30, "height": 2.5}})
         living = next(r for r in (await socle.async_home(self.hass))["rooms"] if r["name"] == "Séjour")

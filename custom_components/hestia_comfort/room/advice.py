@@ -18,6 +18,7 @@ import re
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .. import home_sheet
 from ..advisor.board import HUMID_LEAVE, OPEN_LEAST, SAFE_RULES, Board, choose, held_back, thresholds, urgent_decision
 from ..advisor.checks import GOOD, KINDS, Checker
 from ..advisor.decide import _flow as _water_flow
@@ -265,7 +266,8 @@ def spec(coordinator, houses: dict) -> dict:
     sources = coordinator.sources
     # « Votre maison » (HABITUDES-FOYER.md § 3 bis): what a window or a room does not set itself, it takes from the house.
     configuration = getattr(coordinator, "home_configuration", None)
-    house = ((configuration.home.get("foyer") if configuration else None) or {})
+    # The sheet « Ma maison » fills what « Votre maison » leaves unset (home_sheet.with_sheet).
+    house = home_sheet.with_sheet(hass, (configuration.home.get("foyer") if configuration else None) or {})
     windows, kinds, orientations, sheltered_from, panes, manual = {}, {}, {}, {}, {}, set()
     for config in configs:
         sheltered = config.get("rain_exposed") is False
