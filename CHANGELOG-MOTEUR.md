@@ -4,6 +4,14 @@ Le moteur de conseil de Hestia Confort a son propre numéro de version, à part 
 
 Chaque version de Confort dit quelle version du moteur elle contient. Le détail technique de chaque version est dans [docs/dev/MOTEUR-VERSIONS.md](docs/dev/MOTEUR-VERSIONS.md).
 
+## 3.23.3 — 3 décembre 2026
+
+Dans Confort 3.3.1b1.
+
+### Corrections
+
+- Le poêle n'est plus compté dans la prévision des autres pièces jusqu'au bout de la journée. Elles le suivent une heure, puis sa chaleur s'efface en une heure. Avant, une chambre annonçait jusqu'à 25,7 °C quand le poêle tournait le matin, pour 20,8 °C mesurés. La salle de bain avait le même défaut le soir.
+
 ## 3.23.2 — 3 décembre 2026
 
 Dans Confort 3.3.0 (le moteur reste en bêta).

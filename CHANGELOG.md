@@ -1,5 +1,13 @@
 ## À venir
 
+## 3.3.1b1 — Le poêle ne réchauffe plus les chambres pendant des heures dans la prévision
+
+### Corrections
+
+- Quand le poêle tourne, les autres pièces le comptaient dans leur prévision jusqu'au bout de la journée, même s'il baissait juste après. Une chambre pouvait ainsi annoncer 25,7 °C à 13 h et faire 20,8 °C. Maintenant, elles suivent le poêle une heure, puis sa chaleur s'efface sur l'heure suivante. La prévision avance à chaque pas : si le poêle tourne encore, elle le reprend.
+
+### Moteur de conseil 3.23.3 — en bêta
+
 ## 3.3.0 — Ma maison, et un conseil pas suivi reste dit
 
 Cette version reprend les bêtas 3.2.3b1 et 3.3.0b1, et ajoute les améliorations ci-dessous. Le moteur de conseil reste en bêta.
