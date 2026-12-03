@@ -1,5 +1,7 @@
 ## À venir
 
+- « Ma maison » (socle 1.26) : quatre questions de plus (classe du DPE, ventilation, occupation en journée, âge des travaux d'isolation), un chauffage principal plus précis, et chaque question dit les briques qui s'en servent vraiment.
+
 ## 3.3.0 — Ma maison, et un conseil pas suivi reste dit
 
 Cette version reprend les bêtas 3.2.3b1 et 3.3.0b1, et ajoute les améliorations ci-dessous. Le moteur de conseil reste en bêta.
