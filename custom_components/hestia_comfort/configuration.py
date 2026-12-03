@@ -98,7 +98,7 @@ class Configuration:
     def revision(self):
         values = [(e.entry_id, dict(e.data), dict(e.options)) for e in self.entries()]
         # The answers to the learning questions, the alarm, the pollen allergy and the lights, set on their own, never block a room being edited.
-        home = {k: v for k, v in self.home.items() if k not in ("answers", "alarm", "pollen_allergy", "lights", "foyer")}
+        home = {k: v for k, v in self.home.items() if k not in ("answers", "alarm", "pollen_allergy", "lights", "foyer", home_sheet.GIVEN)}
         return hashlib.sha256(json.dumps([home, values], sort_keys=True, default=str).encode()).hexdigest()
 
     def home_sources(self):
@@ -120,10 +120,12 @@ class Configuration:
         entries = []
         for e in self.entries():
             config = deepcopy({**e.data, **e.options})
-            entries.append({"entry_id": e.entry_id, "title": e.title, "loaded": e.state.value == "loaded", "config": config, "floor": room_floor(self.hass, config)})
+            entries.append({"entry_id": e.entry_id, "title": e.title, "loaded": e.state.value == "loaded", "config": config, "floor": room_floor(self.hass, config),
+                            # The rooms it shares its air with, and what « Ma maison » says of it (None: the sheet does not know it).
+                            "volume": self.volume(e.entry_id)})
         areas = [{"area_id": a.id, "name": a.name, "floor_id": a.floor_id, "outdoor": a.name.strip().casefold() in OUTDOOR_AREAS}
                  for a in ar.async_get(self.hass).areas.values()]
-        return {"version": 1, "revision": self.revision(), "home": {"sources": self.home_sources(), "configured": bool(self.home.get("configured")), "acknowledged": self.home.get("acknowledged", []), "weather": self.home.get("weather"), "alarm": self.home.get("alarm"), "pollen_allergy": bool(self.home.get("pollen_allergy")), "analysis": bool(self.home.get("analysis")), "disabled": list(self.home.get("disabled") or []), "lights": self.home.get("lights") or {"mode": "home", "home": None, "rooms": {}}, "foyer": self.home.get("foyer") or {}, "sheet": home_sheet.sheet_house(self.hass)}, "hestia_weather": weather_link.status(self.hass), "integrations": {"atmofrance": bool(self.hass.config_entries.async_entries("atmofrance"))}, "rooms": entries, "floors": floor_catalog(self.hass), "areas": sorted(areas, key=lambda a: (a["name"].casefold() != "salon", a["name"].casefold()))}
+        return {"version": 1, "revision": self.revision(), "home": {"sources": self.home_sources(), "configured": bool(self.home.get("configured")), "acknowledged": self.home.get("acknowledged", []), "weather": self.home.get("weather"), "alarm": self.home.get("alarm"), "pollen_allergy": bool(self.home.get("pollen_allergy")), "analysis": bool(self.home.get("analysis")), "disabled": list(self.home.get("disabled") or []), "lights": self.home.get("lights") or {"mode": "home", "home": None, "rooms": {}}, "foyer": self.home.get("foyer") or {}, "sheet": home_sheet.sheet_house(self.hass), "sheet_rooms": home_sheet.sheet_rooms(self.hass)}, "hestia_weather": weather_link.status(self.hass), "integrations": {"atmofrance": bool(self.hass.config_entries.async_entries("atmofrance"))}, "rooms": entries, "floors": floor_catalog(self.hass), "areas": sorted(areas, key=lambda a: (a["name"].casefold() != "salon", a["name"].casefold()))}
 
     def discover(self, area_id=None, entry_id=None):
         if area_id and not ar.async_get(self.hass).async_get_area(area_id):
@@ -464,6 +466,14 @@ class Configuration:
                     warnings.append({"key": key, "entity_id": entity_id, "warnings": c["warnings"]})
             if key not in ("windows", "presence"):
                 cleaned_sources[key] = value
+        # « Ma maison » first (socle 1.27): a room the sheet knows takes its heating, surface and height from it; the
+        # page no longer asks them. A room open onto another has no surface of its own there: Confort keeps its own.
+        sheet = home_sheet.sheet_rooms(self.hass).get(area_id or "")
+        if sheet:
+            heated = sheet["heated"]
+            if not sheet["linked"]:
+                cleaned_room = {**cleaned_room, **{k: sheet[k] for k, (low, high) in ROOM_NUMBERS.items()
+                                                   if isinstance(sheet.get(k), (int, float)) and low <= sheet[k] <= high}}
         cleaned = {"name": name.strip(), "area_id": area_id, "floor_id": floor_id, "sources": cleaned_sources,
                    "windows": list(dict.fromkeys(windows)), "openings": cleaned_openings, "settings": settings,
                    "presence": list(dict.fromkeys(presence)), "evolution": cleaned_evolution, "use_home": not legacy,
@@ -658,9 +668,26 @@ class Configuration:
             self.home = {**self.home, "answers": answers}
             await self.store.async_save(self.home)
 
+    def links(self):
+        """Each room's « open onto », by entry id. « Ma maison » first (socle 1.27): a room the sheet knows is open onto
+        the rooms of its space there; Confort's own link counts only towards a room the sheet does not know."""
+        hass = getattr(self, "hass", None)
+        configs = {e.entry_id: {**e.data, **e.options} for e in self.entries()}
+        areas = {k: c.get("area_id") for k, c in configs.items()}
+        known = {k for k, a in areas.items() if home_sheet.partners(hass, a) is not None}
+        links = {}
+        for key, config in configs.items():
+            own = set(config.get("open_to", []))
+            if key in known:
+                spaced = home_sheet.partners(hass, areas[key])
+                links[key] = {k for k in known if areas[k] in spaced} | {k for k in own if k not in known}
+            else:
+                links[key] = own
+        return links
+
     def volume(self, entry_id):
         """The other rooms sharing this room's air: « open onto » is mutual and passes from room to room."""
-        links = {e.entry_id: set({**e.data, **e.options}.get("open_to", [])) for e in self.entries()}
+        links = self.links()
         group, frontier = {entry_id}, [entry_id]
         while frontier:
             current = frontier.pop()
