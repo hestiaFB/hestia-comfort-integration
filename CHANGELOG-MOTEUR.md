@@ -4,6 +4,16 @@ Le moteur de conseil de Hestia Confort a son propre numéro de version, à part 
 
 Chaque version de Confort dit quelle version du moteur elle contient. Le détail technique de chaque version est dans [docs/dev/MOTEUR-VERSIONS.md](docs/dev/MOTEUR-VERSIONS.md).
 
+## 3.23.2 — 3 décembre 2026
+
+Dans Confort 3.3.0b2.
+
+### Améliorations
+
+- Une urgence pas suivie reste dite. Tant que la mesure est au-dessus de son seuil, la pièce montre « Toujours utile » en orange, avec le geste, au lieu de « Rien à faire ».
+- Une urgence garde son premier geste, et le côté de la maison où ouvrir, tant qu'il fait encore au moins la moitié de ce que ferait le meilleur.
+- Le poêle au-dessus de sa consigne n'est plus un geste sous 26 °C : c'est un fait dans « À savoir » (« 23,8 °C : le poêle chauffe toute la maison »). Un poêle chauffe toute la maison, pas seulement sa pièce. « Coupez le poêle » reste au-delà de 26 °C.
+
 ## 3.23.1 — 27 novembre 2026
 
 Dans Confort 3.2.3b1.

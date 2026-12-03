@@ -45,7 +45,7 @@ from ..advisor.proof import CASES, ORDER, PROVEN, level, live, window_reinforced
 from ..advisor.pollen import today as pollen_today
 from ..advisor.safety import RAIN, RAIN_SOON, forbidden, holidays, rain_for, rained_on
 from ..advisor.snapshot import capture
-from ..advisor.words import (EDGE, TEXTS, airing_words, aside_line, aside_urgent, before_after, day_title, doubt_text, doubtful_air, dwelling_lines,
+from ..advisor.words import (EDGE, TEXTS, act_title, airing_words, aside_line, aside_urgent, before_after, day_title, doubt_text, doubtful_air, dwelling_lines,
                              measured_out, next_moment, normal_humidity, phrase, tip_text, tonight_text)
 from ..const import DOMAIN
 from ..engine.verdict import COLOURS, HUES, STATES, humidity_label
@@ -127,6 +127,9 @@ def banner_level(result: dict) -> tuple[str, str]:
             return "action", "À faire"
         if family == "creneau":
             return "benefit", "Bon moment"
+        if family == "rappel":
+            # An urgency left unfollowed, its measure still high: still a gesture to make, without hurry (3 December).
+            return "action", "Toujours utile"
         if family == "reponse" and gesture != "nothing":
             return ("action", "À faire") if gesture == "close" and not result.get("apres") else ("calm", "En cours")
         return "calm", "Au mieux" if result.get("hors_plage") is True else "Tout va bien"
@@ -1167,7 +1170,13 @@ class RoomAdvisor:
         # way, the slot's; and says which (`first_windows`).
         aim_first = (urgent[0] if urgent is not None else (self.board.airing or {}).get("subject")
                      or (self.board.plan.words.get("subject") if self.board.plan is not None else None))
-        opens_first, self.side = first_windows(room, aim_first, (getattr(self, "worst", None) or {}).get(aim_first))
+        held_side = getattr(self, "urgent_side", None)
+        if urgent is not None and held_side is not None and held_side[0] == urgent[0] and urgent[0] in self.board.asked:
+            # An urgency keeps the side it first named: « côté Cuisine », then « côté Salon » within the hour (2 December).
+            opens_first, self.side = held_side[1]
+        else:
+            opens_first, self.side = first_windows(room, aim_first, (getattr(self, "worst", None) or {}).get(aim_first))
+        self.urgent_side = (urgent[0], (opens_first, self.side)) if urgent is not None else None
         if len(opens_first) < len(sizes):
             twins = replace(twins, first=tuple(sizes[e] for e in opens_first))
         # A room humid by nature (its identity card): no airing of a slot for its humidity while it stays near its own normal;
@@ -1291,6 +1300,10 @@ class RoomAdvisor:
             off = heating_off(twins, current, coming, comfort, habits.tolerance)
             # The stove at its lowest in a room warm enough: worth stopping, or the room still warming (passive).
             stove = stove_idle(twins, current, coming, comfort.minimum, habits.stove_hold) if decision.rule != "overheat" else None
+            # The stove warms the whole house, not the room (Frank, 3 December): the room above its set point by the
+            # household's margin, under STOVE_LIMIT, is said as a fact, « 23,8 °C : le poêle chauffe toute la maison ».
+            if decision.rule != "overheat" and current.overheated is not None and current.house_running:
+                stove = {"house": air}
             night_text = None
             if night_coming and not night and local >= bedtime - timedelta(hours=habits.tonight_before):
                 night_text = self._tonight(twins, current, local, bedtime, wake, night_coming, comfort, proof, marks, taken, habits,
@@ -1388,9 +1401,18 @@ class RoomAdvisor:
                 subject, until = min(waiting.items(), key=lambda kv: kv[1])
                 value = measures_now.get(subject)
                 kind_w, minutes_w = self.board.asked.get(subject, ("open", 10))
-                if value is not None:
-                    words = {**words, "line": aside_urgent(subject, value, kind_w, minutes_w)}
+                limits = thresholds(subject, normal_of(card, "humidite", slot.name))
+                # Left unfollowed (its patience over), not answered « Pas maintenant »: that answer is the household's own.
+                unfollowed = getattr(self.board.urgent.get(subject), "aside_since", None) is not None
+                if value is not None and limits is not None and value >= limits[1] and unfollowed:
+                    # Still said on the banner, not under « Rien à faire »: « Rien à faire » over « COV encore élevé (498) :
+                    # aérer 10 min aiderait » contradicted itself every morning (Salon · Cuisine, 29 November to 3 December).
+                    # An urgency unfollowed is still worth saying (Frank, 3 December: « il vaut mieux l'indiquer que ne
+                    # rien montrer »): its gesture, « Toujours utile », never notified again.
+                    words = {**words, "title": act_title(kind_w, minutes_w),
+                             "line": aside_urgent(subject, value, kind_w, minutes_w)}
                     snap["en_pause"] = subject
+                    family = "rappel"
             if not calm_reason and "en_pause" not in snap:
                 # Nothing to do now: the day's next good moment (« Prochain bon moment : cet après-midi vers 15 h, aérer 30
                 # min »), or the room at its own normal.

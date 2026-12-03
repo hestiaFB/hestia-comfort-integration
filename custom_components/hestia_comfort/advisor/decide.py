@@ -96,6 +96,10 @@ WARMING = 0.5
 STOVE_LOW = 0.1
 # Minutes before its schedule's warmer slot within which a stove burning above its set point is warming up for it.
 STOVE_BOOST_SOON = 90
+# °C under which a room warmed past its set point by the stove is only said (« À savoir »), never asked to stop it: a
+# stove warms the whole house, not the room it stands in, and goes well past that room's range (Frank, 3 December:
+# « Coupez le poêle » nearly every evening at 23-24 °C for 21,5 °C).
+STOVE_LIMIT = 26.0
 # The room still warming by this much over the last half hour, the stove at its lowest, is worth saying (°C).
 STOVE_RISE = 0.3
 
@@ -1028,7 +1032,7 @@ def _decide(twins: Twins, now: Now, coming, comfort: Comfort = Comfort(), weight
             # Never a room still under its range, nor while the stove warms up for its schedule's next, warmer slot: lit
             # at 19 h 24 by the household's automation for the 20 h 29 boost, the Salon at 19,5 °C « pour 14 °C visés »
             # (its range from 20 °C) was told to stop it (bilan of 15 November).
-            and now.air > comfort.minimum
+            and now.air > comfort.minimum and now.air >= STOVE_LIMIT
             and not (stove.then is not None and stove.at is not None and stove.then > stove.target
                      and stove.at <= STOVE_BOOST_SOON)):
         # The stove does not stop by itself (Frank, 1 November): the room measured above its set point by the household's

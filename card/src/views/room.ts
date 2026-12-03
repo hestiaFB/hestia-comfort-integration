@@ -25,7 +25,7 @@ const LEVEL_MARKS:Record<string,string>={calm:'check',benefit:'spark',action:'ha
 export const pillMark=(pill:string,level:Level,learned=false)=>html`<span class="nc-mark">${icon(learned?'flask':PILL_MARKS[pill]??LEVEL_MARKS[level]??'info')}${tx(pill)}</span>`;
 export const pills:Record<Level,string>={calm:'Tout va bien',benefit:'À saisir',action:'Geste conseillé',urgent:'Attention',neutral:'À vérifier'};
 /** The banner's pill, the room's state alone (30 October, evening): what the advice learned or what is out goes elsewhere. */
-const STATE_PILLS=new Set(['Tout va bien','Au mieux','À saisir','Geste conseillé','Bon moment','À faire','En cours','Attention','À vérifier','Démarrage','Capteurs muets','Un capteur muet']);
+const STATE_PILLS=new Set(['Tout va bien','Au mieux','À saisir','Geste conseillé','Bon moment','À faire','Toujours utile','En cours','Attention','À vérifier','Démarrage','Capteurs muets','Un capteur muet']);
 export const statePill=(s:{level:Level;pill?:string}|undefined,level:Level)=>s?.pill&&STATE_PILLS.has(s.pill)?s.pill:pills[s?.level??level];
 const hour=(iso:string)=>{const h=new Date(iso).getHours();return h===0?'minuit':h===12?'midi':h+' h';};
 /** « 15 h 20 », to the five minutes: when to shut before a coming rain. */

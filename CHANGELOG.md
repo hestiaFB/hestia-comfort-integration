@@ -1,5 +1,15 @@
 ## À venir
 
+## 3.3.0b2 — Un conseil pas suivi reste dit
+
+### Améliorations
+
+- Une urgence que personne n'a suivie n'est plus cachée sous « Rien à faire ». Si la mesure reste au-dessus de son seuil, la bannière reste orange avec la pastille « Toujours utile » et le geste en titre, par exemple « Aérez 10 min » et « COV encore élevé (498) : aérer 10 min aiderait ». Avant, « Rien à faire » et « aérer aiderait » s'affichaient ensemble.
+- Une urgence garde son premier geste et le même côté de la maison tant qu'il fait encore au moins la moitié du meilleur. Avant, la même urgence pouvait être demandée en quatre gestes différents en une heure (purificateur, aérer d'un côté, puis de l'autre).
+- Le poêle chauffe toute la maison, pas seulement sa pièce : il dépasse donc souvent la consigne et la plage de confort de cette pièce. Sous 26 °C, ce n'est plus un geste mais un fait dans « À savoir », par exemple « 23,8 °C : le poêle chauffe toute la maison ». « Coupez le poêle » n'est demandé qu'à partir de 26 °C.
+
+### Moteur de conseil 3.23.2
+
 ## 3.3.0b1 — Ma maison, une fiche pour toutes les briques
 
 ### Nouveautés

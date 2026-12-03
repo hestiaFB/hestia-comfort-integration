@@ -54,6 +54,8 @@ EXTEND = 5
 # Windows shut and opened again within this many minutes: the same airing goes on, its reason and countdown kept (Salon ·
 # Cuisine, 20 November: the west window, then the French windows, then the kitchen's, from 8 h 38 to 8 h 41).
 RESUME = 3
+# The share of the best gesture's effect the gesture an urgency first asked must still do to stay asked (moteur 3.23.2).
+KEEP_SHARE = 0.5
 # The gestures an urgency may ask: open the windows now, or run a device.
 URGENT_KINDS = ("open", "open_more", "boost", "purify")
 
@@ -388,7 +390,13 @@ def urgent_decision(decision: Decision, subject: str, value: float, proof: dict 
     near = [g for g in helping if g.kind == best.kind and nothing[term] - scenarios[g][term] >= 0.8 * most]
     chosen = min(near, key=lambda g: (g.minutes or 10_000, scenarios[g]["total"]))
     if before is not None:
-        chosen = next((g for g in near if (g.kind, g.minutes) == tuple(before)), chosen)
+        # The gesture first asked stays the urgency's while it still does half as much as the best: « Aérez 5 min côté
+        # Cuisine », 10 min, « 20 min côté Salon », then the purifier, within the same hour (Salon · Cuisine, 2 December,
+        # 7 h 05 to 8 h 05). Doing far less, the same kind of gesture is preferred to another one.
+        same = next((g for g in helping if (g.kind, g.minutes) == tuple(before)
+                     and nothing[term] - scenarios[g][term] >= KEEP_SHARE * most), None)
+        alike = [g for g in helping if g.kind == before[0] and nothing[term] - scenarios[g][term] >= 0.8 * most]
+        chosen = same or (min(alike, key=lambda g: (g.minutes or 10_000, scenarios[g]["total"])) if alike else chosen)
     found = (proof or {}).get(effect(chosen, term), SUPPOSED) if proof is not None else PROVEN
     return Decision(chosen, nothing["total"] - scenarios[chosen]["total"], "urgent", scenarios, decision.paths,
                     level=found, measured={subject: value})
