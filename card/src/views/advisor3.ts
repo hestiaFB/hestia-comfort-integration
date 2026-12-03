@@ -67,6 +67,8 @@ export function level3(x:Advisor3):{level:Level;pill:string}{
     if(family==='securite')return {level:'urgent',pill:'Attention'};
     if(family==='urgence')return {level:'action',pill:'À faire'};
     if(family==='creneau')return {level:'benefit',pill:'Bon moment'};
+    // An urgency left unfollowed, its measure still high: still worth doing, without hurry (moteur 3.23.2).
+    if(family==='rappel')return {level:'action',pill:'Toujours utile'};
     // Shutting now, or the countdown over between two steps of the engine (`countdown`): « Refermez » is to do now.
     if(family==='reponse'&&gesture!=='nothing')
       return gesture==='close'&&(!a.apres||countdown(a)==='Refermez')?{level:'action',pill:'À faire'}:{level:'calm',pill:'En cours'};

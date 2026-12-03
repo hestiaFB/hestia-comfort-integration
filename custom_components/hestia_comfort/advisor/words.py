@@ -98,6 +98,7 @@ TEXTS = {
         "stove_hold": "Le poêle tourne au minimum : sans lui, la pièce reste au-dessus de {minimum} °C jusqu'à {at}",
         "stove_hold_long": "Le poêle tourne au minimum : sans lui, la pièce reste au-dessus de {minimum} °C au moins jusqu'à {hour} h",
         "stove_rising": "Le poêle tourne au minimum et la pièce monte encore : {change} °C de plus en 30 min",
+        "stove_house": "{air} °C : le poêle chauffe toute la maison",
         "below_house": "{gap} °C sous la moyenne de la maison ({mean} °C) : porte fermée, radiateur dégagé, sonde bien placée ?",
         "below_house_far": "{gap} °C sous la moyenne de la maison ({mean} °C) : le poêle chauffe peu cette pièce",
         "doubtful": "Mesure douteuse", "doubtful_air": "La température semble fausse ({why}) : pas de conseil tant qu'elle l'est",
@@ -217,6 +218,7 @@ TEXTS = {
         "stove_hold": "The stove runs at its lowest: without it, the room stays above {minimum} °C until {at}",
         "stove_hold_long": "The stove runs at its lowest: without it, the room stays above {minimum} °C until {hour}:00 at least",
         "stove_rising": "The stove runs at its lowest and the room is still warming: {change} °C more in 30 min",
+        "stove_house": "{air} °C: the stove is warming the whole house",
         "below_house": "{gap} °C below the house's mean ({mean} °C): door shut, radiator clear, sensor well placed?",
         "below_house_far": "{gap} °C below the house's mean ({mean} °C): the stove warms this room little",
         "doubtful": "Doubtful measure", "doubtful_air": "The temperature looks wrong ({why}): no advice while it does",
@@ -336,6 +338,7 @@ TEXTS = {
         "stove_hold": "Der Ofen läuft auf kleinster Stufe: ohne ihn bleibt der Raum bis {at} über {minimum} °C",
         "stove_hold_long": "Der Ofen läuft auf kleinster Stufe: ohne ihn bleibt der Raum mindestens bis {hour} Uhr über {minimum} °C",
         "stove_rising": "Der Ofen läuft auf kleinster Stufe und der Raum wird weiter wärmer: {change} °C mehr in 30 min",
+        "stove_house": "{air} °C: der Ofen heizt das ganze Haus",
         "below_house": "{gap} °C unter dem Mittel des Hauses ({mean} °C): Tür zu, Heizkörper frei, Fühler gut platziert?",
         "below_house_far": "{gap} °C unter dem Mittel des Hauses ({mean} °C): der Ofen heizt diesen Raum wenig",
         "doubtful": "Zweifelhafter Messwert", "doubtful_air": "Die Temperatur scheint falsch ({why}): kein Rat, solange sie es ist",
@@ -754,6 +757,14 @@ def day_title(kind: str, minutes: int | None, language: str = "fr") -> str:
     return words[f"day_{kind if kind in ('boost', 'purify') else 'open'}"].format(minutes=minutes or 10)
 
 
+def act_title(kind: str, minutes: int | None, language: str = "fr") -> str:
+    """The banner's title of a gesture asked: « Aérez 10 min », « Lancez le purificateur 10 min »."""
+    words = TEXTS[language]
+    if kind in ("boost", "purify"):
+        return words[kind].format(minutes=minutes or 10)
+    return words["open"].format(minutes=minutes) if minutes else words["open_long"]
+
+
 def aside_urgent(subject: str, value: float, kind: str, minutes: int | None, language: str = "fr") -> str:
     """An urgency left unfollowed, said plainly (Frank, 17 November: « « Aérez 10 min » en pause jusqu'à 10 h 45 », « on ne
     sait pas comment interpréter cette phrase »): the measure, the gesture, and no hurry. The next reminder is the « i »'s."""
@@ -860,6 +871,8 @@ def tip_text(tip: Tip, language: str = "fr", now=None) -> str:
                                       outside=_number(v["outside"], language), inside=_number(v["inside"], language))
     if tip.kind == "heating_rising":
         return words["heating_rising"].format(air=_number(v["air"], language), hour=v["hour"], minimum=_degrees(v["minimum"], language))
+    if tip.kind == "stove_house":
+        return words["stove_house"].format(air=_number(v["air"], language))
     if tip.kind == "stove_rising":
         return words["stove_rising"].format(change=_number(v["change"], language))
     if tip.kind == "stove_hold":

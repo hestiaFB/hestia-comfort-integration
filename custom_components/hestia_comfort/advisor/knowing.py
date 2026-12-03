@@ -248,6 +248,9 @@ def stove_at_its_lowest(view: RoomView) -> list[Tip]:
     found = view.stove_idle
     if found is None or view.asleep:
         return []
+    if "house" in found:
+        # Past the set point, under STOVE_LIMIT: a fact, no gesture (Frank, 3 December).
+        return [Tip("stove_house", {"air": found["house"]}, "heat", 2, None, PROVEN)]
     if "rise" in found:
         return [Tip("stove_rising", {"change": found["rise"]}, "heat", 2, None, PROVEN)]
     if found["minutes"] is None:

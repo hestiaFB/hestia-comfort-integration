@@ -20,6 +20,14 @@ Chaque version a aussi sa ligne en mots simples dans [CHANGELOG-MOTEUR.md](../..
 
 ## Historique
 
+### 3.23.2 — 3 décembre 2026
+
+Maison en 3.23.1 (Confort 3.3.0b1), 28/11-03/12. Repos et phrase tenus ; restaient : une urgence non suivie devenue « Rien à faire » avec « aérer 10 min aiderait » sur la ligne, la même urgence en 4 gestes en une heure, « Coupez le poêle » presque chaque soir à 23-24 °C pour 21,5.
+- `RoomAdvisor` (en pause) : une urgence mise de côté (`aside_since`) dont la mesure reste ≥ `thresholds()[1]` prend la famille `rappel` ; titre `words.act_title`, ligne `aside_urgent`. `banner_level` / `level3` (advisor3.ts) : `rappel` → `action`, « Toujours utile » (`engine/verdict.STATES`).
+- `board.urgent_decision` : le geste d'avant (`before`) est gardé tant qu'il baisse le sujet d'au moins `KEEP_SHARE` = 0,5 de ce que fait le meilleur ; sinon un geste du même type qui fait 0,8. `RoomAdvisor.urgent_side` : le côté des fenêtres (`first_windows`) gardé pour la même urgence tant qu'elle est dans `board.asked`.
+- `decide.STOVE_LIMIT` = 26 °C : la règle `overheat` (« Coupez le poêle ») demande aussi `now.air >= STOVE_LIMIT`. En dessous, poêle allumé et pièce au-delà de consigne + `overheat` : `stove_idle` = `{"house": air}`, astuce `stove_house` de `knowing.stove_at_its_lowest`.
+- Tests : test_point_3_decembre ; test_advisor_thermostat et test_bilan_15_novembre passés à 26,3 et 26,4 °C.
+
 ### 3.23.1 — 27 novembre 2026
 
 Maison en 3.23.0, 25-27/11. Salon · Cuisine le 27/11 : 5 demandes (chauffage 7 h 02, COV 10 h 27, poêle 12 h 02, particules 13 h 32 → 13 h 37, COV 13 h 42 → 13 h 57). Phrase sous « Rien à faire » : 15, 20, 16 et 11 changements de sujet du 24 au 27/11 (point.sh, critère 5).

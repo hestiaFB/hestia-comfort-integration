@@ -1,5 +1,25 @@
 ## À venir
 
+## 3.3.0 — Ma maison, et un conseil pas suivi reste dit
+
+Cette version reprend les bêtas 3.2.3b1 et 3.3.0b1, et ajoute les améliorations ci-dessous. Le moteur de conseil reste en bêta.
+
+### Nouveautés
+
+- « Ma maison », dans le menu Hestia-FB : la maison décrite une fois, lue par Confort, Chauffage et Énergie. Onze questions, une à la fois, chacune avec « Je ne sais pas ». Les pièces sont les zones de Home Assistant, avec leur surface, leur hauteur et une case « Chauffée » (détail dans 3.3.0b1).
+
+### Améliorations
+
+- Une urgence que personne n'a suivie n'est plus cachée sous « Rien à faire ». Si la mesure reste au-dessus de son seuil, la bannière reste orange avec la pastille « Toujours utile » et le geste en titre, par exemple « Aérez 10 min » et « COV encore élevé (498) : aérer 10 min aiderait ». Avant, « Rien à faire » et « aérer aiderait » s'affichaient ensemble.
+- Une urgence garde son premier geste et le même côté de la maison tant qu'il fait encore au moins la moitié du meilleur. Avant, la même urgence pouvait être demandée en quatre gestes différents en une heure.
+- Le poêle chauffe toute la maison, pas seulement sa pièce : il dépasse donc souvent la consigne et la plage de confort de cette pièce. Sous 26 °C, ce n'est plus un geste mais un fait dans « À savoir », par exemple « 23,8 °C : le poêle chauffe toute la maison ». « Coupez le poêle » n'est demandé qu'à partir de 26 °C.
+- Une urgence ne revient plus juste après une autre : une heure de repos, sauf mesure franchement au-dessus de son seuil. La phrase sous « Rien à faire » garde son sujet au moins 30 minutes (3.2.3b1).
+- Confort reprend une seule fois dans « Ma maison » la surface et la hauteur de ses pièces, puis les deux restent d'accord. Le passage au nom Hestia ne réécrit plus vos tableaux de bord ni vos automatisations (3.3.0b1).
+
+### Socle du panneau 1.25
+
+### Moteur de conseil 3.23.2 — en bêta
+
 ## 3.3.0b1 — Ma maison, une fiche pour toutes les briques
 
 ### Nouveautés

@@ -45,7 +45,7 @@ class StoveStopTests(unittest.TestCase):
 
     def test_still_to_a_room_too_warm(self):
         twins = replace(self.twins, house_thermostat=replace(self.twins.house_thermostat, target=21.5))
-        now = Now(air=24.1, walls=23.0, opened=(), house_running=True, overheated=30.0)
+        now = Now(air=26.4, walls=25.0, opened=(), house_running=True, overheated=30.0)
         found = decide(twins, now, self.coming, Comfort(minimum=20.0, maximum=25.0))
         self.assertEqual((found.rule, found.gesture), ("overheat", Gesture("heat_stop")))
 

@@ -189,18 +189,18 @@ class StoveAtItsLowest(unittest.TestCase):
         self.assertIsNone(stove_idle(self.twins, replace(self.warm, night=True), self.coming, 20.0, 1.0))
 
     def test_too_warm_for_too_long_is_a_gesture(self):
-        hot = replace(self.warm, air=22.7, overheated=35.0)
+        hot = replace(self.warm, air=26.3, overheated=35.0)
         decision = decide(self.twins, hot, self.coming, Comfort(minimum=21.5), proof={"heating:heat": PROVEN})
         self.assertEqual((decision.gesture.kind, decision.rule), ("heat_stop", "overheat"))
         words = phrase(decision, 16)
         self.assertEqual(words["title"], "Coupez le poêle")
-        self.assertEqual(words["line"], "22,7 °C pour 21,5 °C visés, depuis 35 min")
+        self.assertEqual(words["line"], "26,3 °C pour 21,5 °C visés, depuis 35 min")
         self.assertTrue(done("heat_stop", replace(hot, house_running=False)))
 
     def test_not_before_the_household_s_delay_nor_at_night(self):
         comfort = Comfort(minimum=21.5)
         self.assertEqual(decide(self.twins, replace(self.warm, overheated=20.0), self.coming, comfort).rule != "overheat", True)
-        self.assertNotEqual(decide(self.twins, replace(self.warm, overheated=20.0), self.coming, comfort,
+        self.assertNotEqual(decide(self.twins, replace(self.warm, air=26.3, overheated=20.0), self.coming, comfort,
                                    habits=Habits.of({"depassement_min": 15})).gesture.kind, "nothing")
         self.assertNotEqual(decide(self.twins, replace(self.warm, overheated=60.0, night=True), self.coming, comfort).rule,
                             "overheat")
