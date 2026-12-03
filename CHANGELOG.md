@@ -9,6 +9,10 @@
 - Une nouvelle pièce part de valeurs plus justes avant d'avoir appris : une VMC apporte plus d'air du dehors (une VMC double flux en rend presque toute la chaleur), et le nombre d'habitants règle ce que la pièce produit de CO₂ et d'humidité. Une pièce qui a déjà appris garde ce qu'elle a appris.
 - « Ma maison » (socle 1.26) : quatre questions de plus (classe du DPE, ventilation, occupation en journée, âge des travaux d'isolation), un chauffage principal plus précis, et chaque question dit les briques qui s'en servent vraiment.
 
+### Corrections
+
+- Quand le poêle tourne, les autres pièces le comptaient dans leur prévision jusqu'au bout de la journée, même s'il baissait juste après. Une chambre pouvait ainsi annoncer 25,7 °C à 13 h et faire 20,8 °C. Maintenant, elles suivent le poêle une heure, puis sa chaleur s'efface sur l'heure suivante. La prévision avance à chaque pas : si le poêle tourne encore, elle le reprend.
+
 ### Moteur de conseil 3.24.0 — en bêta
 
 ## 3.3.0 — Ma maison, et un conseil pas suivi reste dit

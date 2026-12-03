@@ -13,6 +13,14 @@ Dans Confort 3.4.0b1.
 - Le moteur lit « Ma maison » : vitrage, murs, isolation, ventilation et nombre d'habitants. La réponse de la fiche passe avant celle de Confort.
 - Une nouvelle pièce part de valeurs plus justes avant sa première nuit d'apprentissage : plus d'air du dehors avec une VMC (presque toute la chaleur rendue avec une double flux), plus ou moins de CO₂ et d'humidité selon le nombre d'habitants. Ce qu'une pièce a déjà appris ne change pas.
 
+## 3.23.3 — 3 décembre 2026
+
+Dans Confort 3.4.0b1, avec la 3.24.0.
+
+### Corrections
+
+- Le poêle n'est plus compté dans la prévision des autres pièces jusqu'au bout de la journée. Elles le suivent une heure, puis sa chaleur s'efface en une heure. Avant, une chambre annonçait jusqu'à 25,7 °C quand le poêle tournait le matin, pour 20,8 °C mesurés. La salle de bain avait le même défaut le soir.
+
 ## 3.23.2 — 3 décembre 2026
 
 Dans Confort 3.3.0 (le moteur reste en bêta).
