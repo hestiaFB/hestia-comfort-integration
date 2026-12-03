@@ -21,7 +21,7 @@ from .engine.sources import Reading
 from .engine.verdict import verdict
 from .configuration import DATA_CONFIG
 from .exterior import exterior_reading
-from . import advisor_home, cover_link, learning_check, weather_link
+from . import advisor_home, cover_link, home_sheet, learning_check, weather_link
 from .room.advice import verdict as advisor_verdict
 from .room.constants import FULL_SPAN, MEASURES, MEASURE_COOLDOWN, SHARED_SOURCES, SHORT_SPAN, STATE_KINDS, SUN_SMOOTHING, TWIN_FORMAT  # noqa: F401 - also read by the tests
 from .room.learning import LearningMixin
@@ -636,7 +636,7 @@ class ComfortCoordinator(LearningMixin, VolumeMixin, PresenceMixin, SunMixin, Ai
         heating = None
         if (entity := selected.get("heating")) and (state := readings.get("heating")) is not None and state.usable:
             heating = {"on": state.value == "heating", "kind": self._heater_kind(entity), "power": number("heating_power")}
-        foyer = (self.home_configuration.home.get("foyer") if self.home_configuration else None) or {}
+        foyer = home_sheet.with_sheet(self.hass, (self.home_configuration.home.get("foyer") if self.home_configuration else None) or {})
         sun = self._sun()
         covers = {k[6:]: v for k in readings if k.startswith("cover:") and (v := number(k)) is not None}
         return feel(number("indoor_temperature"), number("outdoor_temperature"), number("indoor_humidity"), number("wind_gust"),

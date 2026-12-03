@@ -6,6 +6,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "hestia_comfort"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from advisor.board import urgent_decision  # noqa: E402
 from advisor.decide import STOVE_LIMIT, Decision, Gesture  # noqa: E402
 from advisor.knowing import RoomView, stove_at_its_lowest  # noqa: E402
@@ -56,6 +57,55 @@ class StoveWarmsTheHouse(unittest.TestCase):
         tip = stove_at_its_lowest(RoomView(local, 45.0, 4.0, stove_idle={"house": 23.8}))[0]
         self.assertEqual(tip_text(tip, "fr"), "23,8 °C : le poêle chauffe toute la maison")
         self.assertEqual(tip_text(tip, "en"), "23.8 °C: the stove is warming the whole house")
+
+
+class TheHouseFromMaMaison(unittest.TestCase):
+    """Socle 1.26: the household size and the whole-house ventilation move the twins' first values only."""
+
+    def test_people_scale_the_sources(self):
+        from advisor.physics.airfit import first
+        self.assertEqual(first("air"), [0.0, 0.0, 0.036, 0.0, 0.0])
+        self.assertAlmostEqual(first("air", people=4)[2], 0.072)
+        self.assertAlmostEqual(first("water", people=1)[4], 15.0)
+        self.assertAlmostEqual(first("air", people=9)[2], 0.072)  # at most twice the ordinary household
+
+    def test_a_ventilation_doubles_the_leaks(self):
+        import math
+        from advisor.physics.airfit import first
+        self.assertAlmostEqual(first("voc", vented=True)[0], math.log(2.0))
+        self.assertEqual(first("voc")[0], 0.0)
+
+    def test_still_untrained_when_started_from_the_house(self):
+        from advisor.physics.airfit import first, untrained, values
+        twin, flow = values("air", first("air", people=4), 40.0)
+        self.assertTrue(untrained({"air": twin, "air_flow": flow, "start": {"air": dict(twin)}}))
+        self.assertFalse(untrained({"air": {**twin, "sources": 0.05}, "air_flow": flow, "start": {"air": dict(twin)}}))
+
+
+class StoveFadesForTheOtherRooms(unittest.TestCase):
+    """1 and 2 December at 7 h: the stove at 76 % held six hours for the Chambre M (25,7 °C foreseen at 13 h, 20,8 °C
+    measured); it went down at 7 h 15. Followed an hour, then faded over the next."""
+
+    def home(self, power, paths=None):
+        from types import SimpleNamespace
+        from test_bilan_11_novembre import home_with
+        stove = SimpleNamespace(state="heat", attributes={"hvac_action": "heating", "power_percent": power})
+        return home_with({}, houses={"climate.poele": 8000.0}, states={"climate.poele": stove}, stove_paths=paths or {})
+
+    def test_held_an_hour_then_faded(self):
+        from custom_components.hestia_comfort.advisor_home import STOVE_FADE, STOVE_HELD
+        from test_bilan_11_novembre import NOW
+        given = self.home(75).house_heat_steps(NOW, 36)
+        self.assertEqual(given[:STOVE_HELD], [6000.0] * STOVE_HELD)
+        self.assertEqual(given[STOVE_HELD + STOVE_FADE // 2 - 1], 3000.0)
+        self.assertEqual(given[STOVE_HELD + STOVE_FADE - 1:], [0.0] * (36 - STOVE_HELD - STOVE_FADE + 1))
+
+    def test_a_long_path_is_not_followed_to_its_end(self):
+        from datetime import timedelta
+        from custom_components.hestia_comfort.advisor_home import STOVE_FADE, STOVE_HELD
+        from test_bilan_11_novembre import NOW
+        home = self.home(100, {"climate.poele": (NOW - timedelta(minutes=5), [1.0] * 40)})
+        self.assertEqual(sum(home.house_heat_steps(NOW, 36)[STOVE_HELD + STOVE_FADE:]), 0.0)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 import {html,nothing} from 'lit';
 import {listSection,listRow,moreRow,toggle,pageHead,segmented,t,fr,type NkAction} from './socle/ui';
-import {habitsSection,houseSection,weekendRow,type HabitsContext,type HouseUses,type Question,type ShutterHabit} from './habitudes';
+import {habitsSection,houseSection,sheetRows,weekendRow,type HabitsContext,type HouseUses,type Question,type ShutterHabit} from './habitudes';
 
 /** The household's settings (« Réglages du foyer », niak-comfort/docs/REGLAGES-3.md § 4.3): only what the person set
  *  is kept, a missing key takes its default. The same keys as the advisor's `Habits` (advisor/household.py). */
@@ -14,8 +14,6 @@ export type Walls='bien'|'moyenne'|'peu';export type Glazing='simple'|'double'|'
 export const FOYER_DEFAULTS={sommeil:{debut:'22:00',fin:'07:00'},ouvrir_la_nuit:false,tolerance:1,aeration_max_min:30,plus_tard_max_min:120,
  appareils_max_min:60,cette_nuit_avant_h:4,buee_avant_h:5,hors_gel:7,pas_maintenant_min:60,poele_tient_h:3,depassement:1,depassement_min:30,
  isolation:'moyenne' as Walls,vitrage:'double' as Glazing};
-const WALLS:[Walls,string][]=[['bien',fr('Bien isolés')],['moyenne',fr('Moyennement isolés')],['peu',fr('Peu ou pas isolés')]];
-const GLAZING:[Glazing,string][]=[['simple',fr('Simple vitrage')],['double',fr('Double vitrage')],['triple',fr('Triple vitrage')]];
 // « Combien de conseils »: five notches, the middle one the default (foyer.py TOLERANCES).
 export const TOLERANCES=[0.5,0.75,1,1.5,2];
 const toleranceWords=[fr('Même les petits gains sont dits.'),fr('Un peu plus de conseils.'),fr('Les gestes qui changent quelque chose qu’on sent.'),fr('Un peu moins de conseils.'),fr('Seulement les gestes les plus nets.')];
@@ -28,7 +26,7 @@ const degrees=(n:number)=>String(n).replace('.',',')+' °C';
 interface Options {head?:boolean;foyer:Foyer;busy:boolean;stove:boolean;allergy:boolean;weatherLinked:boolean;back:NkAction;
  change:(next:Foyer)=>void;setAllergy:(on:boolean)=>void;
  /** The home as « Vos habitudes » and « Votre maison » need it (habitudes.ts). */
- home?:Pick<HabitsContext,'manual'|'absences'|'rooms'>&{uses:HouseUses}}
+ home?:Pick<HabitsContext,'manual'|'absences'|'rooms'|'sheet'|'openSheet'>&{uses:HouseUses}}
 
 /** The page (CAHIER-HUB.md § 5.2): one list per subject, one row per setting; each change is saved at once. */
 export function foyerPage(o:Options){
@@ -36,7 +34,7 @@ export function foyerPage(o:Options){
  const choice=(key:keyof Foyer,label:string,values:number[],word:(n:number)=>string)=>html`<select aria-label=${label} ?disabled=${o.busy} @change=${(e:Event)=>set(key,Number((e.target as HTMLSelectElement).value))}>${values.map(v=>html`<option value=${v} ?selected=${(f as Record<string,unknown>)[key]===v}>${word(v)}</option>`)}</select>`;
  const pick=<T extends string>(key:keyof Foyer,label:string,values:[T,string][])=>html`<select aria-label=${label} ?disabled=${o.busy} @change=${(e:Event)=>set(key,(e.target as HTMLSelectElement).value)}>${values.map(([v,w])=>html`<option value=${v} ?selected=${(f as Record<string,unknown>)[key]===v}>${t(w)}</option>`)}</select>`;
  const row=(label:string,value:unknown,sub?:unknown)=>listRow({label,value,sub});
- const context:HabitsContext|undefined=o.home?{foyer:o.foyer,busy:o.busy,change:o.change,manual:o.home.manual,absences:o.home.absences,rooms:o.home.rooms}:undefined;
+ const context:HabitsContext|undefined=o.home?{foyer:o.foyer,busy:o.busy,change:o.change,manual:o.home.manual,absences:o.home.absences,rooms:o.home.rooms,sheet:o.home.sheet,openSheet:o.home.openSheet}:undefined;
  return html`${o.head===false?nothing:pageHead({back:o.back,title:t('Réglages du foyer'),subtitle:t('Votre façon de vivre, pour toute la maison. Une pièce qui vit autrement se règle dans son onglet « La pièce ».')})}
  ${sleepSection(o,context)}
  ${context&&o.home?html`${houseSection({...context,uses:o.home.uses})}${habitsSection(context)}`:nothing}
@@ -47,8 +45,8 @@ export function foyerPage(o:Options){
   row(t('« Pas maintenant » met de côté'),choice('pas_maintenant_min',t('« Pas maintenant » met de côté'),[15,30,60,120,240],duration))],
   {help:html`<p>${t('Hestia-FB ne commande rien : il conseille, vous faites le geste.')}</p><p>${t('Hestia-FB calcule la durée de chaque geste, de 5 en 5 minutes. Vous fixez seulement les limites. La sécurité passe toujours : « Fermez, il pleut » reste.')}</p>`})}
  ${listSection(t('Le soir'),[row(t('« Cette nuit, pensez à… »'),choice('cette_nuit_avant_h',t('« Cette nuit, pensez à… »'),[1,2,3,4,5,6,7,8],hours)),row(t('Buée sur les vitres'),choice('buee_avant_h',t('Buée sur les vitres'),[1,2,3,4,5,6,7,8],hours))])}
- ${context?nothing:listSection(t('Le logement'),[row(t('Murs'),pick('isolation',t('Murs'),WALLS)),row(t('Fenêtres'),pick('vitrage',t('Fenêtres'),GLAZING))],
-  {help:html`<p>${t('Pour le ressenti des pièces : des murs et des vitres froids se sentent, même quand l’air est à bonne température.')}</p>`})}
+ ${context?nothing:listSection(t('Le logement'),sheetRows(o.home??{}).slice(0,3),
+  {help:html`<p>${t('Pour le ressenti des pièces : des murs et des vitres froids se sentent, même quand l’air est à bonne température.')}</p><p>${t('Ces réponses se donnent une fois pour toute la maison, dans « Ma maison ».')}</p>`})}
  ${listSection(t('Absence et santé'),[row(t('En vacances, conseiller de chauffer sous'),choice('hors_gel',t('En vacances, conseiller de chauffer sous'),[5,6,7,8,9,10,11,12],degrees),t('Le minimum de la maison pendant vos absences de plusieurs jours.')),
   row(t('Allergie aux pollens'),toggle(t('Allergie aux pollens'),o.allergy,on=>o.setAllergy(on),o.busy),o.allergy&&!o.weatherLinked?t('Les pollens viennent de Hestia Weather : reliez-le dans Extensions.'):t('Les jours de pollens élevés, aérations courtes et tôt.'))])}
  ${o.stove?listSection(t('Chauffage'),[

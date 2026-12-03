@@ -63,6 +63,12 @@ PAST_SUN = ("https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lo
             "&past_days={days}&forecast_days=1&timezone=UTC")
 OFFSET_STEPS = 144      # twelve hours of five-minute steps
 STOVE_PATH_KEPT = timedelta(minutes=15)  # a stove's simulated power is followed this long by the other rooms
+# Steps a stove's power (its room's path, or its power of the moment) is followed by the other rooms, then the steps it
+# fades to nothing over: nothing tells them when it stops. Held to the end of the horizon, a stove at 76 % at 7 h warmed
+# the Chambre M six hours, 25,7 °C foreseen at 13 h, while its schedule lowered it at 7 h 30 (point of 3 December:
+# 20,8 °C measured); its room's own path does not know that schedule either. Each step the forecast moves on with it.
+STOVE_HELD = 12
+STOVE_FADE = 12
 # The nightly learning (advisor/nightly.py): at 3:30, and ten minutes after a start when the last one is a day old; from
 # the recorder's days (60 at most), with Open-Meteo's sun of those days.
 LEARN_AT, LEARN_AFTER_START, LEARN_DAYS = (3, 30), 600, 60
@@ -457,7 +463,8 @@ class AdvisorHome:
     def house_heat_steps(self, now, steps):
         """W the house's heaters give off at each coming step: a stove as its own room simulates it (5 min old at most,
         STOVE_PATH_KEPT), the others as they are now. Kept at its power of the moment, a stove just lit at 100 % warmed
-        the other rooms two hours at full power (bilan of 11 November: Chambre M 24,8 °C foreseen, 21,8 °C measured)."""
+        the other rooms two hours at full power (bilan of 11 November: Chambre M 24,8 °C foreseen, 21,8 °C measured). After
+        STOVE_HELD steps (or the end of its path), it fades to nothing over STOVE_FADE steps (point of 3 December)."""
         out = [0.0] * steps
         kinds = heater_kinds(self.hass)
         for entity, watts in self.houses.items():
@@ -467,8 +474,10 @@ class AdvisorHome:
             if found is not None and power > 0 and timedelta(0) <= now - found[0] <= STOVE_PATH_KEPT and found[1]:
                 shift = int((now - found[0]).total_seconds() // STEP)
                 shares = found[1][shift:] or found[1][-1:]
+            known = (shares or [power] * STOVE_HELD)[:STOVE_HELD]
             for k in range(steps):
-                share = shares[min(k, len(shares) - 1)] if shares else power
+                past = k - len(known) + 1
+                share = known[k] if past <= 0 else known[-1] * max(0.0, 1 - past / STOVE_FADE)
                 out[k] += share * watts
         return out
 

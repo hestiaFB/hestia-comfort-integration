@@ -1,6 +1,19 @@
 ## À venir
 
+## 3.4.0b1 — Ma maison, une seule fois pour toute la maison
+
+### Améliorations
+
+- Confort lit maintenant « Ma maison » pour toute la maison : le vitrage, les murs, la ventilation, le nombre d'habitants, et une isolation tirée du DPE, sinon de l'année de construction et des travaux (combles ou murs). Quand la fiche répond, sa réponse passe avant celle de Confort.
+- Plus de doublons : « Votre maison » de Confort ne demande plus le vitrage, les murs ni l'isolation. Elle montre ce que dit « Ma maison », avec un bouton pour y aller. La question du vitrage disparaît de « Vos habitudes ». Ce que vous aviez répondu dans Confort a été recopié dans la fiche ; il sert encore tant que la fiche ne dit rien.
+- Une nouvelle pièce part de valeurs plus justes avant d'avoir appris : une VMC apporte plus d'air du dehors (une VMC double flux en rend presque toute la chaleur), et le nombre d'habitants règle ce que la pièce produit de CO₂ et d'humidité. Une pièce qui a déjà appris garde ce qu'elle a appris.
 - « Ma maison » (socle 1.26) : quatre questions de plus (classe du DPE, ventilation, occupation en journée, âge des travaux d'isolation), un chauffage principal plus précis, et chaque question dit les briques qui s'en servent vraiment.
+
+### Corrections
+
+- Quand le poêle tourne, les autres pièces le comptaient dans leur prévision jusqu'au bout de la journée, même s'il baissait juste après. Une chambre pouvait ainsi annoncer 25,7 °C à 13 h et faire 20,8 °C. Maintenant, elles suivent le poêle une heure, puis sa chaleur s'efface sur l'heure suivante. La prévision avance à chaque pas : si le poêle tourne encore, elle le reprend.
+
+### Moteur de conseil 3.24.0 — en bêta
 
 ## 3.3.0 — Ma maison, et un conseil pas suivi reste dit
 

@@ -7,7 +7,7 @@ import {kpis,todoLists,listSection,listRow,saveBar,tabBar,numberField,segmented,
 import {fieldTrialFrame,type FieldReport} from './fieldtrial';
 import {lightEditor,noLights,type Lights,type LightRule,type LightInfo} from './lights';
 import {foyerPage,roomFoyer,toleranceName,sleepSection,toleranceRow,FOYER_DEFAULTS,duration,type Foyer} from './foyer';
-import {quizScreen,unanswered,firstUnanswered,habitsStyles,houseSection,questions,questionBody,seen,noted,type HabitsContext,type HouseUses,type Question} from './habitudes';
+import {quizScreen,unanswered,firstUnanswered,habitsStyles,houseSection,questions,questionBody,seen,noted,type HabitsContext,type HouseUses,type Question,type Sheet} from './habitudes';
 import {guideFrame,welcome,askOf,guideScreens,nextScreen,guideStyles,type GuideScreen,type GuideState} from './guide';
 import {overhangSketch} from './sketch';
 import {roomLearning3,outside3,firstMissing} from './learning3';
@@ -246,12 +246,12 @@ export class ComfortSetup extends LitElement {
   const registry=(this.hass as unknown as {entities?:Record<string,{platform?:string;disabled_by?:string|null}>})?.entities??{};
   const alarm=typeof s.home.alarm==='string'?s.home.alarm||null:Object.entries(registry).find(([id,e])=>id.startsWith('alarm_control_panel.')&&e.platform==='alarmo'&&!e.disabled_by)?.[0]??null;
   const absences=alarm?(this.hass?.states?.[alarm]?.attributes?.friendly_name as string|undefined)??alarm:null;
-  return {foyer:house,busy:this.busy,manual,absences,rooms,change:next=>void this.saveFoyer(next),quiz:()=>{this.quizStep=firstUnanswered(this.habitsContext());this.path('reglages/habitudes');}};}
+  return {foyer:house,busy:this.busy,manual,absences,rooms,sheet:this.sheet(),openSheet:()=>this.openSheet(),change:next=>void this.saveFoyer(next),quiz:()=>{this.quizStep=firstUnanswered(this.habitsContext());this.path('reglages/habitudes');}};}
  /** How many windows and rooms take each value of « Votre maison ». */
  private houseUses(house:Foyer=this.foyer()):HouseUses{const rooms=this.snapshot?.rooms??[],windows=rooms.flatMap(r=>r.config.windows.map(w=>r.config.openings?.[w]??{}));
   const said=(n:number,own:number)=>own?t('Repris par {n} ouvrants · {own} différents',{n,own}):t('Repris par {n} ouvrants',{n});
   // A window « Comme la maison »: no value of its own, or the house's.
-  const glazing=windows.filter(m=>!('glazing' in m&&m.glazing&&m.glazing!==(house.vitrage??'double'))).length,
+  const glazing=windows.filter(m=>!('glazing' in m&&m.glazing&&m.glazing!==(this.sheet().vitrage??house.vitrage??'double'))).length,
    shutter=windows.filter(m=>!('shutter' in m&&m.shutter&&m.shutter!==(house.volet??'none'))).length;
   const built=rooms.filter(r=>r.config.room?.height==null&&!r.config.room?.wall_material).length;
   const stats=rooms.filter(r=>r.config.thermostat_plage||(r.config.heaters??[]).some(h=>h.entity_id)).map(r=>r.title);
@@ -533,7 +533,7 @@ export class ComfortSetup extends LitElement {
   const signal=(label:string,x:{name:string;on:boolean}|null|undefined,on:string,off:string)=>x?html`<li><b>${label}</b> · ${x.on?on:off}</li>`:nothing;
   const known=(m.overhang_depth!=null?1:0)+(m.azimuth!=null?1:0);
   // « Votre maison » (HABITUDES-FOYER.md § 3 bis): the window takes the house's glazing and shutter until it sets its own.
-  const house=this.foyer(),houseShutter=house.volet??'none',houseGlazing=house.vitrage??'double',shutter=m.shutter??houseShutter;
+  const house=this.foyer(),houseShutter=house.volet??'none',houseGlazing=this.sheet().vitrage??house.vitrage??'double',shutter=m.shutter??houseShutter;
   const like=(own:boolean,reset:()=>void)=>own?html`${t('Propre à cet ouvrant')} · <button type="button" class="nk-reset-s" @click=${reset}>${t('Comme la maison')}</button>`:t('Comme la maison');
   return [listRow({label:t('Exposition'),value:select(t('Exposition'),m.exposure??'',[['',t('Je ne sais pas')],...exposures.map(([v,l])=>[v,t(l)] as [string,string])],v=>this.setOpening(id,{exposure:v||null}))}),
    listRow({label:t('Type'),value:select(t('Type'),m.kind,kinds.map(([v,l])=>[v,t(l)] as [string,string]),v=>this.setOpening(id,{kind:v}))}),
@@ -744,7 +744,7 @@ export class ComfortSetup extends LitElement {
   return {...this.habitsContext(f),foyer:f,quiz:undefined,change:next=>{if(this.houseDraft)this.houseDraft={...this.houseDraft,foyer:next};}};}
  private guideState():GuideState{
   if(this.guideKind==='house'){const h=this.houseDraft!,ctx=this.houseContext();
-   return {kind:'house',foyer:h.foyer,lights:h.lights,outside:!!this.weatherEntry||!!this.exteriorDraft?.outdoor_temperature,
+   return {kind:'house',foyer:this.sheet().vitrage?{...h.foyer,vitrage:this.sheet().vitrage}:h.foyer,lights:h.lights,outside:!!this.weatherEntry||!!this.exteriorDraft?.outdoor_temperature,
     // The glazing is asked in « Votre maison », the week-end in « Le sommeil »: the other habits, one a screen.
     habits:questions(ctx).map(q=>q.key).filter(k=>k!=='vitrage'&&k!=='fin_weekend'),
     lightsFound:Object.keys(this.hass?.states??{}).some(id=>id.startsWith('light.'))};}
@@ -805,7 +805,7 @@ export class ComfortSetup extends LitElement {
  /** The house's last screen: what it will be, in one list, then the sensors to confirm. */
  private houseRecap(){const h=this.houseDraft!,f={...FOYER_DEFAULTS,...h.foyer},s=this.snapshot!,ctx=this.houseContext(),habits=questions(ctx).filter(q=>q.key!=='vitrage'&&q.key!=='fin_weekend');
   const place=this.weatherEntry?s.hestia_weather?.places.find(p=>p.entry_id===this.weatherEntry)?.title??'':'';
-  const glazing={simple:t('Simple vitrage'),double:t('Double vitrage'),triple:t('Triple vitrage')}[f.vitrage],shutter={none:t('sans volets'),manual:t('volets à la main'),connected:t('volets motorisés')}[f.volet??'none'];
+  const glazing={simple:t('Simple vitrage'),double:t('Double vitrage'),triple:t('Triple vitrage')}[this.sheet().vitrage??f.vitrage],shutter={none:t('sans volets'),manual:t('volets à la main'),connected:t('volets motorisés')}[f.volet??'none'];
   const light=h.lights.mode==='rooms'?t('Pièce par pièce'):h.lights.home?String(this.hass?.states?.[h.lights.home.entity_id]?.attributes?.friendly_name??h.lights.home.entity_id):t('aucune');
   const row=(label:string,value:string)=>listRow({label,value});
   return html`<h2 class="hb-title">${t('Tout est prêt')}</h2><p class="muted">${t('Rien n’est enregistré avant le bouton ci-dessous. Tout se change ensuite dans Réglages et Extensions, ou en relançant ce guide.')}</p>
@@ -913,6 +913,10 @@ export class ComfortSetup extends LitElement {
   try{await this.ws({type:'hestia_comfort/set_analysis',enabled:on});await this.loadFieldReport();}
   catch(e){this.fieldError=this.message(e);}finally{this.busy=false;}}
  private foyer():Foyer{return this.snapshot?.home.foyer??{};}
+ /** « Ma maison » as Confort reads it (home_sheet.py): its answers come before « Votre maison ». */
+ private sheet():Sheet{return this.snapshot?.home.sheet??{};}
+ /** The hub's page « Ma maison », beside Confort's tab. */
+ private openSheet(){const base=(this.route?.prefix??'/hestia/confort').replace(/\/[^/]*$/,'');history.pushState(null,'',base+'/maison');window.dispatchEvent(new CustomEvent('location-changed'));}
  /** A new room starts from the house's range (« Votre maison »); its windows take the rest as they read it. */
  private withHouse(room:RoomConfig):RoomConfig{const p=this.foyer().plage??{};return {...room,settings:{...room.settings,...p}};}
  /** A heating for the whole house in some room: the stove's settings are shown. */
