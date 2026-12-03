@@ -73,7 +73,7 @@ class Anonymous:
         return value
 
 
-def _room(config: dict, advisor) -> dict:
+def _room(config: dict, advisor, shared: bool | None = None) -> dict:
     """One room's context and what its engine knows, before it is made anonymous."""
     built = config.get("room") or {}
     openings = config.get("openings") or {}
@@ -100,7 +100,8 @@ def _room(config: dict, advisor) -> dict:
         "fenetres": len(windows),
         "fenetres_sans_taille": sum(1 for w in windows if not sized(w)) if not config.get("windows_unmeasured") else 0,
         "volets": sum(1 for w in windows if (openings.get(w) or {}).get("shutter") not in (None, "none")),
-        "meme_air": bool(config.get("open_to")),
+        # Shared with another room, as Confort reads it (« Ma maison » first, socle 1.27).
+        "meme_air": bool(config.get("open_to")) if shared is None else shared,
         "jours": knowing.get("jours"),
         "ecart_1h": knowing.get("ecart_1h"),
         "prevu_contre_mesure": knowing.get("effets") or [],
@@ -166,7 +167,8 @@ async def build(hass, configuration, home) -> dict:
     """The report as it would be shared, and beside it what would make it more useful (not in the report)."""
     advisors = getattr(home, "rooms", None) or {}
     analysis = bool(configuration.home.get("analysis"))
-    rooms = [_room({**e.data, **e.options}, advisors.get(e.entry_id)) for e in configuration.entries()]
+    rooms = [_room({**e.data, **e.options}, advisors.get(e.entry_id), bool(configuration.volume(e.entry_id)))
+             for e in configuration.entries()]
     signals = await hass.async_add_executor_job(_signals, hass.config.path())
     followed = {}
     if home is not None and analysis:
