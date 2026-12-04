@@ -400,6 +400,8 @@ En été, Hestia-FB conseille de protéger les façades au soleil. En hiver, il 
 
 Avec une avancée de toit et ses dimensions, l’ombre est estimée. Sans dimensions, un modèle simple est utilisé.
 
+Avec un « Obstacle en face » (une maison voisine, un mur, un grand arbre), sa distance et la hauteur de son haut au-dessus du bas de la fenêtre, Confort sait quand le soleil passe au-dessus : derrière l’obstacle en hiver, au-dessus en été. L’obstacle compte sur toute la largeur de la façade.
+
 ### Avec Adaptive Cover Pro
 
 Si [Adaptive Cover Pro](https://github.com/jrhubott/adaptive-cover-pro) pilote un volet, Hestia-FB le reconnaît dès que vous choisissez ce volet dans **Ouvertures**. Le panneau affiche alors « Piloté par Adaptive Cover Pro » et la liste de ce qu’il lit.

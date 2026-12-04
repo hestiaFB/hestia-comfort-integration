@@ -19,7 +19,7 @@ export interface Candidate {
  thermostat?:{name:string;mode:string|null;preset:string|null;target:number|null;comfort:number|null;eco:number|null;frost:number|null;off_reason:string|null;window:boolean|null;occupied:boolean|null}|null;
 }
 export interface Spec {entity_id:string;adapter:string;block_from?:number}
-export interface OpeningMeta {exposure:string|null;azimuth?:number|null;kind:string;sheltered:boolean;shutter?:'none'|'manual'|'connected';cover_entity?:string;auto_entity?:string;override_entity?:string;width?:number;height?:number;overhang_depth?:number;overhang_gap?:number;glazing?:'simple'|'double'|'triple';shutter_habit?:'open'|'closed'|'varies'}
+export interface OpeningMeta {exposure:string|null;azimuth?:number|null;kind:string;sheltered:boolean;shutter?:'none'|'manual'|'connected';cover_entity?:string;auto_entity?:string;override_entity?:string;width?:number;height?:number;overhang_depth?:number;overhang_gap?:number;obstacle_distance?:number;obstacle_rise?:number;glazing?:'simple'|'double'|'triple';shutter_habit?:'open'|'closed'|'varies'}
 export interface EvolutionConfig {voc_threshold?:{value:number;unit:string};glazing_factor?:number;presence_delay_minutes?:number;voc_delay_minutes?:number;voc_pause_minutes?:number}
 export interface Heater {entity_id:string;scope:'room'|'house';kind?:string;power?:number}
 export interface CustomEquipment {name:string;effects:string[];entity_id:string|null}

@@ -1,3 +1,11 @@
+## 3.4.0b3 — Une maison en face qui cache le soleil
+
+### Nouveautés
+
+- « Obstacle en face », dans « Pour aller plus loin » de chaque fenêtre : une maison voisine, un mur ou un grand arbre qui cache le soleil. Deux mesures, avec un dessin : la distance jusqu'à l'obstacle, et la hauteur de son haut au-dessus du bas de la fenêtre. Confort sait alors que le soleil bas de l'hiver reste derrière, et que le soleil haut de l'été passe au-dessus. Le soleil qui entre dans la pièce, la prévision, les heures de soleil de « Bon à savoir » et les conseils de volet en tiennent compte. L'obstacle compte sur toute la largeur de la façade. Idée de l'issue 93, merci.
+
+### Moteur de conseil 3.24.1 — en bêta
+
 ## 3.4.0b2 — Les pièces ouvertes, dites une fois dans Ma maison
 
 ### Améliorations

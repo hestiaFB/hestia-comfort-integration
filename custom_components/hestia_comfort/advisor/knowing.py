@@ -42,6 +42,7 @@ class Window:
     entity_id: str
     bearing: float | None
     sun: tuple[datetime, datetime] | None = None    # when Adaptive Cover Pro sees the sun before it, if it drives it
+    cover: object = None                            # its overhang and obstacle in front (physics/sunlight.py Overhang)
 
 
 @dataclass
@@ -122,7 +123,7 @@ def sun_on_windows(view: RoomView) -> list[Tip]:
         if w.sun is not None:
             stretches = [w.sun]
         elif w.bearing is not None:
-            stretches = sun_hours(midnight, view.latitude, view.longitude, w.bearing)
+            stretches = sun_hours(midnight, view.latitude, view.longitude, w.bearing, cover=w.cover)
         else:
             continue
         for start, end in stretches:
