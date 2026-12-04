@@ -2,7 +2,7 @@
 
 ### Nouveautés
 
-- « Obstacle en face », dans « Pour aller plus loin » de chaque fenêtre : une maison voisine, un mur ou un grand arbre qui cache le soleil. Deux mesures, avec un dessin : la distance jusqu'à l'obstacle, et la hauteur de son haut au-dessus du bas de la fenêtre. Confort sait alors que le soleil bas de l'hiver reste derrière, et que le soleil haut de l'été passe au-dessus. Le soleil qui entre dans la pièce, la prévision, les heures de soleil de « Bon à savoir » et les conseils de volet en tiennent compte. L'obstacle compte sur toute la largeur de la façade. Idée de l'issue 93, merci.
+- « Obstacle en face », dans « Pour aller plus loin » de chaque fenêtre : une maison voisine, un mur ou un grand arbre qui cache le soleil. Quatre choix : Aucun, Un peu (le soleil d'hiver du matin et du soir), Beaucoup (tout le soleil d'hiver), Presque tout (aussi celui du printemps et de l'automne). Le soleil haut de l'été passe au-dessus. Le soleil qui entre dans la pièce, la prévision, les heures de soleil de « Bon à savoir » et les conseils de volet en tiennent compte. L'obstacle compte sur toute la largeur de la façade. Idée de l'issue 93, merci.
 
 ### Moteur de conseil 3.24.1 — en bêta
 

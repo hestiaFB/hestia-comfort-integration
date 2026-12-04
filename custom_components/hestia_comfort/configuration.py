@@ -412,13 +412,17 @@ class Configuration:
                     if found["warnings"]:
                         warnings.append({"key": role, "entity_id": value, "warnings": found["warnings"]})
                     item[field] = value
-            # « Obstacle en face » (issue 93): a neighbour's house up to 100 m away, its top up to 50 m above the sill.
-            for field, top in (("width", 20), ("height", 20), ("overhang_depth", 20), ("overhang_gap", 20),
-                               ("obstacle_distance", 100), ("obstacle_rise", 50)):
+            # « Obstacle en face » (issue 93): how much of the sun a house or a wall in front hides.
+            obstacle = meta.get("obstacle")
+            if obstacle is not None:
+                if obstacle not in ("low", "medium", "high"):
+                    raise ValueError(t("Obstacle en face invalide."))
+                item["obstacle"] = obstacle
+            for field in ("width", "height", "overhang_depth", "overhang_gap"):
                 value = meta.get(field)
                 if value is not None:
-                    minimum = 0 if field.startswith(("overhang", "obstacle")) else 0.01
-                    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not minimum <= value <= top:
+                    minimum = 0 if field.startswith("overhang") else 0.01
+                    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not minimum <= value <= 20:
                         raise ValueError(t("Dimension invalide : {name}", name=field))
                     item[field] = value
             cleaned_openings[entity_id] = item

@@ -62,13 +62,28 @@ class ObstacleInFront(unittest.TestCase):
         self.assertEqual((roof.depth, roof.obstacle), (0.8, 0.0))
 
     def test_the_window_settings_give_it(self):
-        alone = _overhang({"obstacle_distance": 10, "obstacle_rise": 5}, False, 1.4)
-        self.assertEqual((alone.depth, alone.obstacle_distance, alone.obstacle_rise), (0.0, 10.0, 5.0))
-        both = _overhang({"sheltered": True, "obstacle_distance": 10, "obstacle_rise": 5}, False, 1.4)
-        self.assertEqual((both.depth, both.obstacle_rise), (Overhang().depth, 5.0))
-        # Half said: not counted.
-        self.assertIs(_overhang({"obstacle_distance": 10}, False, 1.4), False)
+        # Frank, 4 December: a simple choice, « Un peu », « Beaucoup », « Presque tout ».
+        angles = {key: _overhang({"obstacle": key}, False, 1.4).obstacle for key in ("low", "medium", "high")}
+        self.assertEqual({k: round(v) for k, v in angles.items()}, {"low": 15, "medium": 25, "high": 45})
+        alone = _overhang({"obstacle": "medium"}, False, 1.4)
+        self.assertEqual(alone.depth, 0.0)
+        both = _overhang({"sheltered": True, "obstacle": "medium"}, False, 1.4)
+        self.assertEqual(both.depth, Overhang().depth)
+        self.assertIs(_overhang({"obstacle": "unknown"}, False, 1.4), False)
 
+    def test_each_choice_at_noon_through_the_year(self):
+        """« Un peu » hides the winter sun of the morning and evening, « Beaucoup » all of it, « Presque tout » also
+        the equinox noon; none of them the June noon."""
+        def lit(key, when):
+            return lit_share(_overhang({"obstacle": key}, False, 1.4), 180, *sun_position(when, *WHERE))
+        self.assertEqual(lit("low", WINTER), 1.0)
+        self.assertLess(lit("low", datetime(2026, 12, 21, 10, 0, tzinfo=PARIS)), 0.5)
+        self.assertEqual(lit("medium", WINTER), 0.0)
+        morning = datetime(2026, 3, 20, 13, 0, tzinfo=PARIS)  # the equinox noon, about 41° high
+        self.assertEqual(lit("high", morning), 0.0)
+        self.assertGreater(lit("medium", morning), 0.0)
+        for key in ("low", "medium", "high"):
+            self.assertEqual(lit(key, SUMMER), 1.0)
 
 if __name__ == "__main__":
     unittest.main()

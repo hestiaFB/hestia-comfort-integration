@@ -22,21 +22,3 @@ export function overhangSketch(){
  </svg><figcaption class="hint">${t('Vue de côté, comme si on coupait le mur.')}</figcaption></figure>`;
 }
 
-/** An obstacle in front of a window, seen from the side (issue 93): C its distance from the wall, D how high its top
- *  stands above the window's sill. The low sun stays behind it, the high sun passes over. */
-export function obstacleSketch(){
- return html`<figure class="sketch"><svg viewBox="0 0 340 210" role="img" aria-label=${t('Coupe vue de côté : la fenêtre à gauche, une maison en face à droite. C : distance du mur jusqu’à l’obstacle. D : hauteur du haut de l’obstacle au-dessus du bas de la fenêtre.')}>
-  ${svg`<defs><marker id="sk-arrow2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="sk-acc-fill"/></marker></defs>
-  <g class="sk-sun"><circle cx="318" cy="22" r="11"/><path d="M304 30 L80 112" stroke-dasharray="4 5"/></g>
-  <rect x="20" y="40" width="34" height="160" class="sk-wall"/>
-  <rect x="20" y="110" width="34" height="62" class="sk-glass"/>
-  <rect x="236" y="70" width="70" height="130" class="sk-roof"/>
-  <text x="60" y="190" class="sk-txt">${t('fenêtre')}</text>
-  <text x="240" y="62" class="sk-txt">${t('obstacle')}</text>
-  <line x1="54" y1="190" x2="236" y2="190" class="sk-acc" marker-start="url(#sk-arrow2)" marker-end="url(#sk-arrow2)"/>
-  <circle cx="145" cy="190" r="9" class="sk-badge"/><text x="145" y="194" class="sk-badge-t">C</text>
-  <line x1="54" y1="172" x2="226" y2="172" class="sk-thin"/><line x1="226" y1="70" x2="236" y2="70" class="sk-thin"/>
-  <line x1="220" y1="172" x2="220" y2="70" class="sk-acc" marker-start="url(#sk-arrow2)" marker-end="url(#sk-arrow2)"/>
-  <circle cx="208" cy="121" r="9" class="sk-badge"/><text x="208" y="125" class="sk-badge-t">D</text>`}
- </svg><figcaption class="hint">${t('Vue de côté. À un mètre près suffit.')}</figcaption></figure>`;
-}
