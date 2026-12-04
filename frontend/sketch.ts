@@ -21,3 +21,4 @@ export function overhangSketch(){
   <circle cx="134" cy="69" r="9" class="sk-badge"/><text x="134" y="73" class="sk-badge-t">B</text>`}
  </svg><figcaption class="hint">${t('Vue de côté, comme si on coupait le mur.')}</figcaption></figure>`;
 }
+

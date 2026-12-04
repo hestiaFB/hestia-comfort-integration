@@ -412,6 +412,12 @@ class Configuration:
                     if found["warnings"]:
                         warnings.append({"key": role, "entity_id": value, "warnings": found["warnings"]})
                     item[field] = value
+            # « Obstacle en face » (issue 93): how much of the sun a house or a wall in front hides.
+            obstacle = meta.get("obstacle")
+            if obstacle is not None:
+                if obstacle not in ("low", "medium", "high"):
+                    raise ValueError(t("Obstacle en face invalide."))
+                item["obstacle"] = obstacle
             for field in ("width", "height", "overhang_depth", "overhang_gap"):
                 value = meta.get(field)
                 if value is not None:
