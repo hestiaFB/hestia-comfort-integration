@@ -211,7 +211,7 @@ Il ne commande rien.
 
 - Le nom de la pièce et sa pièce Home Assistant.
 - L’étage : repris de Home Assistant, ou à choisir pour une pièce libre.
-- **Même air** : cochez les pièces ouvertes sur celle-ci, sans mur ni porte entre elles (un salon ouvert sur sa cuisine). Leurs fenêtres comptent pour les deux, elles n’ont qu’une carte, et jamais deux gestes contraires.
+- **Même air** : cochez les pièces ouvertes sur celle-ci, sans mur ni porte entre elles (un salon ouvert sur sa cuisine). Leurs fenêtres comptent pour les deux, elles n’ont qu’une carte, et jamais deux gestes contraires. Depuis la 3.4.0b2, cela se dit dans « Ma maison » (« Relier deux pièces ouvertes ») pour une pièce rattachée à une zone Home Assistant ; la page de la pièce le montre, avec sa case « Pièce chauffée », sa surface et sa hauteur. Les cases restent dans Confort pour une pièce libre, sans zone.
 - Les réglages avancés, facultatifs : rafales (45 km/h), gel (1 °C), soleil sur une façade (250 W/m²), faible lumière (100 lux), ancienneté des mesures (3 h).
 
 Un capteur à vérifier demande une confirmation. Elle est retenue ensuite.

@@ -356,8 +356,9 @@ def spec(coordinator, houses: dict) -> dict:
             "boost": devices.get("ventilation_boost"), "purifier": devices.get("purifier"),
             "thermostat": thermostat, "thermostat_plage": plage, "thermostat_reference": own.get("thermostat_reference", True) is not False,
             "comfort": comfort, "foyer": own.get("foyer") or {},
-            # One air, one volume: the rooms sharing it add up what they declare (« Salon · Cuisine »).
-            "volume": sum(b["surface"] * b.get("height", house.get("hauteur", 2.5)) for b in (c.get("room") or {} for c in configs)
+            # One air, one volume: the space of « Ma maison » when it holds exactly these rooms (socle 1.27, its surface
+            # said once), else the rooms sharing it add up what they declare (« Salon · Cuisine »).
+            "volume": home_sheet.space_volume(hass, [c.get("area_id") for c in configs], house.get("hauteur", 2.5)) or sum(b["surface"] * b.get("height", house.get("hauteur", 2.5)) for b in (c.get("room") or {} for c in configs)
                           if b.get("surface"))
             or None,
             "walls": {"heavy": "heavy", "wood": "light"}.get(built.get("wall_material") or house.get("murs")),

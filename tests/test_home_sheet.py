@@ -90,3 +90,72 @@ class HomeSheetTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((living["surface"], living["height"], living["from"]), (30, 2.5, "hestia_comfort"))
         await home_sheet.async_give(self.hass, None, {"room": {"surface": 30}})  # a room without an area: nothing
         await home_sheet.async_give(self.hass, "gone", {"room": {"surface": 30}})  # never fails the save
+
+
+class OpenRoomsFromTheSheet(HomeSheetTests.__base__):
+    """Socle 1.27 (Frank, 3 December: « nettoyer leur propre fiche pour enlever les doublons »): the rooms open onto
+    each other and the heating come from « Ma maison »; Confort's own link stays only for a room the sheet does not know."""
+
+    asyncTearDown = HomeSheetTests.asyncTearDown
+    room = HomeSheetTests.room
+
+    async def asyncSetUp(self):
+        await HomeSheetTests.asyncSetUp(self)
+        from custom_components.hestia_comfort.configuration import Configuration
+        self.kitchen = ar.async_get(self.hass).async_create("Cuisine").id
+        self.configuration = Configuration(self.hass)
+        await self.configuration.load()
+
+    def linked(self, name, area_id, open_to=(), heated=True, built=None):
+        entry = self.room(name, area_id, built or {})
+        self.hass.config_entries.async_update_entry(entry, options={**entry.options, "open_to": list(open_to), "heated": heated})
+        return entry
+
+    async def test_confort_hands_its_links_over_once(self):
+        living = self.linked("Séjour", self.living)
+        kitchen = self.linked("Cuisine", self.kitchen, open_to=[living.entry_id])
+        bedroom = self.linked("Chambre", self.bedroom, heated=False)
+        await home_sheet.async_follow(self.hass, {}, self.configuration)
+        rooms = {r["name"]: r for r in (await socle.async_home(self.hass))["rooms"]}
+        self.assertEqual(rooms["Cuisine"]["open_to"], self.living)
+        self.assertFalse(rooms["Chambre"]["heated"])
+        self.assertTrue(self.configuration.home[home_sheet.GIVEN])
+        self.assertEqual(self.configuration.volume(kitchen.entry_id), [living.entry_id])
+        self.assertEqual(self.configuration.volume(bedroom.entry_id), [])
+
+    async def test_the_sheet_leads_the_links_afterwards(self):
+        living = self.linked("Séjour", self.living)
+        kitchen = self.linked("Cuisine", self.kitchen, open_to=[living.entry_id])
+        bedroom = self.linked("Chambre", self.bedroom)
+        await home_sheet.async_follow(self.hass, {}, self.configuration)
+        # Separated on the sheet: Confort's old link no longer joins them, and is never handed over again.
+        await socle.async_set_room(self.hass, self.kitchen, {"open_to": None})
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.configuration.volume(kitchen.entry_id), [])
+        # The room's heating, and a link on the sheet only: Confort follows.
+        await socle.async_set_room(self.hass, self.bedroom, {"heated": False})
+        await self.hass.async_block_till_done()
+        self.assertIs(bedroom.options["heated"], False)
+        await socle.async_set_room(self.hass, self.bedroom, {"open_to": self.living})
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.configuration.volume(living.entry_id), [bedroom.entry_id])
+        self.assertIs(bedroom.options["heated"], True)  # heated as the room it opens onto
+        self.hass.data.pop(home_sheet.FOLLOWING)
+        await home_sheet.async_follow(self.hass, {}, self.configuration)
+        self.assertIsNone(next(r for r in (await socle.async_home(self.hass))["rooms"] if r["name"] == "Cuisine")["open_to"])
+
+    async def test_a_room_the_sheet_does_not_know_keeps_confort_s_link(self):
+        living = self.linked("Séjour", self.living)
+        hall = self.linked("Entrée", None, open_to=[living.entry_id])
+        await home_sheet.async_follow(self.hass, {}, self.configuration)
+        self.assertEqual(self.configuration.volume(living.entry_id), [hall.entry_id])
+
+    async def test_one_air_one_volume_from_the_sheet(self):
+        await home_sheet.async_follow(self.hass, {}, self.configuration)
+        await socle.async_set_room(self.hass, self.living, {"surface": 40, "height": 2.5})
+        await socle.async_set_room(self.hass, self.kitchen, {"open_to": self.living})
+        await self.hass.async_block_till_done()
+        self.assertEqual(home_sheet.space_volume(self.hass, [self.living, self.kitchen]), 100)
+        # Not the same rooms as the sheet's space: Confort adds up its own.
+        self.assertIsNone(home_sheet.space_volume(self.hass, [self.living]))
+        self.assertIsNone(home_sheet.space_volume(self.hass, [self.living, None]))

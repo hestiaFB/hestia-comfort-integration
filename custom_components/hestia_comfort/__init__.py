@@ -42,7 +42,7 @@ async def async_setup_entry(hass, entry):
     configuration = await get_configuration(hass)
     await async_setup_panel(hass)
     # « Ma maison » (socle 1.25): what Confort knows goes to the sheet once, then the sheet leads.
-    await home_sheet.async_follow(hass, configuration.home.get("foyer") or {})
+    await home_sheet.async_follow(hass, configuration.home.get("foyer") or {}, configuration)
     if entry.data.get("home"):
         # « Mon logement »: the whole home's gesture and colour, for a light or a notification.
         home_clean(hass, entry)

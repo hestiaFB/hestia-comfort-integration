@@ -1,6 +1,11 @@
-## À venir
+## 3.4.0b2 — Les pièces ouvertes, dites une fois dans Ma maison
 
-- « Ma maison » (socle 1.27) : « Relier deux pièces ouvertes », pour une cuisine ouverte sur le salon (une surface, dite une fois).
+### Améliorations
+
+- « Ma maison » (socle 1.27) : « Relier deux pièces ouvertes », pour une cuisine ouverte sur le salon. L'espace a une surface, dite une fois.
+- Confort lit ces pièces ouvertes dans « Ma maison » : deux pièces reliées dans la fiche partagent le même air dans Confort (« Salon · Cuisine »), avec un seul geste et le volume de l'espace dit dans la fiche.
+- Plus de doublons dans la page d'une pièce : « Même air », « Pièce chauffée », la surface et la hauteur ne se demandent plus dans Confort pour une pièce que la fiche connaît. La page montre ce que dit « Ma maison », avec un bouton pour y aller.
+- Rien n'est perdu : au premier démarrage, Confort recopie dans la fiche ses propres pièces ouvertes et ses pièces non chauffées, sans toucher à ce que la fiche disait déjà. Ensuite, c'est la fiche qui décide. Une pièce sans zone Home Assistant, que la fiche ne connaît pas, garde son réglage dans Confort.
 
 ## 3.4.0b1 — Ma maison, une seule fois pour toute la maison
 

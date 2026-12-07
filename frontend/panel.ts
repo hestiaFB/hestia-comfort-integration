@@ -312,7 +312,11 @@ export class ComfortSetup extends LitElement {
    <form class="free" @submit=${(e:Event)=>{e.preventDefault();void this.start(null,this.freeName,this.addingGuide);}}><label>${t('Pièce libre, sans pièce Home Assistant')}<input type="text" maxlength="100" placeholder=${t('Par exemple : Étage')} .value=${this.freeName} @input=${(e:Event)=>this.freeName=(e.target as HTMLInputElement).value}></label><button type="submit">${t('Créer')}</button></form>`;}
  /** « Salon · Cuisine » for a room open onto others, from the rooms' « Même air » settings. */
  private volumeName(entry_id:string):string|null{
-  const rooms=this.snapshot?.rooms??[],links=new Map(rooms.map(r=>[r.entry_id,new Set(r.config.open_to??[])]));
+  const rooms=this.snapshot?.rooms??[],own=rooms.find(r=>r.entry_id===entry_id);
+  // Computed by Confort (configuration.volume): « Ma maison » first, then the rooms' own « Même air ».
+  if(own?.volume){if(!own.volume.length)return null;const group=new Set([entry_id,...own.volume]);
+   return rooms.filter(r=>group.has(r.entry_id)).sort((a,b)=>Object.keys(b.config.sources??{}).length-Object.keys(a.config.sources??{}).length||a.title.localeCompare(b.title,'fr')).map(r=>r.title).join(' · ');}
+  const links=new Map(rooms.map(r=>[r.entry_id,new Set(r.config.open_to??[])]));
   const group=new Set([entry_id]),todo=[entry_id];
   while(todo.length){const id=todo.pop()!;for(const r of rooms)if(!group.has(r.entry_id)&&(links.get(id)?.has(r.entry_id)||links.get(r.entry_id)?.has(id))){group.add(r.entry_id);todo.push(r.entry_id);}}
   if(group.size<2)return null;
@@ -473,7 +477,10 @@ export class ComfortSetup extends LitElement {
   return html`<ha-entity-picker .hass=${this.hass} .includeEntities=${ids} .value=${live(value)} .required=${false} .label=${label} @value-changed=${(e:CustomEvent)=>changed(e.detail?.value)}></ha-entity-picker>`;
  }
  /** Chauffage : d'abord si la pièce est chauffée ; éteint, le thermostat et ses réglages s'effacent (gardés pour un retour). */
- private heatingStage(){const d=this.draft!,heated=d.heated!==false,head=listRow({label:t('Pièce chauffée'),value:toggle(t('Pièce chauffée'),heated,on=>this.draft={...this.draft!,heated:on},this.busy)});
+ private heatingStage(){const d=this.draft!,sheet=this.sheetRoom(d.area_id),heated=sheet?sheet.heated:d.heated!==false,
+  // « Ma maison » says whether the room is heated (socle 1.27): asked there only.
+  head=sheet?listRow({label:t('Pièce chauffée'),sub:t('Dit dans « Ma maison ».'),value:this.saidInSheet(heated?t('Oui'):t('Non'))})
+   :listRow({label:t('Pièce chauffée'),value:toggle(t('Pièce chauffée'),heated,on=>this.draft={...this.draft!,heated:on},this.busy)});
   if(!heated)return html`${listSection(t('Chauffage'),[head])}${noteBox(t('Pièce non chauffée'),t('Hestia-FB ne conseillera jamais de la réchauffer.'))}`;
   const list=this.heaters(),all=this.discovery?.candidates.heating??[],free=all.filter(c=>!list.some(h=>h.entity_id===c.entity_id)).map(c=>c.entity_id),found=(id:string)=>all.find(c=>c.entity_id===id),vt=this.uses('versatile_thermostat');
   const add=(id:string)=>({entity_id:id,scope:this.looksLikeStove(id)?'house':'room'} as Heater);
@@ -588,12 +595,17 @@ export class ComfortSetup extends LitElement {
  /** « La pièce » (CAHIER-HUB.md § 5.3): its name and place, the rooms it shares its air with, what differs from the house, how it is built. */
  /** « La pièce », its first lists: its name and place, the rooms it shares its air with. The tab and the guide. */
  private roomPlace(){const d=this.draft!,used=new Set(this.snapshot!.rooms.filter(r=>r.entry_id!==this.entryId).map(r=>r.config.area_id));
-  const others=this.snapshot!.rooms.filter(r=>r.entry_id!==this.entryId),open=d.open_to??[],theirs=(r:{config:RoomConfig})=>!!this.entryId&&(r.config.open_to??[]).includes(this.entryId);
+  const sheet=this.sheetRoom(d.area_id),known=(r:{config:RoomConfig})=>!!this.sheetRoom(r.config.area_id);
+  // « Ma maison » says which rooms open onto each other (socle 1.27): asked there only. Confort's own toggle stays for a
+  // room the sheet does not know (no Home Assistant room).
+  const others=this.snapshot!.rooms.filter(r=>r.entry_id!==this.entryId&&!(sheet&&known(r))),open=d.open_to??[],theirs=(r:{config:RoomConfig})=>!!this.entryId&&(r.config.open_to??[]).includes(this.entryId);
+  const spaced=sheet?this.snapshot!.rooms.filter(r=>r.entry_id!==this.entryId&&this.sheetRoom(r.config.area_id)?.space===sheet.space):[];
   return html`${listSection(t('La pièce'),[listRow({label:t('Nom'),value:html`<input type="text" aria-label=${t('Nom')} maxlength="100" .value=${d.name} @input=${(e:Event)=>this.draft={...this.draft!,name:(e.target as HTMLInputElement).value}}>`}),
    listRow({label:t('Pièce Home Assistant'),sub:d.area_id?undefined:t('Rattachée, ses capteurs sont proposés en premier.'),value:html`<select aria-label=${t('Pièce Home Assistant')} @change=${(e:Event)=>this.changeArea((e.target as HTMLSelectElement).value)}><option value="" ?selected=${!d.area_id}>${t('Aucune (pièce libre)')}</option>${this.snapshot!.areas.filter(a=>!a.outdoor&&(!used.has(a.area_id)||a.area_id===d.area_id)).map(a=>html`<option value=${a.area_id} ?selected=${a.area_id===d.area_id}>${a.name}</option>`)}</select>`}),
    d.area_id?listRow({label:t('Étage'),sub:t('Repris de Home Assistant.'),value:this.floorName()})
     :listRow({label:t('Étage'),value:html`<select aria-label=${t('Étage')} @change=${(e:Event)=>this.draft={...this.draft!,floor_id:(e.target as HTMLSelectElement).value||null}}><option value="" ?selected=${!this.snapshot?.floors?.some(f=>f.floor_id===d.floor_id)}>${t('Non renseigné')}</option>${(this.snapshot?.floors??[]).map(f=>html`<option value=${f.floor_id} ?selected=${d.floor_id===f.floor_id}>${f.name}</option>`)}</select>`})])}
-  ${others.length?listSection(t('Même air'),others.map(r=>listRow({label:r.title,sub:theirs(r)?t('Déclaré depuis cette pièce'):undefined,value:toggle(r.title,open.includes(r.entry_id)||theirs(r),on=>this.draft={...this.draft!,open_to:on?[...open,r.entry_id]:open.filter(x=>x!==r.entry_id)},theirs(r))})),
+  ${others.length||sheet?listSection(t('Même air'),[...(sheet?[listRow({label:t('Pièces ouvertes sur celle-ci'),sub:t('Dit dans « Ma maison ».'),value:this.saidInSheet(spaced.length?spaced.map(r=>r.title).join(', '):t('Aucune'))})]:[]),
+   ...others.map(r=>listRow({label:r.title,sub:theirs(r)?t('Déclaré depuis cette pièce'):undefined,value:toggle(r.title,open.includes(r.entry_id)||theirs(r),on=>this.draft={...this.draft!,open_to:on?[...open,r.entry_id]:open.filter(x=>x!==r.entry_id)},theirs(r))}))],
    {help:html`<p>${t('Les pièces sans mur ni porte entre elles, comme un salon ouvert sur sa cuisine : leurs fenêtres comptent pour les deux, et le même air ne reçoit jamais deux gestes contraires.')}</p>`}):nothing}`;}
  private preferences(){const d=this.draft!;
   return html`${this.roomPlace()}
@@ -601,7 +613,7 @@ export class ComfortSetup extends LitElement {
   ${this.entryId?listSection('',[html`<button type="button" class="nk-row nk-row-go" ?disabled=${this.busy} @click=${()=>this.refreshCandidates()}><span class="nk-row-lab">${t('Rechercher à nouveau les capteurs')}</span></button>`]):nothing}
   ${this.removeBlock()}`;}
  /** « Pour aller plus loin »: how the room is built, every answer optional (REGLAGES-3.md § 4.4). */
- private roomMore(){const d=this.draft!,r=d.room??{};
+ private roomMore(){const d=this.draft!,r=d.room??{},sheet=this.sheetRoom(d.area_id);
   const set=(change:Partial<RoomBuilt>)=>{const n:Record<string,unknown>={...this.draft!.room,...change};for(const k of Object.keys(n))if(n[k]===undefined||n[k]===''||Number.isNaN(n[k])||(Array.isArray(n[k])&&!(n[k] as unknown[]).length))delete n[k];this.draft={...this.draft!,room:n as RoomBuilt};};
   const count=(['uses','surface','height','outside','wall_material','insulation','partitions'] as const).filter(k=>r[k]!==undefined).length;
   const select=(key:'uses'|'wall_material'|'insulation'|'partitions',label:string,options:[string,string][])=>listRow({label,value:html`<select aria-label=${label} @change=${(e:Event)=>set({[key]:(e.target as HTMLSelectElement).value||undefined})}><option value="" ?selected=${!r[key]}>${t('Je ne sais pas')}</option>${options.map(([v,l])=>html`<option value=${v} ?selected=${r[key]===v}>${l}</option>`)}</select>`});
@@ -609,7 +621,9 @@ export class ComfortSetup extends LitElement {
   const sides=r.outside??[],sideName:Record<string,string>={N:t('Nord'),E:t('Est'),S:t('Sud'),O:t('Ouest')};
   return moreRow(t('Pour aller plus loin'),t('{n} sur {total}',{n:count,total:7}),[
    select('uses',t('Usage'),[['bedroom',t('Chambre')],['living',t('Séjour')],['kitchen',t('Cuisine')],['bathroom',t('Salle de bain')],['office',t('Bureau')],['other',t('Autre')]]),
-   number('surface',t('Surface'),'m²',0.5,'16',r.surface==null?t('Vide : une pièce ordinaire de 16 m².'):undefined),number('height',t('Hauteur sous plafond'),'m',0.05,'2,50'),
+   ...(sheet?[listRow({label:t('Surface et hauteur'),sub:t('Dites dans « Ma maison ».'),value:this.saidInSheet(sheet.linked?t('Comptées avec la pièce où elle ouvre'):
+     [sheet.surface!=null?`${String(sheet.surface).replace('.',',')} m²`:t('Surface pas encore dite'),sheet.height!=null?`${String(sheet.height).replace('.',',')} m`:''].filter(Boolean).join(' · '))})]
+    :[number('surface',t('Surface'),'m²',0.5,'16',r.surface==null?t('Vide : une pièce ordinaire de 16 m².'):undefined),number('height',t('Hauteur sous plafond'),'m',0.05,'2,50')]),
    listRow({label:t('Murs qui donnent dehors'),value:html`<span class="nk-chips">${['N','E','S','O'].map(side=>html`<button type="button" class="nk-chip" aria-pressed=${String(sides.includes(side))} @click=${()=>set({outside:sides.includes(side)?sides.filter(x=>x!==side):[...sides,side]})}>${sideName[side]}</button>`)}</span>`}),
    select('wall_material',t('Murs du dehors'),[['heavy',t('Pierre, béton, brique')],['wood',t('Bois')]]),
    select('insulation',t('Isolés'),[['inside',t('Par l’intérieur')],['outside',t('Par l’extérieur')],['none',t('Pas isolés')]]),
@@ -915,6 +929,10 @@ export class ComfortSetup extends LitElement {
  private foyer():Foyer{return this.snapshot?.home.foyer??{};}
  /** « Ma maison » as Confort reads it (home_sheet.py): its answers come before « Votre maison ». */
  private sheet():Sheet{return this.snapshot?.home.sheet??{};}
+ /** A room as « Ma maison » knows it (socle 1.27); undefined for a room it does not know, which Confort still asks. */
+ private sheetRoom(area_id:string|null|undefined){return area_id?this.snapshot?.home.sheet_rooms?.[area_id]:undefined;}
+ /** A value said in « Ma maison », with the way there. */
+ private saidInSheet(text:string){return html`<span class="hb-sheet">${text} · <button type="button" class="nk-reset-s" @click=${()=>this.openSheet()}>${t('Ma maison')}</button></span>`;}
  /** The hub's page « Ma maison », beside Confort's tab. */
  private openSheet(){const base=(this.route?.prefix??'/hestia/confort').replace(/\/[^/]*$/,'');history.pushState(null,'',base+'/maison');window.dispatchEvent(new CustomEvent('location-changed'));}
  /** A new room starts from the house's range (« Votre maison »); its windows take the rest as they read it. */
