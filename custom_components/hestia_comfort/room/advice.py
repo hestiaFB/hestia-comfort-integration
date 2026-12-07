@@ -13,6 +13,7 @@ from collections import deque
 from dataclasses import asdict, replace
 from datetime import datetime, timedelta
 import logging
+import math
 import re
 
 from homeassistant.helpers.storage import Store
@@ -414,17 +415,30 @@ def _remade(learned: dict, learned_at, fresh: dict) -> dict:
             "ecartes": learned.get("ecartes") or []}
 
 
+# « Obstacle en face » (issue 93, Frank, 4 December: a simple choice rather than measures): how high the top of what hides
+# the sun stands above the horizon, seen from the window. At 48° N the winter sun at noon is about 18° high, at the
+# equinoxes 41°, in June 65°: « un peu » hides the winter sun of the morning and evening, « beaucoup » all of it,
+# « presque tout » also the spring and autumn sun; the June noon passes over each of them.
+OBSTACLES = {"low": 15.0, "medium": 25.0, "high": 45.0}
+
+
+def _side(orientations: dict, entity_id: str) -> tuple:
+    """A window's (bearing, overhang) for the sun; (None, False) when its side is not declared."""
+    return orientations.get(entity_id) or (None, False)
+
+
 def _overhang(meta: dict, sheltered: bool, height: float) -> Overhang | bool:
     """The overhang above a window, for the sun: its depth and gap declared (« Avancée au-dessus »), else the ordinary one
-    when « Abritée » is ticked; False without one."""
+    when « Abritée » is ticked; and the obstacle in front (« Obstacle en face », issue 93). False without either."""
     depth, gap = meta.get("overhang_depth"), meta.get("overhang_gap")
-    if depth is not None and depth <= 0:
-        return False
-    if depth is None and not meta.get("sheltered", sheltered):
-        return False
+    angle = OBSTACLES.get(meta.get("obstacle"))
+    # Seen from the sill, at a distance of 10 m: only the angle of its top counts.
+    obstacle = {"obstacle_distance": 10.0, "obstacle_rise": round(10.0 * math.tan(math.radians(angle)), 2)} if angle else {}
+    if (depth is not None and depth <= 0) or (depth is None and not meta.get("sheltered", sheltered)):
+        return Overhang(depth=0.0, gap=0.0, height=height, **obstacle) if obstacle else False
     ordinary = Overhang()
     return Overhang(depth=float(depth) if depth is not None else ordinary.depth,
-                    gap=float(gap) if gap is not None else ordinary.gap, height=height)
+                    gap=float(gap) if gap is not None else ordinary.gap, height=height, **obstacle)
 
 
 def _away_for(state, habits, now, local) -> float | None:
@@ -840,7 +854,8 @@ class RoomAdvisor:
             start, end = (dt_util.parse_datetime(x.state) if x else None for x in (start, end))
             if start and end and dt_util.as_local(start).date() == local.date():
                 acp[entity] = (dt_util.as_local(start), dt_util.as_local(end))
-        windows = [Window(e, (self.room["orientations"].get(e) or (None,))[0], acp.get(e)) for e in self.room["windows"]]
+        windows = [Window(e, _side(self.room["orientations"], e)[0], acp.get(e), _side(self.room["orientations"], e)[1])
+                   for e in self.room["windows"]]
         today = self.home.sun_today(now)
         sun = {dt_util.as_local(h): v[0] for h, v in today.items()}
         sky = {dt_util.as_local(h): v[1] for h, v in today.items() if v[1] is not None}
@@ -994,7 +1009,7 @@ class RoomAdvisor:
         summer = self.coordinator.season_name == "summer"
         position_now = sun_position(now, hass.config.latitude, hass.config.longitude)
         shut_now = {e for e in room.get("manual") or () if e in sizes and habits.shut(
-            local, away_now, summer, facing((orientations.get(e) or (None,))[0], *position_now), away_for)}
+            local, away_now, summer, facing(_side(orientations, e)[0], *position_now, _side(orientations, e)[1]), away_for)}
         shut_night = shut_now | ({e for e in room.get("manual") or () if e in sizes} if habits.shutters_night == "fermes" else set())
 
         def seen(shut):

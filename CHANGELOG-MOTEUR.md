@@ -4,6 +4,14 @@ Le moteur de conseil de Hestia Confort a son propre numéro de version, à part 
 
 Chaque version de Confort dit quelle version du moteur elle contient. Le détail technique de chaque version est dans [docs/dev/MOTEUR-VERSIONS.md](docs/dev/MOTEUR-VERSIONS.md).
 
+## 3.24.1 — 4 décembre 2026
+
+Dans Confort 3.4.0b3 et 3.4.0.
+
+### Améliorations
+
+- Une fenêtre peut avoir un « Obstacle en face » : une maison voisine, un mur, un grand arbre. Le moteur sait alors que le soleil bas de l'hiver reste derrière, et que le soleil haut de l'été passe au-dessus. Le soleil qui entre, la prévision, les heures de soleil et les volets en tiennent compte.
+
 ## 3.24.0 — 3 décembre 2026
 
 Dans Confort 3.4.0b1.

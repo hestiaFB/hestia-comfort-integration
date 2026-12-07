@@ -290,6 +290,12 @@ export const PANEL_EN:Record<string,string>={
  "mur":"wall",
  "fenêtre":"window",
  "avancée":"overhang",
+ "Obstacle en face":"Obstacle in front",
+ "Une maison voisine, un mur, un grand arbre persistant qui cache le soleil bas. Un peu : le soleil d’hiver du matin et du soir. Beaucoup : tout le soleil d’hiver. Presque tout : aussi le soleil bas du printemps et de l’automne. Le soleil haut de l’été passe au-dessus.":"A neighbouring house, a wall, a tall evergreen tree that hides the low sun. A little: the winter sun of the morning and evening. A lot: all of the winter sun. Almost all: also the low sun of spring and autumn. The high summer sun passes over.",
+ "Ce qui cache le soleil devant la fenêtre.":"What hides the sun in front of the window.",
+ "Un peu":"A little",
+ "Beaucoup":"A lot",
+ "Presque tout":"Almost all",
  "Vue de côté, comme si on coupait le mur.":"Seen from the side, as if the wall were cut.",
  // The hub's new pages (CAHIER-HUB.md)
  "{n} % appris":"{n} % learned",

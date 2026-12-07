@@ -20,6 +20,14 @@ Chaque version a aussi sa ligne en mots simples dans [CHANGELOG-MOTEUR.md](../..
 
 ## Historique
 
+### 3.24.1 — 4 décembre 2026
+
+Issue 93 (4/12) : une maison en face cache presque tout le soleil d'une fenêtre au sud ; l'apprentissage, qui apprend un seul coefficient de soleil pour la pièce, ne peut pas tenir à la fois le soleil bas caché de l'hiver et le soleil haut de l'été.
+- Fenêtre : `obstacle` = `low`, `medium` ou `high` (choix de Frank, 4/12 : un choix simple plutôt que des mesures), soit le haut de l'obstacle à 15°, 25° ou 45° au-dessus de l'horizon vu de l'appui (`room/advice.OBSTACLES`). À 48° N, le soleil de midi est à 18° en décembre, 41° aux équinoxes, 65° en juin. `_overhang` le porte dans `Overhang` (`obstacle_distance` 10 m, `obstacle_rise` = 10 × tan(angle) ; profondeur 0 = sans avancée).
+- `physics/sunlight.lit_share` : l'ombre de l'obstacle monte du bas de la fenêtre jusqu'à `obstacle_rise − obstacle_distance × tan(angle de profil)`, l'avancée descend du haut ; la part éclairée est le reste. `sky_share` : diffus × (1 − 0,5 × sin(angle du haut de l'obstacle)), et `SKY_UNDER` sous une avancée. `hidden` : toute la fenêtre à l'ombre ; `facing` et `sun_hours` en tiennent compte (heures de soleil de « Bon à savoir », volets à la main fermés au soleil).
+- L'obstacle est pris aussi large que la façade. Rien ne change pour une fenêtre sans obstacle.
+- Tests : test_obstacle_en_face.
+
 ### 3.24.0 — 3 décembre 2026
 
 Frank, 3/12 : « Ma maison » est le hub commun ; « si un réglage est dans le socle, utiliser celui-ci ».

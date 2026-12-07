@@ -132,6 +132,7 @@ EN: dict[str, str] = {
     "Choisissez les personnes parmi celles de Home Assistant.": "Choose the people among Home Assistant’s.",
     "« Pas de contact, c’est voulu » doit être oui ou non.": "“No contact, on purpose” must be yes or no.",
     "Pièces ouvertes l’une sur l’autre invalides.": "Invalid rooms open onto each other.",
+    "Obstacle en face invalide.": "Invalid obstacle in front.",
     "Description des ouvrants invalide.": "Invalid description of the openings.",
     "Exposition inconnue pour {name}": "Unknown facing for {name}", "Type d’ouvrant invalide pour {name}": "Invalid opening type for {name}",
     "Type de volet invalide pour {name}": "Invalid shutter type for {name}",

@@ -84,7 +84,8 @@ def _shut_windows(spec: RoomSpec, alarm: Series | None, when, local, location, a
     away_for = (_absence(absences, when) if spec.alarm is not None else spec.habits.empty_hours()) if away else None
     return {e for e in spec.manual
             if spec.habits.shut(local, away, spec.summer,
-                                position is not None and facing((spec.orientations.get(e) or (None,))[0], *position), away_for)}
+                                position is not None and facing((spec.orientations.get(e) or (None,))[0], *position,
+                                                                (spec.orientations.get(e) or (None, False))[1]), away_for)}
 
 
 def _absences(history: list, end) -> list:
