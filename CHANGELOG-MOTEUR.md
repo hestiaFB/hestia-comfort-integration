@@ -6,7 +6,7 @@ Chaque version de Confort dit quelle version du moteur elle contient. Le détail
 
 ## 3.24.1 — 4 décembre 2026
 
-Dans Confort 3.4.0b3.
+Dans Confort 3.4.0b3 et 3.4.0.
 
 ### Améliorations
 

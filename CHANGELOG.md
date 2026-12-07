@@ -1,3 +1,26 @@
+## 3.4.0 — Ma maison pour toute la maison, et une maison en face qui cache le soleil
+
+Cette version reprend les bêtas 3.4.0b1, 3.4.0b2 et 3.4.0b3. Le moteur de conseil reste en bêta.
+
+### Nouveautés
+
+- « Obstacle en face », dans « Pour aller plus loin » de chaque fenêtre : une maison voisine, un mur ou un grand arbre qui cache le soleil. Quatre choix : Aucun, Un peu, Beaucoup, Presque tout. Le soleil haut de l'été passe au-dessus. Idée de l'issue 93 (3.4.0b3).
+
+### Améliorations
+
+- Confort lit « Ma maison » pour toute la maison : vitrage, murs, isolation (tirée du DPE, sinon de l'année et des travaux), ventilation et nombre d'habitants. Quand la fiche répond, sa réponse passe avant celle de Confort (3.4.0b1).
+- Les pièces ouvertes l'une sur l'autre se relient dans « Ma maison » : la cuisine reliée au salon partage le même air dans Confort, avec un seul geste (3.4.0b2).
+- Plus de doublons : Confort ne demande plus ce que la fiche dit déjà (vitrage, murs, isolation, même air, pièce chauffée, surface, hauteur). Il le montre, avec un bouton « Ma maison ». Ce que vous aviez répondu dans Confort a été recopié une fois dans la fiche.
+- Une nouvelle pièce part de valeurs plus justes avant d'avoir appris, grâce à la VMC et au nombre d'habitants (3.4.0b1).
+
+### Corrections
+
+- La prévision des autres pièces ne compte plus le poêle jusqu'au bout de la journée : elle le suit une heure, puis sa chaleur s'efface (3.4.0b1).
+
+### Socle du panneau 1.27
+
+### Moteur de conseil 3.24.1 — en bêta
+
 ## 3.4.0b3 — Une maison en face qui cache le soleil
 
 ### Nouveautés
