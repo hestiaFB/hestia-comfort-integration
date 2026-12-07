@@ -527,3 +527,26 @@ class HomeSheetTests(unittest.IsolatedAsyncioTestCase):
         await socle.async_set_house(self.hass, {"travaux": ["murs"], "travaux_age": "plus_10"})
         home = await socle.async_set_house(self.hass, {"travaux": None})
         self.assertNotIn("travaux_age", home["house"])
+
+    async def test_socle_1_28_ground_heat_pump_and_none_of_several(self):
+        home = await socle.async_set_house(self.hass, {"chauffage": "pac_geo", "appoint": [], "travaux": []})
+        self.assertEqual((home["house"]["chauffage"], home["house"]["appoint"], home["house"]["travaux"]), ("pac_geo", [], []))
+
+    async def test_socle_1_28_windows_on_eight_sides_and_in_degrees(self):
+        home = await socle.async_set_room(self.hass, self.living, {"facades": [{"azimuth": 205}, {"side": "NE"}, {"azimuth": 242}, {"azimuth": 295}]})
+        room = next(r for r in home["rooms"] if r["id"] == self.living)
+        self.assertEqual(room["facades"], [{"side": "NE"}, {"side": "SO", "azimuth": 205}, {"side": "SO", "azimuth": 242},
+                                           {"side": "NO", "azimuth": 295}])
+        # The four letters stay written for the copies before 1.28: NE is north and east.
+        self.assertEqual(room["sides"], ["N", "E", "S", "O"])
+        home = await socle.async_set_room(self.hass, self.living, {"facades": [{"azimuth": 115}]})
+        self.assertEqual(next(r for r in home["rooms"] if r["id"] == self.living)["sides"], ["E"])
+        # An older copy writes only the four letters: the eight sides follow them.
+        home = await socle.async_set_room(self.hass, self.living, {"sides": ["S", "O"]})
+        self.assertEqual(next(r for r in home["rooms"] if r["id"] == self.living)["facades"], [{"side": "S"}, {"side": "O"}])
+        # A room told only with the four letters before 1.28 gives them as its eight sides.
+        await socle.async_set_room(self.hass, self.bedroom, {"facades": None})
+        self.assertEqual(next(r for r in (await socle.async_home(self.hass))["rooms"] if r["id"] == self.bedroom)["facades"], [])
+        for wrong in ([{"azimuth": 360}], [{"side": "OSO"}], [{"azimuth": True}], "S", [{"side": "S", "angle": 1}]):
+            with self.assertRaises(ValueError):
+                await socle.async_set_room(self.hass, self.living, {"facades": wrong})
