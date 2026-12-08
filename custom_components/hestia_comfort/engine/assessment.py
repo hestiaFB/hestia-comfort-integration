@@ -2,7 +2,7 @@
 
 Threshold defaults replay historical settings; they are not health standards.
 """
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, field, fields, replace
 import math
 from datetime import datetime
 from typing import Mapping
@@ -158,6 +158,14 @@ class Opening:
     height: float | None = None
     overhang_depth: float | None = None
     overhang_gap: float | None = None
+
+    @classmethod
+    def of(cls, meta: Mapping, **defaults) -> "Opening":
+        """An opening from what the panel saved for it (configuration.py). The settings read elsewhere (the window's
+        glazing, a manual shutter's habit, « Obstacle en face »: room/advice.py) are left out: unknown here, they made
+        every update of the room fail (issue 105)."""
+        known = {f.name for f in fields(cls)}
+        return cls(**{**defaults, **{k: v for k, v in (meta or {}).items() if k in known}})
 
 
 @dataclass(frozen=True)
