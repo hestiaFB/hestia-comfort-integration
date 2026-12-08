@@ -1,6 +1,6 @@
 import {html,nothing} from 'lit';
 import {listSection,listRow,moreRow,toggle,pageHead,segmented,t,fr,type NkAction} from './socle/ui';
-import {habitsSection,houseSection,sheetRows,weekendRow,type HabitsContext,type HouseUses,type Question,type ShutterHabit} from './habitudes';
+import {habitsSection,hourBox,houseSection,sheetRows,weekendRow,type HabitsContext,type HouseUses,type Question,type ShutterHabit} from './habitudes';
 
 /** The household's settings (« Réglages du foyer », niak-comfort/docs/REGLAGES-3.md § 4.3): only what the person set
  *  is kept, a missing key takes its default. The same keys as the advisor's `Habits` (advisor/household.py). */
@@ -63,7 +63,7 @@ function setter(o:{foyer:Foyer;change:(next:Foyer)=>void}){return (key:keyof Foy
 /** « Sommeil »: going to bed, getting up (the week-end's too, with the habits), a window at night. Réglages and the guide. */
 export function sleepSection(o:{foyer:Foyer;busy:boolean;change:(next:Foyer)=>void},context?:HabitsContext){
  const f={...FOYER_DEFAULTS,...o.foyer},set=setter(o),row=(label:string,value:unknown,sub?:unknown)=>listRow({label,value,sub});
- const time=(label:string,value:string,change:(v:string)=>void)=>html`<input type="time" aria-label=${label} .value=${value} ?disabled=${o.busy} @change=${(e:Event)=>{const v=(e.target as HTMLInputElement).value;if(v)change(v);}}>`;
+ const time=(label:string,value:string,change:(v:string)=>void)=>hourBox(label,value,o.busy,change);
  return listSection(t('Sommeil'),[row(t('Coucher'),time(t('Coucher'),f.sommeil.debut,v=>set('sommeil',{debut:v,fin:f.sommeil.fin}))),row(t('Lever'),time(t('Lever'),f.sommeil.fin,v=>set('sommeil',{debut:f.sommeil.debut,fin:v}))),
   ...(context?[weekendRow(context)]:[]),
   row(t('Ouvrir une fenêtre la nuit'),toggle(t('Ouvrir une fenêtre la nuit'),f.ouvrir_la_nuit,on=>set('ouvrir_la_nuit',on),o.busy),f.ouvrir_la_nuit?t('Hestia-FB peut conseiller d’ouvrir pendant le sommeil.'):t('Aucune ouverture conseillée pendant le sommeil.'))],
@@ -80,7 +80,7 @@ export function roomFoyer(o:{house:Foyer;room:Foyer;busy:boolean;change:(next:Fo
  const own=(key:keyof Foyer,label:string,control:unknown)=>{const mine=key in room;return listRow({label,sub:mine?t('Propre à cette pièce'):t('Comme la maison'),
   value:html`${control}${mine?html`<button type="button" class="nk-reset-s" ?disabled=${o.busy} @click=${()=>{const next={...room};delete next[key];o.change(next);}}>${t('Comme la maison')}</button>`:nothing}`});};
  return moreRow(t('Différent du foyer'),n?(n>1?t('{n} réglages',{n}):t('1 réglage')):t('rien'),[
-  own('sommeil',t('Coucher'),html`<input type="time" aria-label=${t('Coucher')} .value=${f.sommeil.debut} ?disabled=${o.busy} @change=${(e:Event)=>{const v=(e.target as HTMLInputElement).value;if(v)o.change({...room,sommeil:{debut:v,fin:f.sommeil.fin}});}}>`),
+  own('sommeil',t('Coucher'),hourBox(t('Coucher'),f.sommeil.debut,o.busy,v=>o.change({...room,sommeil:{debut:v,fin:f.sommeil.fin}}))),
   own('ouvrir_la_nuit',t('Ouvrir une fenêtre la nuit'),toggle(t('Ouvrir une fenêtre la nuit'),!!f.ouvrir_la_nuit,on=>o.change({...room,ouvrir_la_nuit:on}),o.busy)),
   own('tolerance',t('Combien de conseils'),html`<select aria-label=${t('Combien de conseils')} ?disabled=${o.busy} @change=${(e:Event)=>o.change({...room,tolerance:Number((e.target as HTMLSelectElement).value)})}>${TOLERANCES.map(v=>html`<option value=${v} ?selected=${f.tolerance===v}>${toleranceName(v)}</option>`)}</select>`),
   // A room with a manual shutter may shut it otherwise (HABITUDES-FOYER.md: the chambre M's is almost never shut).

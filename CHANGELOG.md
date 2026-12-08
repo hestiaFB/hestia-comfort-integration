@@ -1,3 +1,9 @@
+## 3.4.2 — Les heures se tapent au clavier, et l'app Mac ne se ferme plus
+
+### Corrections
+
+- Dans l'app Home Assistant pour Mac, toucher une heure (coucher, lever, maison vide en journée) fermait l'app. Ces heures se tapent maintenant dans une simple case, comme « 22:00 ». On peut aussi écrire « 22 », « 22h30 » ou « 2230 ». Une heure impossible est refusée, et l'ancienne revient. Même correctif que Hestia Énergie (issue 52).
+
 ## 3.4.1 — Une fenêtre bien réglée ne bloque plus sa pièce
 
 ### Corrections
