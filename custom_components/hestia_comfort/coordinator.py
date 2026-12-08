@@ -369,7 +369,7 @@ class ComfortCoordinator(LearningMixin, VolumeMixin, PresenceMixin, SunMixin, Ai
         # Older rooms declared rain shelter for the whole room instead of per opening.
         sheltered = self.config.get("rain_exposed") is False
         openings = {e: o for p in self.partners for e, o in p["openings"].items()}
-        openings.update({e: Opening(**{"sheltered": sheltered, **declared.get(e, {})}) for e in windows})
+        openings.update({e: Opening.of(declared.get(e, {}), sheltered=sheltered) for e in windows})
         drivers = getattr(self, "drivers", None)
         if drivers is None:
             drivers = self.drivers = self._drivers()

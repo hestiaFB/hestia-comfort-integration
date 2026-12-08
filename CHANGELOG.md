@@ -1,3 +1,13 @@
+## 3.4.1 — Une fenêtre bien réglée ne bloque plus sa pièce
+
+### Corrections
+
+- Une pièce ne se met plus en panne quand une de ses fenêtres a son propre vitrage, une habitude de volet ou un « Obstacle en face ». Avant, la pièce restait figée et le journal répétait « unexpected keyword argument 'glazing' » (ou `shutter_habit`, `obstacle`). Le problème existait depuis la 3.0.0. Le vitrage de la fenêtre et l'obstacle en face comptent alors bien dans les conseils (issue 105).
+
+### Améliorations
+
+- Copie du socle commun 1.28 : la fiche « Ma maison » propose « Aucun » pour les travaux et le chauffage d'appoint, la pompe à chaleur géothermique, et des fenêtres sur huit côtés.
+
 ## 3.4.0 — Ma maison pour toute la maison, et une maison en face qui cache le soleil
 
 Cette version reprend les bêtas 3.4.0b1, 3.4.0b2 et 3.4.0b3. Le moteur de conseil reste en bêta.
