@@ -1,6 +1,7 @@
 // Confort's panel in English: each French text given to t() or fr() in panel.ts and model.ts, with its English words.
 // The hub's own words are in socle/i18n-en.ts; tests/i18n.test.mjs keeps both sides in step.
 export const PANEL_EN:Record<string,string>={
+ "Une heure comme 22:00":"An hour like 22:00",
  "Moteur de conseil":"Advice engine",
  // Why the learning does not start (learning_check.py): the causes come translated from Home Assistant.
  "arrêté":"stopped","Pourquoi l’apprentissage ne démarre pas":"Why the learning does not start","Pour tout apprendre":"To learn everything",

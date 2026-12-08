@@ -1,6 +1,8 @@
 import {html,nothing,type TemplateResult} from 'lit';
+import {live} from 'lit/directives/live.js';
 import {listSection,listRow,segmented,noteBox,pageHead,t,fr,type NkAction} from './socle/ui';
 import type {Foyer,Glazing} from './foyer';
+import {normHm} from './heures';
 
 /** What the sensors do not see (niak-comfort/docs/HABITUDES-FOYER.md, validated by Frank on 5 November): the manual
  *  shutters, the empty weekdays, the laundry, the weekend's waking up; and « Votre maison », what each window and each
@@ -70,9 +72,19 @@ export function firstUnanswered(o:HabitsContext):number{const i=questions(o).fin
 export const noted=(f:Foyer,key:Question):Foyer=>({...f,repondu:[...new Set([...(f.repondu??[]),key])]});
 
 /** What a choice opens: the empty hours, the laundry's rooms, the weekend's waking hour. */
+/** An hour typed in a plain text box, « 22:00 ». A native time input closes the Home Assistant app for Mac (an iPad app
+    there: WebKit opens the iPhone's picker wheel, which macOS refuses; Hestia Énergie issue 52). Unreadable or empty: the
+    old hour comes back. */
+export const hourBox=(label:string,value:string,busy:boolean,set:(v:string)=>void)=>html`<input type="text" class="nk-hm" inputmode="numeric"
+ autocomplete="off" maxlength="5" placeholder="22:00" aria-label=${label} .value=${live(value)} ?disabled=${busy}
+ @input=${(e:Event)=>(e.target as HTMLInputElement).setCustomValidity('')}
+ @change=${(e:Event)=>{const el=e.target as HTMLInputElement,v=normHm(el.value);
+  if(!v){el.value=value;if(v===null){el.setCustomValidity(t('Une heure comme 22:00'));el.reportValidity();}return;}
+  el.value=v;if(v!==value)set(v);}}>`;
+
 function extra(o:HabitsContext,key:Question):TemplateResult|typeof nothing{
  const f=o.foyer,change=o.change;
- const time=(label:string,value:string,set:(v:string)=>void)=>html`<input type="time" aria-label=${label} .value=${value} ?disabled=${o.busy} @change=${(e:Event)=>{const v=(e.target as HTMLInputElement).value;if(v)set(v);}}>`;
+ const time=(label:string,value:string,set:(v:string)=>void)=>hourBox(label,value,o.busy,set);
  if(key==='journee_vide'&&f.journee_vide){const d=f.journee_vide;
   return html`<span class="nk-unit">${t('De')}</span>${time(t('De'),d.de,v=>change({...f,journee_vide:{...d,de:v}}))}<span class="nk-unit">${t('à')}</span>${time(t('À'),d.a,v=>change({...f,journee_vide:{...d,a:v}}))}`;}
  if(key==='linge_pieces'&&f.linge_pieces?.length){const chosen=f.linge_pieces;
@@ -174,6 +186,7 @@ function answerText(o:HabitsContext,q:Asked):string{const f=o.foyer,v=q.value(f,
  return q.choices.find(c=>c[0]===v)?.[1]??'—';}
 
 export const habitsStyles=`
+.nk-row-val input.nk-hm{width:96px;text-align:center;font-variant-numeric:tabular-nums}
 .hb-quiz{max-width:520px;margin:8px auto 0}
 .hb-step{margin:0;font-size:var(--nw-fs-label,11px);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--secondary-text-color)}
 .hb-progress{height:4px;border-radius:99px;background:var(--divider-color);overflow:hidden;margin:10px 0 24px}
