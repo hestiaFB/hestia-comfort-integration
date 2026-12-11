@@ -1,3 +1,7 @@
+## À venir
+
+- Chaque release porte maintenant un zip de l'intégration. HACS l'installe et affiche le nombre de téléchargements.
+
 ## 3.4.1 — Une fenêtre bien réglée ne bloque plus sa pièce
 
 ### Corrections

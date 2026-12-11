@@ -31,6 +31,7 @@ Les mêmes règles pour toutes les briques (Hestia Weather 3.x.x, Hestia Confort
 - Un correctif d'une stable (3.1.1) sort directement en release s'il est petit et sûr ; sinon d'abord en 3.1.1b1.
 - Une bêta de nouveautés en cours (3.2.0b1) et un correctif urgent de la stable (3.1.1) : le correctif part d'une branche `3.1.x`. C'est la seule branche ; tout le reste se fait sur `main`.
 - On ne supprime jamais une version publiée : si elle est mauvaise, on publie le correctif suivant.
+- Chaque release porte un zip du dossier de l'intégration (`hestia_comfort.zip`), joint par l'action « Publier ». HACS installe ce zip (`zip_release` dans `hacs.json`) et compte ainsi les téléchargements. Une release sans zip ne s'installe plus par HACS : pour une release d'avant les zips, lancer « Publier » à la main avec son tag, qui lui joint le zip sans rien changer d'autre.
 
 ## Le CHANGELOG
 
