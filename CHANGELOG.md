@@ -1,4 +1,11 @@
-## À venir
+## 3.4.2 — Les heures se tapent au clavier, et l'app Mac ne se ferme plus
+
+### Corrections
+
+- Dans l'app Home Assistant pour Mac, toucher une heure (coucher, lever, maison vide en journée) fermait l'app. Ces heures se tapent maintenant dans une simple case, comme « 22:00 ». On peut aussi écrire « 22 », « 22h30 » ou « 2230 ». Une heure impossible est refusée, et l'ancienne revient. Même correctif que Hestia Énergie (issue 52).
+- Plus d'avertissement « accesses ChildDeviceEntry.manufacturer » dans le journal avec Home Assistant 2026.12. Pour reconnaître le capteur IKEA Vindstyrka, Confort lit maintenant la marque et le modèle sur l'appareil parent, comme le demande Home Assistant. Sans ce correctif, la reconnaissance se serait arrêtée en 2027.9. Même correctif que Hestia Énergie (issue 60).
+
+### Améliorations
 
 - Chaque release porte maintenant un zip de l'intégration. HACS l'installe et affiche le nombre de téléchargements.
 
