@@ -5,6 +5,9 @@ name: Publier
 # - Or by hand (Actions > Publier > Run workflow), to retry a publication.
 # Title and notes come from the CHANGELOG.md section "## <version> — <title>".
 # A version with a letter (3.2.2b1) goes out as a pre-release, otherwise as the latest stable.
+# Each release carries hestia_comfort.zip (the integration's folder), which HACS installs (hacs.json zip_release) and
+# counts as a download. By hand with « tag » set (v3.4.1): the zip is built from that tag and joined to its existing
+# release, nothing else changes (for a release published before the zips).
 
 on:
   workflow_run:
@@ -12,6 +15,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Joindre seulement le zip à une release existante (ex. v3.4.1). Vide : publier la version de main."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -47,11 +55,31 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.pr.outputs.go == 'true'
         with:
-          # The commit Validate checked, or main for a manual run.
-          ref: ${{ github.event.workflow_run.head_sha || 'main' }}
+          # The commit Validate checked, the tag asked for, or main for a manual run.
+          ref: ${{ github.event.workflow_run.head_sha || inputs.tag || 'main' }}
           fetch-depth: 0
-      - name: Lire la version et le CHANGELOG
+      - name: Construire le zip pour HACS
         if: steps.pr.outputs.go == 'true'
+        run: |
+          set -eu
+          # The folder's content at the zip's root, as HACS unpacks it into custom_components/hestia_comfort.
+          # Python caches are left out; everything else is what HACS installed from the repository until now.
+          cd custom_components/hestia_comfort
+          zip -r -q -X "$RUNNER_TEMP/hestia_comfort.zip" . -x '*/__pycache__/*' '__pycache__/*' '*.pyc'
+          cd "$RUNNER_TEMP" && unzip -l hestia_comfort.zip | tail -1
+      - name: Joindre le zip à la release existante
+        if: steps.pr.outputs.go == 'true' && inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.PUBLIER_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -eu
+          if [ -z "$GH_TOKEN" ]; then echo "::error::Le secret PUBLIER_TOKEN manque : rien n'est joint."; exit 1; fi
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null
+          gh release upload "$TAG" "$RUNNER_TEMP/hestia_comfort.zip" --repo "${{ github.repository }}" --clobber
+          echo "Zip joint à $TAG, sans rien changer d'autre." >> "$GITHUB_STEP_SUMMARY"
+      - name: Lire la version et le CHANGELOG
+        if: steps.pr.outputs.go == 'true' && inputs.tag == ''
         id: v
         env:
           PUBLIER_TOKEN: ${{ secrets.PUBLIER_TOKEN }}
@@ -85,7 +113,7 @@ jobs:
           PY
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Créer le tag et la release
-        if: steps.pr.outputs.go == 'true'
+        if: steps.pr.outputs.go == 'true' && inputs.tag == ''
         env:
           GH_TOKEN: ${{ secrets.PUBLIER_TOKEN }}
           VERSION: ${{ steps.v.outputs.version }}
@@ -97,5 +125,6 @@ jobs:
             *) kind="--latest" ;;
           esac
           gh release create "v$VERSION" --repo "${{ github.repository }}" --target "$sha" \
-            --title "$(cat "$RUNNER_TEMP/titre.txt")" --notes-file "$RUNNER_TEMP/notes.md" $kind
+            --title "$(cat "$RUNNER_TEMP/titre.txt")" --notes-file "$RUNNER_TEMP/notes.md" $kind \
+            "$RUNNER_TEMP/hestia_comfort.zip"
           echo "Publiée : v$VERSION sur $sha ($kind)" >> "$GITHUB_STEP_SUMMARY"
