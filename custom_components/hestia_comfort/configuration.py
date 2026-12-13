@@ -98,7 +98,7 @@ class Configuration:
     def revision(self):
         values = [(e.entry_id, dict(e.data), dict(e.options)) for e in self.entries()]
         # The answers to the learning questions, the alarm, the pollen allergy and the lights, set on their own, never block a room being edited.
-        home = {k: v for k, v in self.home.items() if k not in ("answers", "alarm", "pollen_allergy", "lights", "foyer", home_sheet.GIVEN)}
+        home = {k: v for k, v in self.home.items() if k not in ("answers", "alarm", "pollen_allergy", "lights", "foyer", home_sheet.GIVEN, home_sheet.SIDES_GIVEN)}
         return hashlib.sha256(json.dumps([home, values], sort_keys=True, default=str).encode()).hexdigest()
 
     def home_sources(self):
@@ -477,6 +477,8 @@ class Configuration:
         sheet = home_sheet.sheet_rooms(self.hass).get(area_id or "")
         if sheet:
             heated = sheet["heated"]
+            # 1.28: a window on a side the sheet measured takes its exact angle (home_sheet.placed).
+            cleaned_openings = home_sheet.place_openings(cleaned_openings, windows, sheet.get("facades") or [])
             if not sheet["linked"]:
                 cleaned_room = {**cleaned_room, **{k: sheet[k] for k, (low, high) in ROOM_NUMBERS.items()
                                                    if isinstance(sheet.get(k), (int, float)) and low <= sheet[k] <= high}}

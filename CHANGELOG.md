@@ -1,5 +1,14 @@
-## À venir
+## 3.5.0b1 — Le soleil au degré près, dit une fois dans Ma maison
 
+### Nouveautés
+
+- Quand la fiche « Ma maison » connaît l'angle exact d'un côté de la pièce (par exemple sud à 172°), chaque fenêtre de ce côté le prend pour calculer le soleil qu'elle reçoit. Avant, Confort comptait le sud à 180° tout rond, soit jusqu'à 22° d'écart. Idée de FredM67 (issue Énergie 55).
+- Si la fiche ne donne qu'un côté pour la pièce, une fenêtre sans exposition prend ce côté.
+
+### Améliorations
+
+- Rien à dire deux fois : au premier démarrage, les angles précis tapés dans Confort vont dans la fiche, sans jamais changer un angle qu'elle connaît déjà. Ensuite, la page de la fenêtre montre l'angle « d'après Ma maison ». L'angle de Confort reste pour un côté que la fiche ne mesure pas, et l'angle donné par un volet motorisé ne sert plus que si la fiche n'en a pas.
+- Une fenêtre tournée vers un côté que la fiche ne compte pas pour sa pièce le dit sous son exposition.
 - Chaque release porte maintenant un zip de l'intégration. HACS l'installe et affiche le nombre de téléchargements.
 
 ## 3.4.1 — Une fenêtre bien réglée ne bloque plus sa pièce
