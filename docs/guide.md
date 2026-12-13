@@ -149,6 +149,8 @@ Pour chaque fenêtre ou porte qui donne dehors :
 
 Les dimensions sont facultatives. Elles affinent l’ombre et la durée d’aération.
 
+Depuis la 3.5.0b1, l’angle exact d’un côté se dit une fois dans « Ma maison » (par exemple sud à 172°). Chaque fenêtre de ce côté le prend, et sa page le montre « d’après Ma maison ». Dans une pièce où la fiche ne donne qu’un côté, une fenêtre sans exposition prend ce côté. L’**Angle précis** de « Pour aller plus loin » reste pour un côté que la fiche ne mesure pas, et Confort le recopie alors dans la fiche.
+
 Pas de contact dans une pièce, et c’est voulu (un garage, une pièce jamais aérée) ? Cochez **Pas de contact de fenêtre ici, c’est voulu** : la suggestion « ouvrants non mesurés » disparaît pour cette pièce.
 
 ### Air intérieur

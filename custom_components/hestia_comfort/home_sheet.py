@@ -4,7 +4,7 @@ The sheet (hestia-ecosysteme, socle.py) is the one place for a room's surface an
 what the sheet lacks from its rooms and its « Votre maison » (never over an answer); what the person changes in a
 Confort room is written to the sheet (configuration.py, save); what the person changes on the sheet comes back into the
 room, which its own update listener then reloads. A value the sheet does not give leaves the room's own: Confort keeps
-working alone. The window sides are not exchanged: Confort's « Murs qui donnent dehors » are walls, not windows.
+working alone. Confort's « Murs qui donnent dehors » are walls, not windows: they are not exchanged.
 
 Socle 1.26 (Frank, 3 December: « supprimons les doublons, si un réglage est dans le socle, utiliser celui-ci »): the
 sheet's glazing, walls, ventilation and household size, and an insulation drawn from its energy label, else its year and
@@ -16,6 +16,12 @@ other, and whether a room is heated, are the sheet's too. Once, Confort hands ov
 rooms marked not heated (never over a link the sheet already has); then a room the sheet knows shares its air with the
 rooms of its space (`partners`) and takes its heating from the sheet. A room the sheet does not know (no Home Assistant
 area) keeps Confort's own links: the fallback while the sheet does not say.
+
+Socle 1.28 (FredM67, issue Énergie 55; Frank, 13 December: « go »): the sheet knows each room's window sides, with their
+exact bearing in degrees when the person gave it. A window on a side the sheet gives a bearing for takes that bearing
+(`placed`), which then comes before the cover's; a window with no side, in a room the sheet gives one side only, takes
+that side. Once, Confort hands over the exact angles it held (`given_facades`), never over a side the sheet already
+measured; a room saved later gives its new angles the same way. A side the sheet does not know keeps Confort's own.
 """
 import logging
 
@@ -38,6 +44,8 @@ SHEET_SPACES = f"{DOMAIN}_sheet_spaces"
 # Set in Confort's home settings once its own links and unheated rooms went to the sheet: never handed over twice, so
 # that a link taken off the sheet stays off.
 GIVEN = "sheet_given"
+# Set once Confort's exact window angles went to the sheet (socle 1.28).
+SIDES_GIVEN = "sheet_sides_given"
 DEFAULT_HEIGHT = 2.5
 # The sheet's answers to Confort's insulation (engine/feel.py): the energy label first, else the year built, one step
 # better with insulation work on the roof or the walls.
@@ -111,10 +119,83 @@ def read_rooms(home: dict) -> tuple[dict, dict]:
         if room.get("area_id"):
             rooms[room["area_id"]] = {"space": room.get("space") or room["id"], "heated": room.get("heated", True) is not False,
                                       "surface": room.get("surface"), "height": room.get("height"),
-                                      "linked": bool(room.get("open_to"))}
+                                      "linked": bool(room.get("open_to")), "facades": facades_of(room)}
     spaces = {s["id"]: {"area_ids": list(s.get("area_ids") or ()), "surface": s.get("surface"), "height": s.get("height")}
               for s in home.get("spaces") or () if isinstance(s, dict) and s.get("id")}
     return rooms, spaces
+
+
+def facades_of(room: dict) -> list:
+    """The sheet room's window sides, each {side} and its {azimuth} when known; an older socle gives only `sides`."""
+    facades = room.get("facades")
+    if facades is None:
+        facades = [{"side": s} for s in room.get("sides") or ()]
+    return [dict(f) for f in facades if isinstance(f, dict) and f.get("side") in socle.FACADES]
+
+
+def side_of(azimuth) -> str | None:
+    """The nearest of the eight points to a bearing in degrees."""
+    if isinstance(azimuth, bool) or not isinstance(azimuth, (int, float)):
+        return None
+    return socle.FACADES[round(azimuth / 45) % 8]
+
+
+def window_side(meta: dict) -> str | None:
+    """The side a window faces: its exposure, else the nearest point to its exact angle."""
+    exposure = (meta or {}).get("exposure")
+    return exposure if exposure in socle.FACADES else side_of((meta or {}).get("azimuth"))
+
+
+def placed(meta: dict, facades: list) -> dict:
+    """One window as the sheet places it: the bearing of its side when the sheet gives one, its side when the room has
+    only one and the window none. Unchanged when the sheet says nothing of it."""
+    meta = dict(meta or {})
+    side = window_side(meta)
+    if side is None:
+        if len(facades) != 1:
+            return meta
+        side = meta["exposure"] = facades[0]["side"]
+    found = next((f for f in facades if f["side"] == side), None)
+    if found and found.get("azimuth") is not None:
+        meta["exposure"] = side
+        meta["azimuth"] = found["azimuth"]
+    return meta
+
+
+def place_openings(openings: dict, windows, facades: list) -> dict:
+    """The room's windows placed by the sheet (`placed`); the openings that are not windows are left as they are."""
+    if not facades:
+        return dict(openings or {})
+    out = dict(openings or {})
+    for entity_id in windows or ():
+        before = out.get(entity_id) or {}
+        after = placed(before, facades)
+        if after != before:
+            out[entity_id] = after
+    return out
+
+
+def given_facades(facades: list, openings: dict, windows) -> list | None:
+    """The sheet's window sides with what Confort knows and the sheet does not: an exact angle for a side the sheet has
+    without one, or the windows' sides when the sheet has none. Never a side's angle the sheet already holds, never a
+    side added to a list the person gave. None when nothing is new."""
+    merged = [dict(f) for f in facades]
+    new = False
+    for entity_id in windows or ():
+        meta = (openings or {}).get(entity_id) or {}
+        side, azimuth = window_side(meta), meta.get("azimuth")
+        # An angle that does not round to the window's side would land on another side of the sheet.
+        exact = azimuth if side is not None and side_of(azimuth) == side else None
+        if side is None:
+            continue
+        found = next((f for f in merged if f["side"] == side), None)
+        if found is None and not facades:
+            merged.append({"side": side, **({"azimuth": exact} if exact is not None else {})})
+            new = True
+        elif found is not None and found.get("azimuth") is None and exact is not None:
+            found["azimuth"] = exact
+            new = True
+    return merged if new else None
 
 
 def linked_rooms(hass):
@@ -143,6 +224,10 @@ async def async_follow(hass, foyer, configuration=None):
         if configuration is not None and not configuration.home.get(GIVEN):
             await async_hand_over(hass)
             configuration.home = {**configuration.home, GIVEN: True}
+            await configuration.store.async_save(configuration.home)
+        if configuration is not None and not configuration.home.get(SIDES_GIVEN):
+            await async_hand_over_sides(hass)
+            configuration.home = {**configuration.home, SIDES_GIVEN: True}
             await configuration.store.async_save(configuration.home)
         await async_take(hass, configuration)
     except Exception:  # noqa: BLE001 - the sheet never keeps a room from starting
@@ -174,6 +259,20 @@ async def async_hand_over(hass):
             await socle.async_set_room(hass, area, {"heated": False}, source=DOMAIN)
 
 
+async def async_hand_over_sides(hass):
+    """Once: the exact window angles Confort held, for the sides the sheet knows without one (`given_facades`)."""
+    home = await socle.async_home(hass)
+    sheet = {room["area_id"]: room for room in home["rooms"] if room.get("area_id")}
+    for _, config in linked_rooms(hass):
+        room = sheet.get(config["area_id"])
+        if room is None:
+            continue
+        merged = given_facades(facades_of(room), config.get("openings"), config.get("windows"))
+        if merged is not None:
+            await socle.async_set_room(hass, config["area_id"], {"facades": merged}, source=DOMAIN)
+            room["facades"] = merged
+
+
 async def async_take(hass, configuration=None):
     """The sheet's surface, height and heating into each linked room that differs (its update listener reloads it), and
     its spaces: a room whose shared air changes with them is reloaded."""
@@ -196,8 +295,11 @@ async def async_take(hass, configuration=None):
         wanted = built if room.get("open_to") else {**built, **{key: room[key] for key, (low, high) in ROOM_NUMBERS.items()
                                                                if isinstance(room.get(key), (int, float)) and low <= room[key] <= high}}
         heated = room.get("heated", True) is not False
-        if wanted != built or heated != (config.get("heated", True) is not False):
-            hass.config_entries.async_update_entry(entry, options={**entry.options, "room": wanted, "heated": heated})
+        openings = config.get("openings") or {}
+        placed_openings = place_openings(openings, config.get("windows"), facades_of(room))
+        if wanted != built or heated != (config.get("heated", True) is not False) or placed_openings != openings:
+            hass.config_entries.async_update_entry(entry, options={**entry.options, "room": wanted, "heated": heated,
+                                                                   **({"openings": placed_openings} if placed_openings != openings else {})})
             updated.add(entry.entry_id)
     after = _volumes(hass, configuration)
     for entry_id in sorted(k for k in after if before.get(k) != after[k] and k not in updated):
@@ -214,11 +316,20 @@ def _volumes(hass, configuration):
 
 
 async def async_give(hass, area_id, config):
-    """A room saved in Confort: its size goes to the sheet, which stays the one figure."""
+    """A room saved in Confort: its size goes to the sheet, which stays the one figure, and the exact angles of its
+    windows for the sides the sheet knows without one (`given_facades`)."""
     values = room_values(config)
-    if not area_id or not values:
+    if not area_id:
         return
     try:
+        if config.get("windows"):
+            home = await socle.async_home(hass)
+            room = next((r for r in home["rooms"] if r.get("area_id") == area_id), None)
+            merged = given_facades(facades_of(room), config.get("openings"), config["windows"]) if room else None
+            if merged is not None:
+                values = {**values, "facades": merged}
+        if not values:
+            return
         await socle.async_set_room(hass, area_id, values, source=DOMAIN)
     except Exception:  # noqa: BLE001 - saving the room never fails for the sheet
         _LOGGER.warning("Fiche « Ma maison » non mise à jour pour %s", area_id, exc_info=True)
