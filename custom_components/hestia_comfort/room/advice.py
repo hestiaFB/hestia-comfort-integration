@@ -20,7 +20,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .. import home_sheet
-from ..advisor.board import HUMID_LEAVE, OPEN_LEAST, SAFE_RULES, Board, choose, held_back, thresholds, urgent_decision
+from ..advisor.board import (HUMID_LEAVE, OPEN_LEAST, SAFE_RULES, Board, choose, held_back, proven_subjects, thresholds,
+                             urgent_decision)
 from ..advisor.checks import GOOD, KINDS, Checker
 from ..advisor.decide import _flow as _water_flow
 from ..advisor.decide import GAIN, Decision, Weights, cost, one_side
@@ -48,6 +49,7 @@ from ..advisor.pollen import today as pollen_today
 from ..advisor.safety import RAIN, RAIN_SOON, forbidden, holidays, rain_for, rained_on
 from ..advisor.snapshot import capture
 from ..advisor.words import (EDGE, TEXTS, act_title, airing_words, aside_line, aside_urgent, before_after, day_title, doubt_text, doubtful_air, dwelling_lines,
+                             unproven_urgent,
                              measured_out, next_moment, normal_humidity, phrase, tip_text, tonight_text)
 from ..const import DOMAIN
 from ..engine.verdict import COLOURS, HUES, STATES, humidity_label
@@ -1199,7 +1201,13 @@ class RoomAdvisor:
         drier = inside_water - outside_water if inside_water is not None and outside_water is not None else None
         measures_now = {} if night else {"co2": current.co2, "particles": current.particles, "voc": current.voc,
                                          "humidity": current.humidity}
-        urgent = self.board.urgent_now(measures_now, normal_of(card, "humidite", slot.name), drier, airing_now, now)
+        proven = proven_subjects(proof)
+        urgent = self.board.urgent_now(measures_now, normal_of(card, "humidite", slot.name), drier, airing_now, now,
+                                       proven=proven)
+        # What the card's memory read this step, for the replay of the past days (advisor_store.py `record`).
+        board_read = {"mesures": measures_now, "normale_humidite": normal_of(card, "humidite", slot.name),
+                      "plus_sec": None if drier is None else round(drier, 2), "aeration": airing_now,
+                      "prouves": None if proven is None else sorted(proven), "creneau": slot.key}
         # « Aérez » opens one side, in the part where the measure it is for is taken: the urgency's, the airing's under
         # way, the slot's; and says which (`first_windows`).
         aim_first = (urgent[0] if urgent is not None else (self.board.airing or {}).get("subject")
@@ -1359,8 +1367,8 @@ class RoomAdvisor:
         if planning and (slot.name == "nuit" or plan_left <= 0):
             self.board.set_plan(slot.key, now, slot.end, Gesture("nothing"), {}, False)
         elif plan_decision is not None:
-            trial = plan_decision.gesture.kind == "nothing" and plan_decision.passive is not None
-            chosen = plan_decision.passive if trial else plan_decision.gesture
+            # « À essayer » is no more (Frank, 19 December): a gesture whose effect is not proven here is not proposed.
+            trial, chosen = False, plan_decision.gesture
             if chosen.kind != "nothing" and near_normal(main_subject(plan_decision.scenarios, chosen)):
                 # The Chambre P at its 79 %: « Aérez 45 min : moisissure » every morning (bilan of 17 November).
                 chosen, trial = Gesture("nothing"), False
@@ -1470,8 +1478,12 @@ class RoomAdvisor:
                 gesture_w, rule_w, said, snap["en_cours"] = shown_w
                 shown_decision = replace(decision, gesture=gesture_w, rule=rule_w, passive=None, measured=None)
                 words = {**words, **said}
-        shown_gesture = shown_decision.passive if shown_decision.gesture.kind == "nothing" and shown_decision.passive \
-            else shown_decision.gesture
+        # « À essayer » is no more (Frank, 19 December): at the house, 29 gestures proposed to try in 14 days, none tried.
+        # Its gesture stays in the decision (a window opened meanwhile may prove it, `_seen`), never on the card.
+        if shown_decision.passive is not None:
+            shown_decision = replace(shown_decision, passive=None)
+        words = {**words, "try": None}
+        shown_gesture = shown_decision.gesture
         snap["famille"] = family
         if family == "urgence" and asked is not None and urgent is not None:
             self.board.asked[urgent[0]] = (asked.gesture.kind, asked.gesture.minutes)
@@ -1539,6 +1551,10 @@ class RoomAdvisor:
             at = at.replace(minute=at.minute // 5 * 5, second=0, microsecond=0)
             good_words.insert(0, TEXTS["fr"]["rain_maybe_at"].format(
                 at=f"{at.hour} h" if at.minute == 0 else f"{at.hour} h {at.minute:02d}"))
+        # A measure above its urgency's threshold that no gesture is proven to lower here: a fact, never the banner
+        # (advisor/board.py `urgent_now`).
+        for subject_u, value_u in self.board.unproven.items():
+            good_words.insert(0, unproven_urgent(subject_u, value_u))
         # A safety the card's line does not say (it holds back nothing the room needs): said here, as a fact.
         if (reason in ("rain", "rain_soon", "gusts", "vigilance", "away") and family != "securite"
                 and not (family == "calme" and calm_reason)):
@@ -1617,6 +1633,9 @@ class RoomAdvisor:
         self.snap = snap
         if analysing:
             await hass.async_add_executor_job(home.files.keep, self.slug, now, local, snap, decision, words, changed)
+            await hass.async_add_executor_job(home.files.record, self.slug, local, snap, board_read,
+                                              {"famille": family, "conseil": words["title"], "geste": shown_gesture.kind,
+                                               "minutes": shown_gesture.minutes, "suivi": bool(followed)})
         if said:
             self.journaled = (words["title"], words["try"], pill, subject)
         if said and analysing:

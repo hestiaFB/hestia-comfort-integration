@@ -20,6 +20,15 @@ Chaque version a aussi sa ligne en mots simples dans [CHANGELOG-MOTEUR.md](../..
 
 ## Historique
 
+### 3.25.0 — 19 décembre 2026
+
+Bilan de la maison du 6 au 19/12 (14 jours, moteur 3.24.1) : 4,5 urgences par jour au Salon · Cuisine, pour un objectif de 1 à 2 ; effets mesurés à l'opposé des effets prévus (COV −36/+20, CO₂ −115/+74) ; 29 « À essayer », aucun fait. Choix de Frank (19/12) : une seule règle, « un geste n'arrive dans la bannière que si son effet est prouvé dans cette pièce, urgences comprises ; sinon, c'est un fait dans « À savoir » ».
+- `decide` : seul `PROVEN` va dans la bannière. La branche `REINFORCED` + `significant(stricter=REINFORCED_STRICTER)` est retirée, ainsi que la constante. Un effet non prouvé reste `unproven` avec `passive`, ce qui garde la preuve vue en direct (`_seen`).
+- `board.urgent_now(…, proven=)` : un sujet absent de `proven_subjects(proof)` (fenêtres, `boost:` ou `purify:` prouvés) n'entre jamais en urgence. Il ne passe pas non plus en attente, donc pas de « Toujours utile ». Au-dessus du seuil d'entrée, il va dans `Board.unproven`. `room/advice` l'écrit dans « À savoir » (`words.unproven_urgent`, clés `unproven_<sujet>` fr/en/de). `urgent_decision` ne retient que des gestes prouvés (`_proven`).
+- « À essayer » : `words["try"]` à None et `passive` retiré de la décision montrée. Le créneau ne garde plus de geste « essai ».
+- Relevés pour le rejeu (`advisor_store.record`, `prune_records`) : `releves/<pièce>-<jour>.jsonl`, une ligne par pas (mesures, `planche` lue par la carte, ce qui est affiché). L'instantané sans les jumeaux tous les quarts d'heure, les jumeaux au début de chaque jour et quand ils changent. La nuit, les jours passés sont gzippés et ceux de plus de 14 jours retirés. Seulement avec les outils d'analyse. Environ 1,3 Mo par pièce pour le jour en cours, 180 Ko par jour passé.
+- Tests : test_effet_prouve, test_releves_rejeu ; test_api_gestures prend l'effet COV de sa photo du labo pour prouvé.
+
 ### 3.24.1 — 4 décembre 2026
 
 Issue 93 (4/12) : une maison en face cache presque tout le soleil d'une fenêtre au sud ; l'apprentissage, qui apprend un seul coefficient de soleil pour la pièce, ne peut pas tenir à la fois le soleil bas caché de l'hiver et le soleil haut de l'été.

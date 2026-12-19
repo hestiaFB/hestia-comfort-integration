@@ -20,9 +20,12 @@ from custom_components.hestia_comfort.room.advice import RoomAdvisor
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 
-def real(name):
-    """A snapshot kept at the lab: its decision, its words, the gesture the card showed, the room as it was, when."""
+def real(name, proven=()):
+    """A snapshot kept at the lab: its decision, its words, the gesture the card showed, the room as it was, when.
+    `proven`: effects taken as proven in the room — only those go to the banner since moteur 3.25.0."""
     snap = json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+    if proven:
+        snap["proof"] = {**(snap.get("proof") or {}), **{k: "proven" for k in proven}}
     decision, words = replay(snap)
     trial = decision.gesture.kind == "nothing" and decision.passive is not None and bool(words["try"])
     return SimpleNamespace(snap=snap, decision=decision, shown=decision.passive if trial else decision.gesture, trial=trial,
@@ -83,8 +86,9 @@ class Kept(unittest.TestCase):
 class Api(unittest.TestCase):
     def setUp(self):
         """Salon · Cuisine, 5 November at 7 h 26: « Aérez 5 min »; the window opened ten minutes later, « Laissez ouvert
-        encore 5 min » in its place, « Refermez » five minutes after."""
-        r = real("salon-cuisine-5-novembre-7h26.json")
+        encore 5 min » in its place, « Refermez » five minutes after. The airing's effect on the VOC, only reinforced
+        then, taken as proven: the gesture is on the banner, as the API's subject wants."""
+        r = real("salon-cuisine-5-novembre-7h26.json", proven=("voc",))
         self.asked_at = r.when
         asked, kept = step(None, [], r)
         asked, kept = step(asked, kept, r, shown=Gesture("close", after=5), trial=False, title="Laissez ouvert encore 5 min",

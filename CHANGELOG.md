@@ -1,3 +1,16 @@
+## 3.5.0b2 — Un conseil seulement quand il marche chez vous
+
+### Ce qui change
+
+- Confort ne demande un geste que s'il a déjà vu, dans cette pièce, que ce geste marche. Sinon, la mesure est dite dans « À savoir », sans rien demander. Par exemple : « COV élevé (420) : aérer n'a pas encore montré d'effet ici ». C'est le cas d'une cuisine où aérer pendant le repas ne fait pas baisser le COV.
+- « À essayer » disparaît de la carte.
+
+### Améliorations
+
+- Avec les outils d'analyse, chaque pièce garde des relevés de ses 14 derniers jours, pour rejouer le moteur sur des jours passés avant toute nouvelle version.
+
+### Moteur de conseil 3.25.0 — en bêta
+
 ## 3.5.0b1 — Le soleil au degré près, dit une fois dans Ma maison
 
 ### Nouveautés

@@ -142,12 +142,23 @@ class Board:
         self.airing: dict | None = None
         # The airing just shut, with its reason: taken up again if the windows open again within RESUME minutes.
         self.paused: dict | None = None
+        # The measures above their urgency's threshold that no gesture is proven to lower in this room: {subject: value},
+        # said as a fact in « À savoir », never on the banner (moteur 3.25.0, `urgent_now`).
+        self.unproven: dict[str, float] = {}
 
     # The urgencies.
     def urgent_now(self, measures: dict, normal_humidity: float | None, drier: float | None, opened: bool,
-                   now: datetime) -> tuple[str, float] | None:
+                   now: datetime, proven: frozenset | None = None) -> tuple[str, float] | None:
         """The urgency shown now, (subject, measure), or None. `measures`: {subject: value}; `drier`: g/m³ the outside
-        air holds less than the room's; `opened`: the household airing the room now (an urgency followed)."""
+        air holds less than the room's; `opened`: the household airing the room now (an urgency followed); `proven`: the
+        subjects a gesture is proven to lower in this room (advisor/proof.py), None for all of them.
+
+        One rule (Frank, 19 December: « un geste n'arrive dans la bannière que si son effet est prouvé dans cette pièce,
+        urgences comprises ; sinon, c'est un fait dans « À savoir » »): a measure above its threshold that no gesture is
+        proven to lower is no urgency, it is kept in `unproven` for « À savoir ». At the house, airing the Salon · Cuisine
+        during a meal raised its VOC (−36 forecast, +20 measured over six airings): 49 VOC urgencies in 14 days, followed
+        by none of the effects announced."""
+        self.unproven = {}
         for subject in ORDER:
             value = measures.get(subject)
             limits = thresholds(subject, normal_humidity)
@@ -156,6 +167,12 @@ class Board:
                 u.since, u.above = None, 0
                 continue
             enter, leave = limits
+            if proven is not None and subject not in proven:
+                u.since, u.above, u.aside_until, u.aside_value, u.aside_since = None, 0, None, None, None
+                self.asked.pop(subject, None)
+                if value >= enter:
+                    self.unproven[subject] = value
+                continue
             if u.since is not None:
                 if value < leave:
                     # Over: the gesture it asked is forgotten, a next urgency chooses its own (`urgent_decision`).
@@ -362,6 +379,18 @@ def choose(decision: Decision, airing_now: bool, asked: Decision | None, plan: P
     return "calme"
 
 
+def _proven(gesture: Gesture, subject: str, proof: dict | None) -> bool:
+    """Whether `gesture`'s effect on `subject` is proven in the room (advisor/proof.py); None: all are."""
+    return proof is None or proof.get(effect(gesture, subject), SUPPOSED) == PROVEN
+
+
+def proven_subjects(proof: dict | None) -> frozenset | None:
+    """The urgencies' subjects some gesture (the windows, the boost, the purifier) is proven to lower; None: all of them."""
+    if proof is None:
+        return None
+    return frozenset(s for s in ORDER if any(proof.get(key) == PROVEN for key in (s, f"boost:{s}", f"purify:{s}")))
+
+
 def urgent_decision(decision: Decision, subject: str, value: float, proof: dict | None,
                     before: tuple | None = None) -> Decision | None:
     """The gesture an urgency asks, from the scenarios simulated this step: of the airings now and the devices, the
@@ -374,14 +403,14 @@ def urgent_decision(decision: Decision, subject: str, value: float, proof: dict 
         return None
     term = "humidity" if subject == "humidity" else subject
     helping = [g for g, c in scenarios.items() if g.kind in URGENT_KINDS and not g.after
-               and c.get(term, 0.0) < nothing.get(term, 0.0)]
+               and c.get(term, 0.0) < nothing.get(term, 0.0) and _proven(g, term, proof)]
     if not helping and before is not None:
         # The urgency already asked a gesture: kept while it does no worse than doing nothing, the measure still above
         # its leave mark (`Board.urgent_now`). A forecast that sees the measure falling by itself one step, and not the
         # next, made the card go « Aérez 5 min », « Rien à faire », « Aérez 5 min » in ten minutes, windows shut
         # (labo, Salon · Cuisine, 21 November at 8 h 56: particles « sous 15 vers 9 h 20 », still 26 and 34 then).
         kept = next((g for g in scenarios if g.kind in URGENT_KINDS and not g.after and (g.kind, g.minutes) == tuple(before)
-                     and scenarios[g].get(term, 0.0) <= nothing.get(term, 0.0)), None)
+                     and scenarios[g].get(term, 0.0) <= nothing.get(term, 0.0) and _proven(g, term, proof)), None)
         helping = [kept] if kept is not None else []
     if not helping:
         return None

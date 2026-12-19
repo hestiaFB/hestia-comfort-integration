@@ -5,19 +5,29 @@ situations the household reported with « Ce conseil ne va pas » (without limit
 Everything here is plain file work, run in the executor; the twins and each room's state go in Home Assistant's Store.
 """
 from datetime import datetime, timedelta
+import gzip
+import hashlib
 import json
 from pathlib import Path
+import shutil
 
 from .advisor.feedback import followed_share
 from .advisor.snapshot import dump, load as load_snapshot, replay, trace
 
 FOLDER = "hestia_comfort"
 JOURNAL_DAYS, SNAPSHOT_DAYS = 60, 10
+# The replay's records (`record`): kept this many days, the whole snapshot every RECORD_MINUTES. A snapshot is kept only
+# when the advice changes: the moments the engine kept silent could not be replayed, though a new rule may speak there
+# (Frank, 19 December: « rejouer avant d'installer »).
+RECORD_DAYS, RECORD_MINUTES = 14, 15
 
 
 class AdvisorFiles:
     def __init__(self, config_path: str):
         self.folder = Path(config_path) / FOLDER
+        # Per room: the quarter of an hour of its last whole snapshot, and its twins' print with the day: each day's file
+        # starts with the twins, then has them again only when they change.
+        self._recorded: dict[str, tuple[str | None, str | None]] = {}
 
     def _append(self, name: str, line: dict) -> None:
         self.folder.mkdir(exist_ok=True)
@@ -44,6 +54,43 @@ class AdvisorFiles:
             for old in folder.glob("*-2*.json"):
                 if old.stat().st_mtime < limit:
                     old.unlink()
+
+    def record(self, slug: str, local: datetime, snap: dict, board: dict, shown: dict) -> None:
+        """One line a step in `releves/<slug>-<day>.jsonl`, for the replay of the past days (hestia-labo): what the room
+        measured and what the card's memory read (`board`: its urgencies' measures, the room's normal humidity, the air
+        outside drier, the windows open, the subjects proven), and what the card showed (`shown`); every RECORD_MINUTES,
+        the whole snapshot but its twins, which are written only when they change (once a night, as a rule)."""
+        quarter = f"{local:%Y%m%d%H}{local.minute // RECORD_MINUTES}"
+        last_quarter, last_twins = self._recorded.get(slug, (None, None))
+        line = {"heure": local.isoformat(), "maintenant": snap.get("now"), "planche": board, "affiche": shown}
+        if quarter != last_quarter:
+            line["instantane"] = {k: v for k, v in snap.items() if k != "twins"}
+            last_quarter = quarter
+        twins = json.dumps(snap.get("twins"), sort_keys=True, ensure_ascii=False)
+        printed = f"{local:%Y%m%d}:" + hashlib.sha1(twins.encode("utf-8")).hexdigest()[:12]
+        if printed != last_twins:
+            line["jumeaux"] = snap.get("twins")
+            last_twins = printed
+        self._recorded[slug] = (last_quarter, last_twins)
+        folder = self.folder / "releves"
+        folder.mkdir(parents=True, exist_ok=True)
+        with open(folder / f"{slug}-{local:%Y%m%d}.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(line, ensure_ascii=False) + "\n")
+
+    def prune_records(self, local: datetime) -> None:
+        """Once a night: the days before today compressed (gzip), those older than RECORD_DAYS removed."""
+        folder = self.folder / "releves"
+        if not folder.exists():
+            return
+        today, oldest = f"{local:%Y%m%d}", f"{local - timedelta(days=RECORD_DAYS):%Y%m%d}"
+        for path in folder.glob("*-2*.jsonl*"):
+            day = path.name.split(".")[0].rsplit("-", 1)[-1]
+            if day < oldest:
+                path.unlink()
+            elif day < today and path.suffix == ".jsonl":
+                with open(path, "rb") as raw, gzip.open(f"{path}.gz", "wb") as packed:
+                    shutil.copyfileobj(raw, packed)
+                path.unlink()
 
     def signal(self, slug: str, local: datetime, kind: str, note: str, shown: dict, snap: dict | None = None) -> str | None:
         """The room's last snapshot, with its trace and what the card showed, kept in « signales » without limit. `snap`:

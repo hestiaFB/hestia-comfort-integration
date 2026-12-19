@@ -902,6 +902,7 @@ class AdvisorHome:
             if self.analysis():
                 await self.hass.async_add_executor_job(self.files.learned, {"heure": now.isoformat(), "moteur": self.version, "pieces": reports})
             await self.hass.async_add_executor_job(self.files.prune, now)
+            await self.hass.async_add_executor_job(self.files.prune_records, dt_util.as_local(now))
         finally:
             self.learning = False
 
