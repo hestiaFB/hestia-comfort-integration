@@ -235,7 +235,7 @@ Un conseil n’est pas une certitude. Hestia Confort apprend chaque jour comment
 
 **Les urgences, à toute heure.** Quand une mesure dépasse nettement sa limite, la carte le dit tout de suite, avec la mesure : « CO₂ 1 450 ppm : l’air redevient sain en 15 min ». Elles comptent le CO₂ (au-dessus de 1 400 ppm), les particules fines (au-dessus de 25 µg/m³), les COV (au-dessus de l’indice 250) et l’humidité très au-dessus de la normale de la pièce. Une urgence dure tant que la mesure n’est pas redescendue (sous 1 100 ppm, 15 µg/m³, l’indice 150). Si personne ne la suit en 45 minutes, elle se met de côté deux heures, sauf si la mesure s’aggrave.
 
-**À quel point il est sûr.** « L’humidité devrait passer à 62 % » : le moteur l’a déjà vu marcher dans cette pièce. « pourrait » : pas encore. « sans doute » : le moteur n’en est pas tout à fait sûr. Un geste dont l’effet n’est pas encore prouvé est proposé en douceur, « À essayer ».
+**À quel point il est sûr.** « L’humidité devrait passer à 62 % » : le moteur l’a déjà vu marcher dans cette pièce. « pourrait » : pas encore. « sans doute » : le moteur n’en est pas tout à fait sûr. Depuis la 3.5.0b2, un geste n’est demandé que si son effet est prouvé dans la pièce. Sinon, la mesure est dite dans « À savoir », par exemple « COV élevé (420) : aérer n’a pas encore montré d’effet ici ». Une pièce prouve un geste en le montrant : sur des aérations passées, les vôtres comprises, ou pendant celle en cours.
 
 **La couleur** dit s’il y a quelque chose à faire :
 
@@ -566,7 +566,7 @@ actions:
       message: "{{ trigger.event.data.titre }} — {{ trigger.event.data.phrase }}"
 ```
 
-L’événement `hestia_comfort_conseil` part une fois par nouveau conseil d’un créneau, d’une urgence ou de sécurité, jamais pour « Rien à faire ». Ses données : `piece`, `famille` (`creneau`, `urgence` ou `securite`), `titre`, `phrase`, `a_essayer`, `nuit`.
+L’événement `hestia_comfort_conseil` part une fois par nouveau conseil d’un créneau, d’une urgence ou de sécurité, jamais pour « Rien à faire ». Ses données : `piece`, `famille` (`creneau`, `urgence` ou `securite`), `titre`, `phrase`, `a_essayer` (toujours vide depuis la 3.5.0b2), `nuit`.
 
 Hestia-FB ne commande que la lumière du conseil : ces automatisations restent les vôtres.
 

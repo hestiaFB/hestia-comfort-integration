@@ -4,6 +4,16 @@ Le moteur de conseil de Hestia Confort a son propre numéro de version, à part 
 
 Chaque version de Confort dit quelle version du moteur elle contient. Le détail technique de chaque version est dans [docs/dev/MOTEUR-VERSIONS.md](docs/dev/MOTEUR-VERSIONS.md).
 
+## 3.25.0 — 19 décembre 2026
+
+Dans Confort 3.5.0b2.
+
+### Ce qui change
+
+- Une seule règle : un geste ne va dans la bannière que si son effet est prouvé dans la pièce. Prouvé veut dire que la pièce l'a montré, sur des aérations passées ou pendant celle en cours. Avant, il suffisait que les mesures du moment le laissent attendre.
+- Cette règle vaut aussi pour les urgences. Une mesure au-dessus de son seuil qu'aucun geste n'a encore fait baisser dans la pièce n'est plus une urgence. Elle est dite dans « À savoir », par exemple « COV élevé (420) : aérer n'a pas encore montré d'effet ici ». Rien n'est caché, mais rien n'est demandé non plus. Du 6 au 19 décembre à la maison, le Salon · Cuisine a reçu 49 urgences COV, souvent à l'heure des repas. Les aérations y ont fait monter le COV au lieu de le faire baisser : −36 prévu, +20 mesuré.
+- « À essayer » n'est plus montré. En 14 jours, 29 gestes avaient été proposés à essayer, et aucun n'a été fait.
+
 ## 3.24.1 — 4 décembre 2026
 
 Dans Confort 3.4.0b3 et 3.4.0.
