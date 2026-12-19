@@ -19,7 +19,7 @@ from .physics.thermal import STEP, Inputs, Params, shutter_insulation, step
 from .physics.vents import conductance, leak_flow, window_flow
 from .physics.water import WaterParams, absolute, relative, water_step
 from .pollen import AIRING as POLLEN_AIRING, FREE as POLLEN_FREE, Pollen
-from .proof import PROVEN, REINFORCED, SUPPOSED
+from .proof import PROVEN, SUPPOSED
 
 HOURS = STEP / 3600
 # A gesture is advised only when it saves at least this much (in the cost's unit, about one degree out of the range for
@@ -604,10 +604,6 @@ def _beyond_mark(values, low, high) -> float:
     return sum(max(low - v, 0.0, v - high) for v in values) * HOURS
 
 
-# An effect only reinforced must be this much clearer (CAHIER-MOTEUR.md § 4.1); it does not add up with the night's.
-REINFORCED_STRICTER = 2.0
-
-
 def significant(idle: Path, chosen: Path, comfort: Comfort, night: bool = False, stricter: float = 1.0,
                 tolerance: float = 1.0) -> list[str]:
     """The subjects on which `chosen` makes a difference worth a gesture, against doing nothing; `stricter` multiplies the
@@ -1072,8 +1068,10 @@ def _decide(twins: Twins, now: Now, coming, comfort: Comfort = Comfort(), weight
                             passive=tried)
     if best.kind == "nothing" or proof is None:
         return Decision(best, gain, rule, costs, paths)
-    # Only a proven effect sends a gesture to the banner as soon as it is significant; a reinforced one must be clear-cut;
-    # a supposed one stays a passive advice (CAHIER-MOTEUR.md § 4.1). The energy a window saves rests on its heat.
+    # Only a proven effect sends a gesture to the banner (Frank, 19 December: « un geste n'arrive dans la bannière que si
+    # son effet est prouvé dans cette pièce »). A reinforced one went there when clear-cut: the measures of the moment
+    # backed it, the room had not shown it — at the house, its airings then raised the VOC they were for. The energy a
+    # window saves rests on its heat.
     subject = main_subject(costs, best)
     found = proof.get(effect(best, subject), SUPPOSED)
     if best.kind in ("keep", "close"):
@@ -1081,8 +1079,7 @@ def _decide(twins: Twins, now: Now, coming, comfort: Comfort = Comfort(), weight
         # sure the line is. Held back, « Laissez ouvert encore 15 min » left the banner to « Rien à faire », the window
         # open all night at 17 °C (Chambre M, 5 November at 21 h 02): the window's effect is as unsure either way.
         return Decision(best, gain, rule, costs, paths, level=found)
-    if found == PROVEN or (found == REINFORCED and significant(paths[Gesture("nothing")], paths[best], comfort, now.night,
-                                                                stricter=REINFORCED_STRICTER, tolerance=habits.tolerance)):
+    if found == PROVEN:
         return Decision(best, gain, rule, costs, paths, level=found)
     if hold and best == previous:
         return Decision(best, gain, "kept", costs, paths, level=found)

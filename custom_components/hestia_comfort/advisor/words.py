@@ -89,6 +89,10 @@ TEXTS = {
         "aside_urgent_voc": "COV encore élevé ({value}) : {gesture} aiderait, quand vous pourrez",
         "aside_urgent_particles": "Particules encore élevées ({value} µg/m³) : {gesture} aiderait, quand vous pourrez",
         "aside_urgent_humidity": "Humidité encore élevée ({value} %) : {gesture} aiderait, quand vous pourrez",
+        "unproven_co2": "CO₂ élevé ({value} ppm) : aérer n'a pas encore montré d'effet ici",
+        "unproven_voc": "COV élevé ({value}) : aérer n'a pas encore montré d'effet ici",
+        "unproven_particles": "Particules élevées ({value} µg/m³) : aérer n'a pas encore montré d'effet ici",
+        "unproven_humidity": "Humidité élevée ({value} %) : aérer n'a pas encore montré d'effet ici",
         "urgent_co2": "CO₂ {value} ppm : {line}", "urgent_humidity": "Humidité {value} % : {line}",
         "urgent_particles": "Particules {value} µg/m³ : {line}", "urgent_voc": "COV {value} : {line}",
         "dwelling_humid": "Humide en permanence : {median} % d'humidité en moyenne depuis deux semaines. Aérer ne suffira "
@@ -209,6 +213,10 @@ TEXTS = {
         "aside_urgent_voc": "VOC still high ({value}): to {gesture} would help, when you can",
         "aside_urgent_particles": "Particles still high ({value} µg/m³): to {gesture} would help, when you can",
         "aside_urgent_humidity": "Humidity still high ({value} %): to {gesture} would help, when you can",
+        "unproven_co2": "CO₂ high ({value} ppm): airing has not shown an effect here yet",
+        "unproven_voc": "VOC high ({value}): airing has not shown an effect here yet",
+        "unproven_particles": "Particles high ({value} µg/m³): airing has not shown an effect here yet",
+        "unproven_humidity": "Humidity high ({value} %): airing has not shown an effect here yet",
         "urgent_co2": "CO₂ {value} ppm: {line}", "urgent_humidity": "Humidity {value} %: {line}",
         "urgent_particles": "Particles {value} µg/m³: {line}", "urgent_voc": "VOC {value}: {line}",
         "dwelling_humid": "Always humid: {median} % on average over two weeks. Airing will not be enough; a dehumidifier "
@@ -329,6 +337,10 @@ TEXTS = {
         "aside_urgent_voc": "VOC noch hoch ({value}): {gesture} würde helfen, wenn Sie können",
         "aside_urgent_particles": "Partikel noch hoch ({value} µg/m³): {gesture} würde helfen, wenn Sie können",
         "aside_urgent_humidity": "Feuchte noch hoch ({value} %): {gesture} würde helfen, wenn Sie können",
+        "unproven_co2": "CO₂ hoch ({value} ppm): Lüften hat hier noch keine Wirkung gezeigt",
+        "unproven_voc": "VOC hoch ({value}): Lüften hat hier noch keine Wirkung gezeigt",
+        "unproven_particles": "Partikel hoch ({value} µg/m³): Lüften hat hier noch keine Wirkung gezeigt",
+        "unproven_humidity": "Feuchte hoch ({value} %): Lüften hat hier noch keine Wirkung gezeigt",
         "urgent_co2": "CO₂ {value} ppm: {line}", "urgent_humidity": "Feuchte {value} %: {line}",
         "urgent_particles": "Feinstaub {value} µg/m³: {line}", "urgent_voc": "VOC {value}: {line}",
         "dwelling_humid": "Dauerhaft feucht: im Mittel {median} % seit zwei Wochen. Lüften allein reicht nicht; ein "
@@ -770,6 +782,12 @@ def aside_urgent(subject: str, value: float, kind: str, minutes: int | None, lan
     sait pas comment interpréter cette phrase »): the measure, the gesture, and no hurry. The next reminder is the « i »'s."""
     words = TEXTS[language]
     return words[f"aside_urgent_{subject}"].format(value=_thousands(value, language), gesture=act_text(kind, minutes, language))
+
+
+def unproven_urgent(subject: str, value: float, language: str = "fr") -> str:
+    """A measure above its urgency's threshold that no gesture is proven to lower in the room: a fact for « À savoir »,
+    « COV élevé (420) : aérer n'a pas encore montré d'effet ici » (advisor/board.py `urgent_now`)."""
+    return TEXTS[language][f"unproven_{subject}"].format(value=_thousands(value, language))
 
 
 def next_moment(slot: str, at, kind: str, minutes: int | None, language: str = "fr") -> str:
