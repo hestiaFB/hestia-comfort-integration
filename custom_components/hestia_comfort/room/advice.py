@@ -1201,8 +1201,13 @@ class RoomAdvisor:
         drier = inside_water - outside_water if inside_water is not None and outside_water is not None else None
         measures_now = {} if night else {"co2": current.co2, "particles": current.particles, "voc": current.voc,
                                          "humidity": current.humidity}
+        proven = proven_subjects(proof)
         urgent = self.board.urgent_now(measures_now, normal_of(card, "humidite", slot.name), drier, airing_now, now,
-                                       proven=proven_subjects(proof))
+                                       proven=proven)
+        # What the card's memory read this step, for the replay of the past days (advisor_store.py `record`).
+        board_read = {"mesures": measures_now, "normale_humidite": normal_of(card, "humidite", slot.name),
+                      "plus_sec": None if drier is None else round(drier, 2), "aeration": airing_now,
+                      "prouves": None if proven is None else sorted(proven), "creneau": slot.key}
         # « Aérez » opens one side, in the part where the measure it is for is taken: the urgency's, the airing's under
         # way, the slot's; and says which (`first_windows`).
         aim_first = (urgent[0] if urgent is not None else (self.board.airing or {}).get("subject")
@@ -1628,6 +1633,9 @@ class RoomAdvisor:
         self.snap = snap
         if analysing:
             await hass.async_add_executor_job(home.files.keep, self.slug, now, local, snap, decision, words, changed)
+            await hass.async_add_executor_job(home.files.record, self.slug, local, snap, board_read,
+                                              {"famille": family, "conseil": words["title"], "geste": shown_gesture.kind,
+                                               "minutes": shown_gesture.minutes, "suivi": bool(followed)})
         if said:
             self.journaled = (words["title"], words["try"], pill, subject)
         if said and analysing:
