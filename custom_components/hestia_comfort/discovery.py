@@ -41,12 +41,26 @@ def voc_device_class(hass, entity_id):
     return kind if kind in ("volatile_organic_compounds", "volatile_organic_compounds_parts", "volatile_organic_compounds_index") else None
 
 
+def maker_model(devices, device):
+    """The maker and model of a device. A child device (Home Assistant 2026.12) has neither: they are its parent's.
+    Asking a child for them logs a warning and stops working in 2027.9, so they are never asked of it."""
+    if device is None:
+        return None, None
+    parent_id = getattr(device, "parent_device_id", None)
+    if parent_id is not None:
+        device = devices.async_get(parent_id)
+        if device is None or getattr(device, "parent_device_id", None) is not None:
+            return None, None
+    return device.manufacturer, device.model
+
+
 def voc_reference(hass, entry, device_class, unit):
     """Offer a manufacturer-based index preset only for identified hardware."""
-    device = dr.async_get(hass).async_get(entry.device_id) if entry.device_id else None
+    devices = dr.async_get(hass)
+    maker, model = maker_model(devices, devices.async_get(entry.device_id) if entry.device_id else None)
     if (device_class == "volatile_organic_compounds_index" and unit in (None, "index", "indice", "VOC index")
-            and device and (device.manufacturer or "").casefold() == "ikea"
-            and (device.model or "").casefold() in ("e2112", "vindstyrka", "vindstyrka air quality and humidity sensor")):
+            and (maker or "").casefold() == "ikea"
+            and (model or "").casefold() in ("e2112", "vindstyrka", "vindstyrka air quality and humidity sensor")):
         return {"id": "sensirion_index", "value": 150, "unit": unit or ""}
     return None
 
