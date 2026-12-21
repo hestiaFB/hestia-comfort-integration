@@ -20,7 +20,7 @@ export const EN_ROOM:Record<string,string>={"Puissance de chauffe, dernière dem
  '{min} à {max} min au total':'{min} to {max} min in all','Refermez avant {time}':'Close before {time}','{n} ouvertures':'{n} openings',
  'appris dans cette pièce':'learned in this room','d’après {n} aérations':'from {n} airings',
  // Banner: the lines (built as templates)
- '{0} dedans, {1}':'{0} inside, {1}','{value} dehors':'{value} outside','{0} · détail dans Mesures':'{0} · details in Measures','{0} % d’humidité, {1} après l’aération':'{0}% humidity, {1} after airing',
+ '{0} dedans, {1}':'{0} inside, {1}','{value} dehors':'{value} outside','{0} % d’humidité, {1} après l’aération':'{0}% humidity, {1} after airing',
  '{0} % d’humidité, l’air du dehors la ferait {1}':'{0}% humidity, outside air would {1}','{0} % d’humidité, l’air du dehors {1}':'{0}% humidity, outside air {1}','{0} ne répond pas':'{0} not answering',
  'Aérer {0} pour l’instant':'Airing {0} for now','Ouvrir {0} pour l’instant':'Opening {0} for now','CO₂ {0}':'CO₂ {0}','Il ne fait {0} pour l’instant':'It is {0} for now',
  'Dehors {0} %, mais l’air froid contient peu d’eau : {1} après l’aération':'Outside {0}%, but cold air holds little water: {1} after airing',
@@ -118,7 +118,7 @@ export const EN_ROOM:Record<string,string>={"Puissance de chauffe, dernière dem
  'filtre l’air':'filtering the air','à l’arrêt':'stopped','grande vitesse':'high speed','renouvelle l’air':'renewing the air','Chauffe':'Heating','mode {mode}':'{mode} mode',
  // ha-chauffage's next change (views/room.ts nextChange).
  '{name} à {time} ({temp})':'{name} at {time} ({temp})','{name} demain à {time} ({temp})':'{name} tomorrow at {time} ({temp})','{name} à {time}':'{name} at {time}','{name} demain à {time}':'{name} tomorrow at {time}',
- 'fin de la dérogation à {time}':'override ends at {time}','fin de la dérogation demain à {time}':'override ends tomorrow at {time}','observé, jamais commandé':'observed, never controlled',
+ 'fin de la dérogation à {time}':'override ends at {time}','fin de la dérogation demain à {time}':'override ends tomorrow at {time}',
  '{note} · {room}':'{note} · {room}','Inconnu':'Unknown','{n} ppm':'{n} ppm','{n} % {state}':'{n}% {state}','{n} ppm de CO₂':'{n} ppm of CO₂','CO₂ élevé':'high CO₂','{n} particules élevées':'{n} high particles',
  '{n} COV élevés':'{n} high VOC','COV élevés':'high VOC','fenêtre à refermer':'window to close','hors gel':'frost guard','éco':'eco','confort':'comfort','boost':'boost','absence':'away','nuit':'night',
  'présence':'presence','activité':'activity','éteint':'off','chauffage':'heating','programmé':'scheduled','automatique ':'automatic',

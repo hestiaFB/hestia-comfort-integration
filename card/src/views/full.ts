@@ -340,7 +340,7 @@ export function fullBody(v:View,config:Config,st:CardState,partners:View[],block
     ${next.length?section({id:id('coming'),title:t('À venir'),sum:t('ce qui va changer'),open:open('secComing'),onToggle:flip('secComing'),body:()=>comingList(next)}):nothing}
     ${devs!==nothing?section({id:id('devices'),title:t('Appareils'),open:open('secDevices'),onToggle:flip('secDevices'),body:()=>devs}):nothing}
     ${know.length?section({id:id('know'),title:t('Bon à savoir'),sum:know.length>1?t('{n} choses',{n:know.length}):t('{n} chose',{n:know.length}),open:open('secKnow'),onToggle:flip('secKnow'),body:()=>knowList(know)}):nothing}
-    ${config.show_details===false||!show('details')?nothing:section({id:id('details'),title:t('Détails'),sum:t('{n} capteurs',{n:sensors}),open:st.detailsOpen,onToggle:()=>st.toggle('detailsOpen'),
+    ${config.show_details===false||!show('details')||(!rows.length&&!st.configure)?nothing:section({id:id('details'),title:t('Détails'),sum:t('{n} capteurs',{n:sensors}),open:st.detailsOpen,onToggle:()=>st.toggle('detailsOpen'),
       body:()=>html`<ul class="nc-list">${rows}</ul>${st.configure?html`<button class="nw-badge nc-configure" @click=${st.configure}>${icon('settings')}${t('Configurer cette pièce')}</button>`:nothing}`})}
   </div>`;
 }
