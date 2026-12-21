@@ -281,10 +281,15 @@ Un appui sur une tuile de mesure ouvre son historique dans Home Assistant. Le bo
 
 ### La carte du logement
 
+C’est le format **Complète** de la carte Hestia Confort.
+
 - Les conseils de toutes les pièces, le plus urgent d’abord, avec le nom de la pièce.
-- Une échelle avec un point par pièce.
+- **Bilan** : le confort, la chaleur, l’humidité et l’air du jour, de la semaine ou du mois.
+- **Températures** : une ligne par pièce, avec votre plage.
 - **Pièces** : la température et le geste de chaque pièce.
 - **Détails** : par où commencer pour rafraîchir, l’air qui traverse, l’écart entre étages, le soleil qui entre.
+
+Chaque section se replie d’un appui sur son titre, comme sur Hestia Weather.
 
 Avec des étages Home Assistant, les pièces sont regroupées par étage. De plain-pied, tout est dans **Mon logement**.
 
@@ -303,14 +308,14 @@ Carte d’une pièce :
 
 | Format | Ce qu’il montre |
 | --- | --- |
-| Complète | Le bandeau conseil (avec l’échelle et le graphique), À savoir, les mesures et les détails techniques |
-| Tuile | Le conseil et ses pastilles ; elle se déplie d’un appui |
+| Pièce complète | Le bandeau conseil, puis En ce moment, Appareils, Bon à savoir et Détails, chaque section repliable |
+| Tuile d’une pièce | Le conseil et ses pastilles ; elle se déplie d’un appui |
 | Tuile dépliée | La même, ouverte au départ |
 | Mini | Une ligne : le conseil et la température |
 | Mesures | Les tuiles de la pièce, sans conseil |
 | Alerte | Visible seulement quand un geste est conseillé |
 
-Carte du logement : complète, tuile, liste des pièces, mini ou alerte.
+Le logement, sur la même carte : complète, tuile du logement, liste des pièces, mini ou alerte.
 
 Carte du bilan : résumé (la note, les thèmes et le conseil le plus important ; un appui ouvre le bilan complet) ou complet.
 

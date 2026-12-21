@@ -752,7 +752,8 @@ export function details(v:View,config:Config):TemplateResult[] {
 export interface CardState {why:boolean;tilesOpen:boolean;detailsOpen:boolean;horizonAlt?:boolean;
   /** The tile unfolded by a tap; « Prochaines heures » folded or not on the full card. */ unfolded?:boolean;horizonOpen?:boolean;
   /** « Bon à savoir » of the full card, folded at first (7 November). */ knowOpen?:boolean;
-  toggle:(k:'why'|'tilesOpen'|'detailsOpen'|'horizonAlt'|'unfolded'|'horizonOpen'|'knowOpen')=>void;uid:string;configure?:()=>void}
+  toggle:(k:'why'|'tilesOpen'|'detailsOpen'|'horizonAlt'|'unfolded'|'horizonOpen'|'knowOpen')=>void;uid:string;configure?:()=>void;
+  /** The full card's folding sections (21 December): open or not, and a tap. */ opened?:(k:string,fallback:boolean)=>boolean;flip?:(k:string)=>void}
 /** The « i » panel: needs, constraints and how complete the picture is, one line each. */
 export function whyLines(v:View):TemplateResult {
   const a=v.assessment;
@@ -823,6 +824,16 @@ const part=(label:string,summary:TemplateResult|string,body:TemplateResult)=>htm
 export function fold(o:{label:string;summary:TemplateResult|string;open:boolean;onToggle:()=>void;id:string;body:TemplateResult;keep?:TemplateResult[]}):TemplateResult {
   return html`<div class=${'nc-fold'+(o.open?' open':'')}><button class="nw-fold-head" aria-expanded=${o.open} aria-controls=${o.id} @click=${o.onToggle}><span class="nw-label">${o.label}</span><span class="nw-sum">${o.summary}</span><span class="nw-chevron"><i class="nw-chev"></i></span></button>
     <div id=${o.id}>${o.open?o.body:o.keep?.length?html`<div class="nc-tiles">${o.keep}</div>`:nothing}</div></div>`;
+}
+/** A section of the full cards as Hestia Weather's (views/full.ts, `section`): its title, what it counts, a tap on the
+ *  line folds or unfolds it, the round chevron on the right. `extra` sits in the line without folding (the period tabs);
+ *  `keep` stays shown folded (the rooms that ask for something). */
+export function section(o:{id:string;title:string;sum?:TemplateResult|string;extra?:TemplateResult|typeof nothing;open:boolean;onToggle:()=>void;body:()=>TemplateResult|typeof nothing;keep?:TemplateResult[]}):TemplateResult {
+  const toggle=(e:Event)=>{if(e instanceof KeyboardEvent&&e.key!=='Enter'&&e.key!==' ')return;if((e.target as HTMLElement).closest('.nc-fsec-extra'))return;e.preventDefault();e.stopPropagation();o.onToggle();};
+  return html`<section class=${'nc-fsec'+(o.open?'':' folded')} aria-labelledby=${o.id+'-h'}>
+    <header class="nc-fsec-head nw-section-head nw-fold-head" role="button" tabindex="0" aria-expanded=${o.open?'true':'false'} aria-controls=${o.id} @click=${toggle} @keydown=${toggle}>
+      <h2 id=${o.id+'-h'}>${o.title}</h2><span class="nw-sum">${o.sum??''}</span>${o.extra&&o.extra!==nothing?html`<span class="nc-fsec-extra">${o.extra}</span>`:nothing}<span class="nw-chevron" aria-hidden="true"><i class="nw-chev"></i></span></header>
+    <div class="nc-fsec-body" id=${o.id}>${o.open?o.body():o.keep?.length?html`<div class="nc-tiles">${o.keep}</div>`:nothing}</div></section>`;
 }
 /** « 4 mesures · 1 à surveiller · 2 muettes »: a silent measure is never counted as fine. */
 /** « 4 mesures », « 3 pièces »: the summary counts measures or rooms. */
@@ -1005,7 +1016,7 @@ export function roomCard(v:View,config:Config,st:CardState,format:Format='full',
     ?scale({band,day:marks.includes('day')?f?.day_range??null:null,now:ti,out:marks.includes('out')?te:null,nowEntity:v.observations.indoor_temperature?.source??undefined,outEntity:v.observations.outdoor_temperature?.source??undefined}):null;
   // One air whose gesture comes from the other room: the banner says that room's advice, its reason and what it learned.
   const leader=a.reason==='shared_volume'?partners.find(p=>p.title===a.features?.volume?.lead&&p.assessment.reason!=='shared_volume'):undefined;
-  const said=v.advisor?v:leader??v,all=slides(said,config.banner_blocks).map(s=>({...s,scene:sceneFor(s,said)})),top=all[0]?.level??a.level,name=config.title||(partners.length?v.volume_name:null)||v.title;
+  const said=v.advisor?v:leader??v,all=slides(said,config.banner_blocks as BannerBlock[]|undefined).map(s=>({...s,scene:sceneFor(s,said)})),top=all[0]?.level??a.level,name=config.title||(partners.length?v.volume_name:null)||v.title;
   const still=config.animations===false||config.rotate===false;
   // A measure out of range is framed in orange only when the room asks for a gesture.
   const soft=!['action','urgent'].includes(top);

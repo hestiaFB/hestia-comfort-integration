@@ -1,11 +1,11 @@
 import {html,svg,nothing,type TemplateResult} from 'lit';
 import {trial3} from './advisor3';
-import {nowBlocks,type Config,type View,type Horizon} from '../types';
+import {nowBlocks,INSIGHT_GROUPS,type Config,type View,type Horizon,type InsightGroup} from '../types';
 import {numeric,number} from '../view';
 import {icon} from '../ui/icons';
 import {echelle} from '../ui/hestia-echelle';
-import {t,tx,currentLocale} from '../i18n';
-import {tiles,trendOf,humidityLabel,moreInfo,fold,details,asking,nextChange,type Tile,type Trend,type CardState} from './room';
+import {t,tx,tl,currentLocale} from '../i18n';
+import {tiles,trendOf,humidityLabel,moreInfo,section,details,asking,nextChange,factList,rank,type Tile,type Trend,type CardState} from './room';
 import {horizonShown,horizonChart,horizonHead,horizonResult} from './horizon';
 
 /** The full card below its banner (4 November, maquettes/maquette-carte-complete.html): five questions, one place each.
@@ -246,7 +246,7 @@ function crossing(h:Horizon,[mn,mx]:[number,number]):Coming|null {
 }
 
 // ---------- Appareils : one line, each device as it stands, a tap opens it. ----------
-function devices(v:View,partners:View[],config:Config,src?:string):TemplateResult|typeof nothing {
+function devices(v:View,partners:View[],config:Config,src?:string,bare=false):TemplateResult|typeof nothing {
   const seen=new Set<string>(),chips:{ic:string;text:string;tone:Tone;entity?:string}[]=[];
   for(const r of [v,...partners])for(const x of tiles(r,config)){
     if(!['Fenêtres','Volet','Chauffage','Purificateur','Ventilation'].includes(x.label))continue;
@@ -258,7 +258,7 @@ function devices(v:View,partners:View[],config:Config,src?:string):TemplateResul
     else if(x.label==='Chauffage')chips.push({ic:x.ic,text:[t('Chauffage'),tx(x.value).toLowerCase()+(x.unit?` ${x.unit}`:''),x.note?tx(x.note):''].filter(Boolean).join(' · '),tone:'none',entity:x.entity});
     else chips.push({ic:x.ic,text:`${x.label==='Ventilation'?t('VMC'):t('Purificateur')} ${tx(x.value).toLowerCase()}`,tone:x.out?'benefit':'none',entity:x.entity});
   }
-  return chips.length?html`<section class="nc-fx-devices"><div class="nc-dev-h"><span class="nw-label">${t('Appareils')}</span>${src?html`<span class="nc-src">${src}</span>`:nothing}</div><div class="nw-chips">${chips.map(c=>{
+  return chips.length?html`<section class="nc-fx-devices">${bare?nothing:html`<div class="nc-dev-h"><span class="nw-label">${t('Appareils')}</span>${src?html`<span class="nc-src">${src}</span>`:nothing}</div>`}<div class="nw-chips">${chips.map(c=>{
     const body=html`${icon(c.ic)}${c.text}`,cls='nw-chip'+(c.tone==='none'?' nc-plain':'');
     return c.entity?html`<button type="button" class=${cls} style=${`--c:${C[c.tone]}`} @click=${(e:Event)=>moreInfo(e,c.entity!)}>${body}</button>`:html`<span class=${cls} style=${`--c:${C[c.tone]}`}>${body}</span>`;})}</div></section>`:nothing;
 }
@@ -299,22 +299,48 @@ function now(v:View,config:Config,said:Said,uid:string,partners:View[]){
     air:b.includes('air')?airPanel(v,partners,config,said):nothing,devs:b.includes('devices')?devices(v,partners,config):nothing};
 }
 
-/** Everything below the banner of the full card; the unfolded tile shows the same, its blocks chosen in its settings. */
+/** « Bon à savoir » (21 December, « à rajouter et moderniser »): what the room's engine says that is neither the gesture nor
+ *  a time to come, one line each with its pictogram: what to try, what to check, what was noticed. The 3.0 engine's night
+ *  and the gestures put aside come here too (the banner's day shows only the heating, the rain, the sun and the range). */
+interface KnowRow {group:InsightGroup;ic:string;title?:string;text:string|TemplateResult;tone:Tone;at?:string}
+function knowRows(v:View,said:Said,partners:View[],config:Config):KnowRow[] {
+  if(config.show_insights===false)return [];
+  const kept=new Set<InsightGroup>(config.insight_groups??INSIGHT_GROUPS);
+  let rows:KnowRow[];
+  if(v.advisor){
+    rows=[...(said.tryIt?[{group:'gesture' as const,ic:'hand',title:t('À essayer'),text:said.tryIt,tone:'act' as Tone}]:[]),
+      ...said.coming.filter(e=>!['heat','rain','temp','sun'].includes(e.ic)).map(e=>({group:'gesture' as const,ic:e.ic,at:e.at,text:e.text,tone:e.tone})),
+      ...said.doubts.map(x=>({group:'watch' as const,ic:'eye',title:t('À vérifier'),text:x,tone:'watch' as Tone})),
+      ...said.know.map(x=>({group:'know' as const,ic:'info',text:x,tone:'none' as Tone}))];
+  }else rows=factList(v,partners,config).map(f=>({group:rank(f)===0?'gesture':rank(f)<=4?'watch':'know',ic:f.ic,title:tx(f.title),
+    text:typeof f.text==='string'?tx(f.text):tl(f.text),tone:rank(f)===1?'watch':'none'}) as KnowRow);
+  return rows.filter(r=>kept.has(r.group)).slice(0,config.insight_max??8);
+}
+function knowList(rows:KnowRow[]):TemplateResult {
+  return html`<ul class="nc-know-list">${rows.map(r=>html`<li class="nc-know-row" style=${`--c:${C[r.tone]}`} data-tone=${r.tone}>
+    <span class="nc-know-ic" aria-hidden="true">${icon(r.ic)}</span>
+    <span class="nc-know-text">${r.title||r.at?html`<b>${r.at?r.at:r.title}</b>`:nothing}<span>${r.text}</span></span></li>`)}</ul>`;
+}
+
+/** Everything below the banner of the full card; the unfolded tile shows the same, its blocks chosen in its settings. Each
+ *  section folds as Hestia Weather's complete card does (21 December): En ce moment, À venir, Appareils, Bon à savoir, Détails. */
 export function fullBody(v:View,config:Config,st:CardState,partners:View[],blocks?:readonly string[]):TemplateResult {
   const said=spread(v),plage=plageOf(v),show=(b:string)=>!blocks||blocks.includes(b);
   const parts=show('measures')?now(v,config,said,st.uid,partners):{feel:nothing,air:nothing,devs:nothing},{feel,air}=parts;
+  const devs=show('measures')&&nowBlocks(config).includes('devices')?devices(v,partners,config,undefined,true):nothing;
   // With the 3.0 engine, « À venir » is said in the banner's day (« Maintenant, puis »): not twice.
   const next=config.show_horizon===false||!show('horizon')||v.advisor?[]:coming(v,said,plage);
   const sensors=new Set([v,...partners].flatMap(r=>Object.values(r.observations).map(o=>o?.source).filter((x):x is string=>!!x))).size;
-  const rows=[...details(v,config),...said.doubts.map(x=>html`<li><b>${t('À vérifier')}</b><span> · ${x}</span></li>`)];
+  const know=show('measures')||show('details')?knowRows(v,said,partners,config):[];
+  const rows=details(v,config);
+  const open=(k:string,fallback=true)=>st.opened?st.opened(k,fallback):fallback,flip=(k:string)=>()=>st.flip?.(k);
+  const id=(k:string)=>`${st.uid}-${k}`;
   return html`<div class="nc-body nc-sections nc-full">
-    ${said.tryIt?html`<p class="nc-try"><b>${t('À essayer')}</b> · ${said.tryIt}</p>`:nothing}
-    ${feel!==nothing||air!==nothing?html`<section class="nc-part"><header class="nc-part-h nw-section-head"><h2>${t('En ce moment')}</h2></header><div class="nc-mods">${feel}${air}</div></section>`:nothing}
-    ${next.length?html`<section class="nc-part"><header class="nc-part-h nw-section-head"><h2>${t('À venir')}</h2><span class="nw-sum">${t('ce qui va changer')}</span></header>${comingList(next)}</section>`:nothing}
-    ${parts.devs}
-    ${said.know.length&&(show('measures')||show('details'))?fold({label:t('Bon à savoir'),summary:String(said.know.length),open:!!st.knowOpen,onToggle:()=>st.toggle('knowOpen'),id:st.uid+'-know',
-      body:html`<ul class="nc-list nc-know">${said.know.map(x=>html`<li>${x}</li>`)}</ul>`}):nothing}
-    ${config.show_details===false||!show('details')?nothing:fold({label:t('Détails'),summary:html`${t('{n} capteurs',{n:sensors})}${said.doubts.length?html` · <b>${t('{n} à vérifier',{n:said.doubts.length})}</b>`:nothing}`,open:st.detailsOpen,onToggle:()=>st.toggle('detailsOpen'),id:st.uid+'-details',
-      body:html`<ul class="nc-list">${rows}</ul>${st.configure?html`<button class="nw-badge nc-configure" @click=${st.configure}>${icon('settings')}${t('Configurer cette pièce')}</button>`:nothing}`})}
+    ${feel!==nothing||air!==nothing?section({id:id('now'),title:t('En ce moment'),open:open('secNow'),onToggle:flip('secNow'),body:()=>html`<div class="nc-mods">${feel}${air}</div>`}):nothing}
+    ${next.length?section({id:id('coming'),title:t('À venir'),sum:t('ce qui va changer'),open:open('secComing'),onToggle:flip('secComing'),body:()=>comingList(next)}):nothing}
+    ${devs!==nothing?section({id:id('devices'),title:t('Appareils'),open:open('secDevices'),onToggle:flip('secDevices'),body:()=>devs}):nothing}
+    ${know.length?section({id:id('know'),title:t('Bon à savoir'),sum:know.length>1?t('{n} choses',{n:know.length}):t('{n} chose',{n:know.length}),open:open('secKnow'),onToggle:flip('secKnow'),body:()=>knowList(know)}):nothing}
+    ${config.show_details===false||!show('details')?nothing:section({id:id('details'),title:t('Détails'),sum:t('{n} capteurs',{n:sensors}),open:st.detailsOpen,onToggle:()=>st.toggle('detailsOpen'),
+      body:()=>html`<ul class="nc-list">${rows}</ul>${st.configure?html`<button class="nw-badge nc-configure" @click=${st.configure}>${icon('settings')}${t('Configurer cette pièce')}</button>`:nothing}`})}
   </div>`;
 }

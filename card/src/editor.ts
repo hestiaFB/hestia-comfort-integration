@@ -2,7 +2,7 @@ import {LitElement,html,css,nothing} from 'lit';
 import {property,state} from 'lit/decorators.js';
 import {SECTIONS,SECTION_LABELS,SHOWN_SECTIONS,FOLDED_SECTIONS} from './views/homeboard';
 import {t,th,fr,setLanguage} from './i18n';
-import {cleanConfig,cleanHomeConfig,KINDS,kindOf,nowBlocks,type Kind,type Format,MODULES,SCALE_MARKS,CHIPS,TILE_BLOCKS,NOW_BLOCKS,HORIZON_SUBJECTS,INSIGHT_GROUPS,DETAIL_ROWS,homeAction,type Config,type HomeConfig,type HomeAssistant,type Entry} from './types';
+import {cleanConfig,cleanHomeConfig,KINDS,kindOf,nowBlocks,isHome,homeConfig,type Kind,type Format,MODULES,SCALE_MARKS,CHIPS,TILE_BLOCKS,NOW_BLOCKS,HORIZON_SUBJECTS,INSIGHT_GROUPS,DETAIL_ROWS,homeAction,type Config,type HomeConfig,type HomeAssistant,type Entry} from './types';
 
 /* The editors are built like Hestia Weather's: the room (or title) and the format on top, then folding groups that
    change with the format. The theme follows Home Assistant: it is no longer offered. */
@@ -67,9 +67,14 @@ const helpers:Record<string,string>={
   now_blocks:fr('Tout décocher retire la section.'),tap_action:fr('Sur la tuile : la déplier, la carte complète par-dessus la page, une page, ou rien.')};
 /** Each format: its icon, its name and what it shows. */
 const FORMAT_INFO:Record<Format,[string,string,string]>={
-  full:['mdi:page-layout-body',fr('Complète'),fr('toute la pièce, ouverte : bandeau, à savoir, maintenant, à venir, détails')],
+  home:['mdi:home-outline',fr('Complète'),fr('tout le logement : les conseils des pièces, puis le bilan, les températures, les détails')],
+  full:['mdi:page-layout-body',fr('Pièce complète'),fr('une pièce, ouverte : bandeau, en ce moment, appareils, bon à savoir, détails')],
+  home_tile:['mdi:home-variant-outline',fr('Tuile du logement'),fr('le titre et le bandeau ; un appui déplie le bilan')],
   intermediate:['mdi:dock-bottom',fr('Intermédiaire'),fr('la tuile, dépliée au départ')],
-  tile:['mdi:dock-window',fr('Tuile dépliable'),fr('le conseil et quelques valeurs ; un appui la déplie')],
+  tile:['mdi:dock-window',fr('Tuile d’une pièce'),fr('le conseil et quelques valeurs ; un appui la déplie')],
+  home_list:['mdi:format-list-bulleted',fr('Liste des pièces'),fr('une ligne par pièce, avec son conseil')],
+  home_mini:['mdi:home-minus-outline',fr('Mini du logement'),fr('une ligne pour toute la maison')],
+  home_alert:['mdi:home-alert-outline',fr('Alerte du logement'),fr('n’apparaît que si une pièce demande un geste')],
   feel:['mdi:home-thermometer-outline',fr('Ressenti'),fr('chaleur et humidité, comme la complète')],
   temperature:['mdi:thermometer',fr('Température'),fr('le ressenti : chaleur, tendance et plage')],
   humidity:['mdi:water-percent',fr('Humidité'),fr('le mot, la tendance et la plage')],
@@ -79,9 +84,9 @@ const FORMAT_INFO:Record<Format,[string,string,string]>={
   devices:['mdi:devices',fr('Appareils'),fr('fenêtres, volet, chauffage, VMC, purificateur : une ligne')],
   measures:['mdi:view-grid-outline',fr('Toutes les mesures'),fr('le ressenti, l’air et les appareils, comme la complète')],
   horizon:['mdi:chart-line',fr('Prochaines heures'),fr('ce qui va changer, heure par heure')],
-  mini:['mdi:minus',fr('Mini'),fr('une ligne : conseil et température')],
-  alert:['mdi:alert-outline',fr('Alerte'),fr('n’apparaît que s’il y a un geste ou une alerte')]};
-const KIND_NOTE:Record<Kind,string>={large:fr('Un appui déplie la tuile ; un appui long ouvre la complète par-dessus la page.'),
+  mini:['mdi:minus',fr('Mini d’une pièce'),fr('une ligne : conseil et température')],
+  alert:['mdi:alert-outline',fr('Alerte d’une pièce'),fr('n’apparaît que s’il y a un geste ou une alerte')]};
+const KIND_NOTE:Record<Kind,string>={large:fr('La complète montre tout le logement, la pièce complète une seule pièce. Un appui déplie une tuile ; un appui long ouvre sa complète par-dessus la page.'),
   piece:fr('Chaque carte reprend un module de la complète, tel quel. Une pièce au même air montre ses deux pièces dans le module.'),
   small:fr('Une ligne discrète, ou une alerte qui ne se montre que si besoin.')};
 const styles=css`.note{color:var(--secondary-text-color);font-size:var(--nw-fs-small,12px);line-height:1.6;margin:0 0 16px}.note.warn{color:var(--primary-text-color)}a{color:var(--primary-color)}
@@ -97,7 +102,7 @@ const styles=css`.note{color:var(--secondary-text-color);font-size:var(--nw-fs-s
 const follow=(e:MouseEvent)=>{e.preventDefault();history.pushState(null,'',(e.currentTarget as HTMLAnchorElement).getAttribute('href')??'/hestia/confort');
   window.dispatchEvent(new CustomEvent('location-changed',{bubbles:true,composed:true}));};
 /** Mini and alert act on a simple tap; the other formats on a long press. */
-const labelFor=(format:string|undefined)=>(item:Item)=>{const tap=item.name==='hold_action'&&['mini','alert'].includes(format??'');return t(item.title??(tap?fr('Appui'):labels[item.name]??item.name));};
+const labelFor=(format:string|undefined)=>(item:Item)=>{const tap=item.name==='hold_action'&&['mini','alert','home_mini','home_alert'].includes(format??'');return t(item.title??(tap?fr('Appui'):labels[item.name]??item.name));};
 const helperFor=(item:Item)=>helpers[item.name]?t(helpers[item.name]):'';
 /** Drop empty values, a page path that no longer applies, and defaults the card did not hold: the YAML stays short. */
 function tidy(next:Record<string,unknown>,before:Record<string,unknown>,defaults:Record<string,unknown>){
@@ -142,9 +147,11 @@ export class ComfortEditor extends LitElement {
     const rooms=this.entries&&this.entries.length>1?[{name:'entry_id',selector:{select:{mode:'dropdown',options:roomChoices(this.entries,c.entry_id)}}}]:[];
     // As Hestia Weather's editor: the kind of card first, then the formats of that kind only.
     const kinds={name:'kind',title:t('Type de carte'),required:true,selector:{select:{mode:'list',options:[
-      {value:'large',label:t('Grandes cartes : la complète et la tuile dépliable')},
+      {value:'large',label:t('Grandes cartes : le logement ou une pièce, complète ou en tuile')},
       {value:'piece',label:t('À la carte : ressenti, température, humidité, air, appareils, ouvertures, chauffage, prochaines heures')},
       {value:'small',label:t('Petites cartes : une ligne ou une alerte')}]}}};
+    // The home's formats (21 December): no room to choose, the home card's own settings.
+    if(isHome(f))return [kinds,...homeSchema(homeConfig(c),false)];
     // The big cards name themselves in their banner's section; the others right here.
     const head=[...rooms,...(kindOf(f)==='large'?[]:[{name:'title',selector:{text:{}}}]),kinds];
     const pieceStyle={name:'piece_style',selector:{select:{mode:'list',options:[{value:'detailed',label:t('Détaillée : le module, avec ses chiffres')},{value:'compact',label:t('Compacte : la mesure, sa tendance et sa courbe')}]}}};
@@ -176,7 +183,15 @@ export class ComfortEditor extends LitElement {
     // Another kind of card: its first format. The kind itself is not a setting of the card.
     if(typeof value.kind==='string'&&value.kind!==kindOf(this.config.format))value.format=KINDS[value.kind as Kind][0];
     delete value.kind;
-    this.config=cleanConfig(tidy(nextConfig(this.config,value),this.config as unknown as Record<string,unknown>,this.defaults(this.config)) as unknown as Config);
+    const before=this.config,format=(value.format??before.format) as Format,home=isHome(format);
+    // From a room to the home or back: the banner's contents and the presses differ, they start again from their defaults.
+    let base:Config=before;
+    if(home!==isHome(before.format)){const {banner_blocks:_b,hold_action:_h,hold_path:_p,...rest}=before;base=rest as Config;
+      for(const k of ['banner_blocks','hold_action','hold_path'])delete value[k];}
+    if(home){const next={...base,...value,format} as Config;
+      if(format==='home'&&next.hold_action==='popup')delete next.hold_action;
+      this.config=cleanConfig(tidy(next as unknown as Record<string,unknown>,base as unknown as Record<string,unknown>,{...HOME_DEFAULTS,format:undefined,hold_action:homeAction(homeConfig({...next,hold_action:undefined,hold_path:undefined}))}) as unknown as Config);}
+    else this.config=cleanConfig(tidy(nextConfig(base,value),base as unknown as Record<string,unknown>,this.defaults(base)) as unknown as Config);
     this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:this.config},bubbles:true,composed:true}));
   }
   private defaults(c:Config):Record<string,unknown>{
@@ -188,11 +203,15 @@ export class ComfortEditor extends LitElement {
   protected render(){
     if(!this.config||!this.hass)return nothing;
     const c=this.config;
+    if(isHome(c.format)){const data={...HOME_DEFAULTS,...c,kind:kindOf(c.format),hold_action:homeAction(homeConfig(c))};
+      const s=this.schema(),form=(schema:typeof s)=>html`<ha-form .hass=${this.hass} .data=${data} .schema=${schema} .computeLabel=${labelFor(c.format)} .computeHelper=${helperFor} @value-changed=${this.changed}></ha-form>`;
+      return html`<p class="note">${th('Toutes les pièces de Hestia Confort. Elles se règlent dans {link}.',{link:html`<a href="/hestia/confort" @click=${follow}>${t('Hestia Confort')}</a>`})}</p>
+        ${form(s.slice(0,1))}${this.formats()}${form(s.slice(1))}`;}
     const data={...this.defaults(c),hold_action:c.hold_action??(c.hold_path?'page':'popup'),
       ...c,kind:kindOf(c.format),show_scale:scaleShown(c),now_blocks:nowBlocks(c),modules:(c.modules??MODULES).filter(m=>m!=='temperature'),
       // The tile draws neither the temperature chip (« En ce moment » says it) nor the scale block (inside its case).
       tile_chips:(c.tile_chips??CHIPS).filter(x=>x!=='temperature'),tile_blocks:(c.tile_blocks??TILE_BLOCKS).filter(x=>x!=='scale')};
-    const s=this.schema(),cut=s.findIndex(x=>x.name==='kind')+1;
+    const s=this.schema(),cut=s.findIndex(x=>(x as {name?:string}).name==='kind')+1;
     const form=(schema:typeof s)=>html`<ha-form .hass=${this.hass} .data=${data} .schema=${schema} .computeLabel=${labelFor(c.format)} .computeHelper=${helperFor} @value-changed=${this.changed}></ha-form>`;
     const one=this.entries?.length===1?this.entries[0]:this.entries?.find(e=>e.entry_id===c.entry_id);
     return html`${this.entries===null?html`<p class="note warn">${t('L’intégration Hestia Confort ne répond pas : vérifiez qu’elle est installée et chargée.')}</p>`
@@ -211,23 +230,14 @@ export class ComfortEditor extends LitElement {
 }
 if(!customElements.get('hestia-comfort-card-editor'))customElements.define('hestia-comfort-card-editor',ComfortEditor);
 
-const HOME_DEFAULTS:Record<string,unknown>={format:'full',sections:[...SHOWN_SECTIONS],folded:[...FOLDED_SECTIONS],more_open:false,period:'day',hero_temperature:'outdoor',animations:true,glass_effect:true,rotate:true,show_scale:true,show_rooms:true,rooms_open:false,show_details:true,details_open:false,
-  banner_blocks:['rooms','house'],list_order:'urgent',hold_action:'popup'};
-/** The home card's editor, built the same way. */
-export class ComfortHomeEditor extends LitElement {
-  @property({attribute:false}) hass?:HomeAssistant;
-  @state() private config?:HomeConfig;
-  static styles=styles;
-  protected willUpdate(){setLanguage(this.hass?.language);}
-  setConfig(config:HomeConfig){this.config=cleanHomeConfig(config);}
-  protected shouldUpdate(changed:Map<PropertyKey,unknown>){return !(changed.size===1&&changed.has('hass')&&!!this.config);}
-  private schema(){
-    const c=this.config!,f=c.format??'full',action=homeAction(c);
+/** The home's settings in the editor, on the home card (with its own formats) or on this card (`withFormat` false). */
+function homeSchema(c:HomeConfig,withFormat:boolean):unknown[]{
+    const f=c.format??'full',action=homeAction(c);
     const format={name:'format',selector:{select:{mode:'list',options:[
       {value:'full',label:t('Complète : les conseils des pièces, puis le bilan du jour, de la semaine ou du mois')},{value:'tile',label:t('Tuile : le titre et le bandeau ; un appui déplie le bilan')},
       {value:'list',label:t('Liste des pièces : une ligne par pièce')},{value:'mini',label:t('Mini : une ligne pour toute la maison')},
       {value:'alert',label:t('Alerte : visible seulement si une pièce demande un geste')}]}}};
-    const head=[{name:'title',selector:{text:{}}},format];
+    const head=[{name:'title',selector:{text:{}}},...(withFormat?[format]:[])];
     // The big temperature of the title line (7 November): outside, or the mean of the rooms. Mini and alert do not show it.
     const temperature=dropdown('hero_temperature',[['outdoor',fr('Dehors')],['home',fr('Moyenne des pièces')]]);
     const banner=group(fr('Bandeau intelligent'),'mdi:view-day-outline',[choices('banner_blocks',[['rooms',fr('Conseils des pièces')],['house',fr('Gestes pour toute la maison (air traversant)')]]),toggle('rotate')],true);
@@ -239,7 +249,18 @@ export class ComfortHomeEditor extends LitElement {
     return [...head,temperature,look(),banner,
       group(fr('Bilan'),'mdi:chart-box-outline',[dropdown('period',[['day',fr('Jour')],['week',fr('Semaine')],['month',fr('Mois')]]),choices('sections',sections),choices('folded',sections),toggle('more_open'),toggle('rooms_open'),toggle('details_open')],f==='full'),
       hold(action,f==='full')];
-  }
+}
+const HOME_DEFAULTS:Record<string,unknown>={format:'full',sections:[...SHOWN_SECTIONS],folded:[...FOLDED_SECTIONS],more_open:false,period:'day',hero_temperature:'outdoor',animations:true,glass_effect:true,rotate:true,show_scale:true,show_rooms:true,rooms_open:false,show_details:true,details_open:false,
+  banner_blocks:['rooms','house'],list_order:'urgent',hold_action:'popup'};
+/** The home card's editor, built the same way. */
+export class ComfortHomeEditor extends LitElement {
+  @property({attribute:false}) hass?:HomeAssistant;
+  @state() private config?:HomeConfig;
+  static styles=styles;
+  protected willUpdate(){setLanguage(this.hass?.language);}
+  setConfig(config:HomeConfig){this.config=cleanHomeConfig(config);}
+  protected shouldUpdate(changed:Map<PropertyKey,unknown>){return !(changed.size===1&&changed.has('hass')&&!!this.config);}
+  private schema(){return homeSchema(this.config!,true);}
   private changed(e:CustomEvent<{value:Record<string,unknown>}>){
     e.stopPropagation();if(!this.config)return;
     const next={...this.config,...e.detail.value} as HomeConfig;

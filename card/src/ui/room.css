@@ -692,3 +692,25 @@ button.nc-fx-top { width:100%; margin:0; border:0; background:none; text-align:s
 .nc-day-r[data-k="heat"] { --dc:var(--nw-heat); } .nc-day-r[data-k="rain"] { --dc:var(--nw-rain); } .nc-day-r[data-k="sun"] { --dc:var(--nw-benefit); }
 .nc-day-r:is([data-k="fait"], [data-k="rate"]) .nc-day-t { color:var(--nw-fg2); font-weight:600; }
 .nc-day-r[data-k="rate"] .nc-day-s b { color:var(--nw-fg2); font-weight:500; }
+
+/* The sections of the full cards, as Hestia Weather's complete card (views/full.ts, 21 December): a line between them,
+   the title, what it counts, the round chevron; a tap on the line folds or unfolds it. */
+.nc-fsec { min-width:0; border-top:1px solid var(--nw-line-soft); padding-top:16px; }
+.nc-fsec-head { cursor:pointer; user-select:none; -webkit-user-select:none; border-radius:var(--nw-radius); }
+.nc-fsec-head:focus-visible { outline:2px solid var(--nw-accent); outline-offset:4px; }
+.nc-fsec-head .nw-sum b { font-weight:600; color:color-mix(in oklab, var(--nw-watch) var(--nw-ink), var(--nw-fg)); }
+.nc-fsec-extra { display:inline-flex; flex:none; }
+.nc-fsec-body { display:grid; gap:14px; min-width:0; margin-top:14px; }
+.nc-fsec-body:empty { display:none; }
+.nc-fsec-body > .nc-mods { margin-top:0; }
+/* « Bon à savoir », modernised (21 December): one line per thing, its pictogram in a tinted square, the title in bold. */
+.nc-know-list { list-style:none; margin:0; padding:4px 14px; display:grid; border-radius:var(--nw-radius); background:var(--nw-surface); }
+.nc-know-row { --c:var(--nw-fg2); display:grid; grid-template-columns:32px minmax(0,1fr); gap:12px; align-items:start; padding:10px 0; border-bottom:1px solid var(--nw-line-soft); }
+.nc-know-row:last-child { border-bottom:0; }
+.nc-know-ic { display:grid; place-items:center; width:32px; height:32px; border-radius:9px; color:color-mix(in oklab, var(--c) 80%, var(--nw-fg)); background:color-mix(in srgb, var(--c) 16%, transparent); }
+.nc-know-row[data-tone="none"] .nc-know-ic { color:var(--nw-fg2); background:color-mix(in srgb, var(--nw-fg) 7%, transparent); }
+.nc-know-ic svg, .nc-know-ic .icon { width:17px; height:17px; }
+.nc-know-text { display:grid; gap:2px; min-width:0; padding-top:5px; font-size:var(--nw-fs-text); line-height:1.4; }
+.nc-know-text b { font-weight:650; }
+.nc-know-text > span { color:var(--nw-fg2); }
+.nc-know-text > span:only-child { color:var(--nw-fg); }

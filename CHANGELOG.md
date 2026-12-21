@@ -1,3 +1,15 @@
+## 3.5.0b3 — Une seule carte Hestia Confort, des sections qui se replient
+
+### Ce qui change
+
+- Une seule carte Hestia Confort pour tout. Son format **Complète** montre maintenant tout le logement (l'ancienne carte « Hestia Confort · logement »). La complète d'une pièce s'appelle **Pièce complète**. Le logement a aussi sa tuile, sa liste des pièces, son mini et son alerte. Les cartes déjà posées ne bougent pas, et l'ancienne carte du logement marche toujours.
+- Chaque section des cartes complètes se replie d'un appui sur son titre, comme sur Hestia Weather. Pour le logement : Bilan, Températures, Dedans et dehors, Pièces, Détails, Plus de détails. Pour une pièce : En ce moment, À venir, Appareils, Bon à savoir, Détails.
+- La pièce complète retrouve **Bon à savoir**, refait : une ligne par chose à savoir, avec son pictogramme. On y trouve ce qui est prévu cette nuit, ce qui est à vérifier et ce que le moteur a remarqué.
+
+### Corrections
+
+- La tuile du logement, une fois dépliée, montre son bilan. Avant, elle restait sur « chargement ».
+
 ## 3.5.0b2 — Un conseil seulement quand il marche chez vous
 
 ### Ce qui change

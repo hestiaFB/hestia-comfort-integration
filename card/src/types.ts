@@ -7,11 +7,17 @@ export type Level = typeof LEVELS[number];
 export type Module = typeof MODULES[number];
 /** Like Hestia Weather: full, tile (folds), intermediate (the tile unfolded), mini (one line), measures (the tiles alone),
  *  alert (only while a gesture is asked, hidden otherwise), and one card per measure (the full card's modules). */
-export const FORMATS = ['full','tile','intermediate','mini','measures','alert','temperature','humidity','air','openings','heating','devices','horizon','feel'] as const;
+export const FORMATS = ['full','tile','intermediate','mini','measures','alert','temperature','humidity','air','openings','heating','devices','horizon','feel',
+  // One card for Hestia Confort (Frank, 21 December): the home is a format of this card, « Complète » its full card; the
+  // room's full card becomes « Pièce complète » (`full`, unchanged, so that no dashboard moves).
+  'home','home_tile','home_list','home_mini','home_alert'] as const;
 export type Format = typeof FORMATS[number];
 /** The formats in three kinds, as Hestia Weather's editor: large cards, one card per piece of the room, small cards. */
 export type Kind = 'large'|'piece'|'small';
-export const KINDS:Record<Kind,Format[]>={large:['full','tile'],piece:['feel','temperature','humidity','air','devices','openings','heating','measures','horizon'],small:['mini','alert']};
+export const KINDS:Record<Kind,Format[]>={large:['home','full','home_tile','tile','home_list'],piece:['feel','temperature','humidity','air','devices','openings','heating','measures','horizon'],small:['mini','alert','home_mini','home_alert']};
+/** The home's formats on this card, and the home card's own name for each. */
+export const HOME_OF:Partial<Record<Format,HomeFormat>>={home:'full',home_tile:'tile',home_list:'list',home_mini:'mini',home_alert:'alert'};
+export const isHome=(f?:Format)=>!!f&&f in HOME_OF;
 export const kindOf=(format:Format='tile'):Kind=>(Object.keys(KINDS) as Kind[]).find(k=>KINDS[k].includes(format))??'large';
 /** The modules of the full card's « Maintenant », each also a card of its own. */
 export const PIECES = ['temperature','humidity','air','openings','heating'] as const;
@@ -62,7 +68,7 @@ export interface Config {
   modules?: Module[]; animations?: boolean; glass_effect?: boolean; theme?: 'auto'|'light'|'dark';
   /** What the card shows and how it opens: the scale, the measures, the details, and whether advices scroll by themselves. */
   show_scale?: boolean; show_measures?: boolean; show_details?: boolean; measures_open?: boolean; details_open?: boolean; rotate?: boolean;
-  banner_blocks?: BannerBlock[]; scale_marks?: ScaleMark[]; tile_chips?: Chip[]; tile_blocks?: TileBlock[]; mini_values?: Chip[];
+  banner_blocks?: (BannerBlock|typeof HOME_BANNER[number])[]; scale_marks?: ScaleMark[]; tile_chips?: Chip[]; tile_blocks?: TileBlock[]; mini_values?: Chip[];
   hold_action?: HoldAction; hold_path?: string; tap_action?: TapAction;
   /** What « En ce moment » shows, in its order; none hides it. */
   now_blocks?: NowBlock[];
@@ -72,6 +78,9 @@ export interface Config {
   show_insights?: boolean; insight_topics?: InsightTopic[]; insight_groups?: InsightGroup[]; insight_max?: number; detail_rows?: DetailRow[];
   /** « À la carte »: the full card's module as it is, or compact (the measure, its way, its half hour). */
   piece_style?: 'detailed'|'compact';
+  /** The home's settings, for its formats (`home`…): the same as the home card's. */
+  rooms_open?:boolean;show_rooms?:boolean;more_open?:boolean;list_order?:'urgent'|'floor';sections?:(typeof HOME_SECTIONS[number])[];folded?:(typeof HOME_SECTIONS[number])[];
+  period?:'day'|'week'|'month';hero_temperature?:'outdoor'|'home';
 }
 /** A list setting: only known values, each once, in the given order. */
 function list<T extends string>(value:unknown,known:readonly T[],name:string):T[]|undefined{
@@ -180,6 +189,9 @@ export interface Entry {entry_id:string; title:string; area_id:string|null; volu
 export function cleanConfig(input:Config):Config {
   if(!input || input.type!=='custom:hestia-comfort-card') throw new Error(t('Type de carte Hestia Comfort invalide.'));
   if(input.format && !FORMATS.includes(input.format)) throw new Error(t('Format de carte inconnu.'));
+  // The home's formats keep the home card's settings and checks.
+  if(isHome(input.format)){const home=cleanHomeConfig({...(input as unknown as HomeConfig),type:'custom:hestia-comfort-home-card',format:HOME_OF[input.format!]});
+    return {...(home as unknown as Config),type:input.type,format:input.format};}
   if(input.entry_id!==undefined && typeof input.entry_id!=='string') throw new Error(t('Choisissez une pièce Hestia Comfort.'));
   if(input.title!==undefined && typeof input.title!=='string') throw new Error(t('Le titre doit être un texte.'));
   if(input.conseil!==undefined && (typeof input.conseil!=='string'||!input.conseil.startsWith('sensor.'))) throw new Error(t('Le conseil 3.0 doit être un capteur.'));
@@ -252,3 +264,6 @@ export function cleanReviewConfig(input:ReviewConfig):ReviewConfig {
 }
 /** When the heating changes next, as ha-chauffage plans it; `override`: the end of a change made by hand. */
 export interface NextChange {at:string;preset:string|null;name:string|null;temperature:number|null;override:boolean}
+
+/** This card's settings for a home format, as the home card reads them. */
+export const homeConfig=(c:Config):HomeConfig=>({...(c as unknown as HomeConfig),type:'custom:hestia-comfort-home-card',format:HOME_OF[c.format??'home']??'full'});
