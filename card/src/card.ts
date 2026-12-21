@@ -6,7 +6,7 @@ import roomStyle from './ui/room.css';
 import sceneStyle from './ui/scene.css';
 import traitStyle from './ui/trait.css';
 import {watchOffscreen} from './ui/offscreen';
-import {cleanConfig,type Config,type View,type HomeAssistant} from './types';
+import {cleanConfig,isHome,homeConfig,type Config,type View,type HomeAssistant,type HomeConfig} from './types';
 import {icon} from './ui/icons';
 import {roomCard,asking,type CardState} from './views/room';
 import {LiveView} from './live';
@@ -65,15 +65,20 @@ export class HestiaComfortCard extends LitElement {
     }
   }
   private stopPartners(){for(const live of this.partners.values())live.stop();this.partners.clear();this.partnerViews={};}
+  /** The home's formats (21 December, « une seule carte Hestia Confort »): the home card inside this one, as it is. */
+  private homeEl?:HTMLElement&{setConfig(c:HomeConfig):void;hass?:HomeAssistant;preview:boolean;editMode:boolean;getCardSize?():number};
   setConfig(input:Config) {
     const next=cleanConfig(input),old=this.config;
+    if(isHome(next.format)){this.live.stop();this.stopPartners();this.view=undefined;this.problem=undefined;this.closeFull();
+      this.homeEl??=document.createElement('hestia-comfort-home-card') as NonNullable<typeof this.homeEl>;
+      this.homeEl.setConfig(homeConfig(next));this.config=next;return;}
     if(old?.entry_id!==next.entry_id){this.live.stop();this.stopPartners();this.view=undefined;this.problem=undefined;this.closeFull();this.open={};}
     this.config=next;
   }
   static getConfigElement(){return document.createElement('hestia-comfort-card-editor');}
-  static getStubConfig():Config{return {type:'custom:hestia-comfort-card',format:'tile'};}
-  getCardSize(){const f=this.config?.format;return f==='mini'?1:f==='alert'?2:f==='full'?10:f==='measures'?6:f==='horizon'||f==='temperature'?4:3;}
-  getGridOptions(){const f=this.config?.format;return {columns:f==='full'?'full':['humidity','air','openings','heating','devices'].includes(f??'')?6:12,rows:'auto',min_columns:f&&['humidity','air','openings','heating','devices'].includes(f)?3:6};}
+  static getStubConfig():Config{return {type:'custom:hestia-comfort-card',format:'home'};}
+  getCardSize(){const f=this.config?.format;if(isHome(f))return this.homeEl?.getCardSize?.()??6;return f==='mini'?1:f==='alert'?2:f==='full'?10:f==='measures'?6:f==='horizon'||f==='temperature'?4:3;}
+  getGridOptions(){const f=this.config?.format;if(isHome(f))return {columns:12,rows:'auto',min_columns:6};return {columns:f==='full'?'full':['humidity','air','openings','heating','devices'].includes(f??'')?6:12,rows:'auto',min_columns:f&&['humidity','air','openings','heating','devices'].includes(f)?3:6};}
   connectedCallback(){super.connectedCallback();this.connect();this.unwatch=watchOffscreen(this);
     // « Laissez ouvert encore 4 min » counts down between two steps of the 3.0 advisor: redrawn every half minute.
     clearInterval(this.ticking);this.ticking=setInterval(()=>{if(this.view?.advice3?.refermer_a||this.advisorState()?.attributes.refermer_a)this.requestUpdate();},30000);}
@@ -111,7 +116,8 @@ export class HestiaComfortCard extends LitElement {
     if(id&&changed.has('hass')&&old?.states?.[id]!==this.hass?.states?.[id])return true;
     return hassMatters(changed,this.hass);}
   // The words follow Home Assistant's language, set before each drawing.
-  protected willUpdate(){setLanguage(this.hass?.language);}
+  protected willUpdate(){setLanguage(this.hass?.language);
+    if(this.homeEl&&isHome(this.config?.format)){this.homeEl.hass=this.hass;this.homeEl.preview=this.preview;this.homeEl.editMode=this.editMode;}}
   protected updated(changed:PropertyValues){
     if(changed.has('hass')||changed.has('config')) this.connect();
     const theme=this.config?.theme==='auto'||!this.config?.theme?(this.hass?.themes?.darkMode===false?'light':'dark'):this.config.theme;
@@ -123,7 +129,7 @@ export class HestiaComfortCard extends LitElement {
     const dialog=this.renderRoot.querySelector<HTMLDialogElement>('dialog');
     if(this.dialogOpen&&dialog&&!dialog.open) dialog.showModal();
   }
-  private connect(){if(this.isConnected&&this.hass?.connection&&this.config)this.live.start(this.hass.connection,this.config.entry_id);}
+  private connect(){if(this.isConnected&&this.hass?.connection&&this.config&&!isHome(this.config.format))this.live.start(this.hass.connection,this.config.entry_id);}
   private state(modal:boolean):CardState{
     const prefix=modal?'dialog-':'',fmt=this.config?.format,open=this.open;
     // Measures stay folded in the tile, open in the full card; out-of-range ones always show.
@@ -134,7 +140,9 @@ export class HestiaComfortCard extends LitElement {
     return {why:get('why',false),tilesOpen:get('tilesOpen',measures),detailsOpen:get('detailsOpen',details),horizonAlt:get('horizonAlt',false),unfolded:get('unfolded',false),horizonOpen:get('horizonOpen',true),knowOpen:get('knowOpen',false),uid:this.uid+(modal?'-dialog':'-main'),
       // Read the current state at click time: two quick clicks must not overwrite each other.
       toggle:k=>{const cur=this.open;this.open={...cur,[prefix+k]:!(cur[prefix+k]??fallback(k))};},
-      configure:this.hass?.user?.is_admin?()=>this.configure():undefined};
+      configure:this.hass?.user?.is_admin?()=>this.configure():undefined,
+      // The sections of the full card (21 December): open at first; a tap folds them, remembered while the page lives.
+      opened:(k,fb)=>open[prefix+k]??fb,flip:k=>{const cur=this.open;this.open={...cur,[prefix+k]:!(cur[prefix+k]??true)};}};
   }
   private openFull(event?:Event){this.openingControl=event?.currentTarget instanceof HTMLElement?event.currentTarget:undefined;this.dialogOpen=true;}
   private closeFull(){
@@ -179,6 +187,7 @@ export class HestiaComfortCard extends LitElement {
   }
   protected render(){
     if(!this.config)return nothing;
+    if(isHome(this.config.format))return html`${this.homeEl}`;
     if(!this.view){const [title,text]=this.problem?(problems[this.problem]??problems.connection):[fr('Chargement du confort'),fr('En attente des observations de la pièce.')];
       return html`<ha-card class="nc-card problem" data-level="neutral" role="status"><h2>${t(title)}</h2><p>${t(text)}</p>${this.problem?html`<button @click=${()=>{this.live.stop();this.problem=undefined;this.connect();}}>${t('Réessayer')}</button>${this.hass?.user?.is_admin?html`<button @click=${()=>this.configure()}>${t('Ouvrir Hestia Confort')}</button>`:nothing}`:nothing}</ha-card>`;}
     return html`${this.panel(this.config.format==='full')}
@@ -193,4 +202,4 @@ declare global {interface Window {customCards?:Array<Record<string,unknown>>}}
 window.customCards??=[];
 // The « Add card » list is written at load, before the card gets Home Assistant: the page's language then.
 guessLanguage();
-if(!window.customCards.some(c=>c.type==='hestia-comfort-card'))window.customCards.push({type:'hestia-comfort-card',name:t('Hestia Confort'),description:t('Hestia Comfort : le confort par pièce, avec des conseils expliqués et des sources visibles.')});
+if(!window.customCards.some(c=>c.type==='hestia-comfort-card'))window.customCards.push({type:'hestia-comfort-card',name:t('Hestia Confort'),description:t('Hestia Confort : tout le logement ou une pièce, avec des conseils expliqués et des sources visibles.')});

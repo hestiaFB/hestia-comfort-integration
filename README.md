@@ -70,13 +70,16 @@ Rien n’est enregistré avant **Enregistrer**. [Le guide pas à pas](docs/guide
 
 ## Les cartes
 
-Trois cartes à choisir dans **Ajouter une carte** :
+Deux cartes à choisir dans **Ajouter une carte** :
 
-- **Hestia Confort** : une pièce. Son conseil, sa température dans votre plage, ses mesures. Formats : complète, tuile, tuile dépliée, mini, mesures, alerte (visible seulement quand un geste est conseillé).
-- **Hestia Confort · logement** : toutes les pièces. Les conseils qui comptent, la température de chaque pièce, l’air qui traverse. Formats : complète, tuile, liste des pièces, mini, alerte.
+- **Hestia Confort** : tout le logement ou une pièce, selon le format.
+  - Logement : **Complète** (les conseils qui comptent, puis le bilan, les températures de chaque pièce et les détails), tuile du logement, liste des pièces, mini, alerte.
+  - Pièce : **Pièce complète** (son conseil, en ce moment, ses appareils, bon à savoir, détails), tuile d’une pièce, mini, alerte, et une carte par mesure.
 - **Hestia Confort · bilan** : la note du logement sur douze mois. Formats : résumé (un appui ouvre le bilan complet) ou complet.
 
-Comme pour Hestia Weather, un appui long sur une tuile (un appui sur mini et alerte) ouvre la carte complète en fenêtre, une page de votre choix, ou rien. Sur la carte logement complète ou en liste, l’appui long peut ouvrir une page, par exemple votre page Maison.
+Comme sur Hestia Weather, chaque section d’une carte complète se replie d’un appui sur son titre. Un appui long sur une tuile (un appui sur mini et alerte) ouvre la carte complète en fenêtre, une page de votre choix, ou rien. Sur la complète du logement ou la liste des pièces, l’appui long peut ouvrir une page, par exemple votre page Maison.
+
+L’ancienne carte **Hestia Confort · logement** (`custom:hestia-comfort-home-card`) marche toujours sur les tableaux de bord qui l’ont. Elle n’est plus proposée dans **Ajouter une carte**.
 
 En haut, le bandeau ne porte qu’un geste, ou « Rien à faire », avec sa raison : « Aérez 45 min vers 14 h 30 ». Une fois la fenêtre ouverte, il dit « Aération en cours » et quand refermer.
 
@@ -201,7 +204,7 @@ Par exemple : des LED aux couleurs de la carte, ou la VMC qui suit le conseil. [
 
 ## Noms techniques
 
-Le nom technique de l’intégration est `hestia_comfort` : les cartes `custom:hestia-comfort-card`, `custom:hestia-comfort-home-card` et `custom:hestia-comfort-review-card`, et le panneau `/hestia/confort`.
+Le nom technique de l’intégration est `hestia_comfort` : les cartes `custom:hestia-comfort-card` (et l’ancienne `custom:hestia-comfort-home-card`) et `custom:hestia-comfort-review-card`, et le panneau `/hestia/confort`.
 
 Installée sous son nom technique d’origine, l’intégration passe seule au nouveau au premier démarrage de la mise à jour :
 

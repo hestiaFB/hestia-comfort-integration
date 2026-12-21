@@ -78,7 +78,7 @@ export interface ChartRoom {entry_id:string;title:string;level:Level|'neutral';n
  /** This room's comfort range for the season; none for a room left unheated. */ band:[number,number]|null}
 export interface ChartFloor {name:string;mean:number|null;rooms:ChartRoom[]}
 
-/** One line per room on a shared scale: the period's range, a dot for now (day) or the mean (week, month). */
+/** One line per room on a shared scale (the body of « Températures »): the period's range, a dot for now (day) or the mean (week, month). */
 export function roomsChart(o:{floors:ChartFloor[];data:PeriodData|undefined;period:Period;outNow:number|null}):TemplateResult {
   const byId=new Map((o.data?.rooms??[]).map(r=>[r.entry_id,r]));
   const lines=o.floors.flatMap(f=>f.rooms.map(r=>{const p=byId.get(r.entry_id),dot=o.period==='day'?r.now??p?.mean??null:p?.mean??r.now;
@@ -99,15 +99,13 @@ export function roomsChart(o:{floors:ChartFloor[];data:PeriodData|undefined;peri
       ${l.dot!=null?html`<i class="nh-dot" style=${`left:${at(l.dot)}`}></i>`:nothing}</span>
     <span class="nh-val">${l.dot!=null?number(Math.round(l.dot*10)/10)+'°':'—'}</span></div>`;
   let i=0;
-  return html`<section class="nh-part"><div class="nw-section-head"><h2>${t('Températures')}</h2><span class="nw-sum">${periodWord(o.period)}</span></div>
-    <div class="nw-panel nh-chart">
+  return html`<div class="nw-panel nh-chart">
     <div class="nh-row nh-axis"><span></span><span class="nh-track">${ticks.map(t=>html`<em class=${same&&t>=same[0]&&t<=same[1]?'in':''} style=${`left:${at(t)}`}>${t}°</em>`)}</span><span></span></div>
     ${o.floors.map(f=>{const rows=lines.slice(i,i+=f.rooms.length);
       return html`${o.floors.length>1?html`<div class="nh-floor"><span class="nw-label">${f.name}</span><span>${f.mean!=null?number(f.mean)+'°':''}</span></div>`:nothing}${rows.map(row)}`;})}
     ${outValue!=null?html`<div class="nh-row nh-out"><span class="nh-name">${t('Dehors')}</span><span class="nh-out-text">${out?html`${number(out.min)} – ${number(out.max)} °C`:nothing}</span><span class="nh-val">${number(Math.round(outValue*10)/10)}°</span></div>`:nothing}
     <div class="nw-legend nh-legend">${bands.length?html`<span><i class="nh-key-band"></i>${t('votre plage')}</span>`:nothing}<span><i class="nh-key-range"></i>${t('mini–maxi')}</span><span><i class="nh-key-dot"></i>${o.period==='day'?t('maintenant'):t('moyenne')}</span></div>
-    </div></section>
-  </div>`;
+    </div>`;
 }
 
 /** The home inside (heated rooms' mean) and the outdoor air over the period, the comfort range behind. */
@@ -212,4 +210,6 @@ export const homeboardStyles=css`
   .nh-ticks { display:flex; justify-content:space-between; font-size:var(--nw-fs-label); opacity:.7; }
   .nh-empty { margin:0; font-size:var(--nw-fs-small); opacity:.75; }
   .nh-more { display:flex; flex-direction:column; gap:18px; padding-top:6px; }
+  .nh-more-h { display:flex; align-items:baseline; gap:8px; margin-bottom:2px; } .nh-more-h > span:last-child { font-size:var(--nw-fs-small); color:var(--nw-fg2); }
+  .nh-body > .nc-fsec { padding-top:14px; } .nh-body > .nc-fsec .nc-fsec-body { margin-top:12px; }
 `;

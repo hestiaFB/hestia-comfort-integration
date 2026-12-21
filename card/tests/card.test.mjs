@@ -664,7 +664,7 @@ test('« À savoir » says how to act and what to watch; the last airing goes to
 test('the formats come in three kinds, as Hestia Weather’s editor (30 October)',()=>{
   assert.deepEqual(['full','tile','intermediate','temperature','measures','horizon','mini','alert'].map(f=>kindOf(f)),['large','large','large','piece','piece','piece','small','small']);
   // One foldable large card only (30 October, evening): « Intermédiaire » is no longer offered, an older card keeps it.
-  assert.deepEqual(Object.values(KINDS).flat().sort(),['air','alert','devices','feel','full','heating','horizon','humidity','measures','mini','openings','temperature','tile']);
+  assert.deepEqual(Object.values(KINDS).flat().sort(),['air','alert','devices','feel','full','heating','home','home_alert','home_list','home_mini','home_tile','horizon','humidity','measures','mini','openings','temperature','tile']);
   assert.equal(cleanConfig({type:'custom:hestia-comfort-card',format:'humidity',piece_style:'compact'}).piece_style,'compact');
   assert.throws(()=>cleanConfig({type:'custom:hestia-comfort-card',piece_style:'grande'}));
   // An older card keeps its format: nothing to change on the dashboard.
@@ -779,7 +779,7 @@ test('the banner draws each gesture as its scene: the window and which way the a
   assert.equal(hourOf(-10),'night');assert.equal(hourOf(25),'day');assert.equal(hourOf(2,new Date('2026-11-02T08:00:00')),'dawn');assert.equal(hourOf(2,new Date('2026-11-02T17:30:00')),'dusk');
 });
 
-test('« Bon à savoir » of the full card: one folded box, the dated lines in « À venir », the heating said once (7 November)',async()=>{
+test('« Bon à savoir » of the full card: one folding section, the dated lines in « À venir », the heating said once (7 November, 21 December)',async()=>{
   const {fullBody}=await import(pathToFileURL(join(temp,'views/full.mjs')));
   const flat=t=>t==null?'':Array.isArray(t)?t.map(flat).join(''):typeof t!=='object'?String(t):t.strings?t.strings.map((x,i)=>x+(i<t.values.length?flat(t.values[i]):'')).join(''):'';
   const at=new Date(Date.now()+2*3600e3);at.setSeconds(0,0);const hh=`${at.getHours()} h ${String(at.getMinutes()).padStart(2,'0')}`;
@@ -788,13 +788,13 @@ test('« Bon à savoir » of the full card: one folded box, the dated lines in �
     "Ouverte depuis 9 h 05 : 19,2 → 18,8 °C : elle renouvelle peu l'air","Chauffage éteint : le rallumer donnerait 1,2 °C de plus d'ici 22 h"]}}};
   v.assessment={...v.assessment,features:{...v.assessment.features,planned:{at:at.toISOString(),preset:'comfort',temperature:20}}};
   const config=cleanConfig({type:'custom:hestia-comfort-card',format:'full'});
-  const st=open=>({why:false,tilesOpen:true,detailsOpen:false,knowOpen:open,uid:'t',toggle(){}});
+  const st=open=>({why:false,tilesOpen:true,detailsOpen:false,uid:'t',toggle(){},opened:(k,fb)=>k==='secKnow'?open:fb,flip(){}});
   const folded=flat(fullBody(v,config,st(false),[])),opened=flat(fullBody(v,config,st(true),[]));
-  // Folded: the box says how many lines, none of them.
-  assert.match(folded,/Bon à savoir<\/span><span class="nw-sum">3</);
+  // Folded: the section says how many lines, none of them.
+  assert.match(folded,/Bon à savoir<\/h2><span class="nw-sum">3 choses</);
   assert.doesNotMatch(folded,/plus sec qu/);
   // Unfolded: the three lines without a time to come, the past and the horizon among them.
-  for(const x of [/plus sec qu/,/Ouverte depuis 9 h 05/,/d'ici 22 h/])assert.match(opened.split('nc-know')[1]??'',x);
+  for(const x of [/plus sec qu/,/Ouverte depuis 9 h 05/,/d'ici 22 h/])assert.match(opened.split('nc-know-list')[1]??'',x);
   // The heating's change is said once, in the banner's day (« Maintenant, puis », 17 November), no longer in « À venir ».
   assert.equal((opened.match(/Chauffage prévu/g)??[]).length,0);
   const {dayEvents}=await import(pathToFileURL(join(temp,'views/full.mjs')));

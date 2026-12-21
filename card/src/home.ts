@@ -1,4 +1,4 @@
-import {html,LitElement,unsafeCSS,nothing,type PropertyValues} from 'lit';
+import {html,LitElement,unsafeCSS,nothing,type PropertyValues,type TemplateResult} from 'lit';
 import {property,state} from 'lit/decorators.js';
 import style from './ui/charter.css';
 import charte from './ui/hestia-charte.css';
@@ -8,7 +8,7 @@ import traitStyle from './ui/trait.css';
 import {watchOffscreen} from './ui/offscreen';
 import {html as h2} from 'lit';
 import {isView,number,numeric} from './view';
-import {advice,needs,coldSettled,scale,fold,hero,tileSummary,pills,pillMark,statePill,moreInfo,type CardState,type Advice,type Slide} from './views/room';
+import {advice,needs,coldSettled,scale,fold,section,hero,tileSummary,pills,pillMark,statePill,moreInfo,type CardState,type Advice,type Slide} from './views/room';
 import {cleanHomeConfig,homeAction,type Connection,type HomeAssistant,type HomeConfig,type HomeFormat,type Unsubscribe,type View,type Level} from './types';
 import {icon} from './ui/icons';
 import {sceneFor,hourOf} from './ui/scene';
@@ -100,7 +100,8 @@ export class HestiaComfortHomeCard extends LitElement {
       .catch((e:{code?:string})=>{if(generation!==this.generation)return;
         if(changes&&e?.code==='invalid_format'){this.plain=true;this.connection=undefined;this.connect();return;}
         this.problem=e?.code??'connection';this.later();});
-    if((this.config.format??'full')==='full'){
+    // The tile unfolds into the same review: it reads the periods too (it stayed « chargement », 21 December).
+    if(['full','tile'].includes(this.config.format??'full')){
       const read=()=>{this.hass?.callWS<Periods>({type:'hestia_comfort/home_periods'}).then(p=>{if(generation===this.generation&&p?.version===1)this.periods=p;},()=>{});};
       read();this.reader=setInterval(read,15*60000);
       this.ticker=setInterval(()=>{if(!this.paused&&this.config?.rotate!==false&&this.config?.animations!==false)this.slide++;},6000);
@@ -302,15 +303,23 @@ export class HestiaComfortHomeCard extends LitElement {
       const own=r.assessment.features?.season,unheated=own?.heated===false;
       const range:[number,number]|null=unheated?null:own?[own.minimum,own.maximum]:r.comfort_minimum!=null&&r.comfort_maximum!=null?[r.comfort_minimum,r.comfort_maximum]:null;
       return {entry_id:r.entry_id,title:r.title,now:numeric(r.observations.indoor_temperature),band:range,level:unheated&&!['action','urgent'].includes(lvl)?'neutral':lvl};})}));
-    const render=(s:Section,inside:boolean)=>{switch(s){
+    // Each section folds as Hestia Weather's (21 December): open at first, except the rooms and the details, as set.
+    const start:Record<string,boolean>={rooms:c.rooms_open??false,details:c.details_open??false,more:c.more_open??false};
+    const isOpen=(k:string)=>this.folds['sec-'+k]??start[k]??true;
+    const flip=(k:string)=>()=>{this.folds={...this.folds,['sec-'+k]:!isOpen(k)};};
+    const summary:Record<Section,TemplateResult|string>={themes:periodWord(period),rooms_chart:periodWord(period),curve:periodWord(period),
+      rooms:tileSummary(all.length,outside.length,'pièce'),details:''};
+    const titles:Record<Section,string>={themes:tt('Bilan'),rooms_chart:tt('Températures'),curve:tt('Dedans et dehors'),rooms:tt('Pièces'),details:tt('Détails')};
+    const body=(s:Section)=>{switch(s){
       case 'themes':return themes(data,period);
       case 'rooms_chart':return roomsChart({floors:chartFloors,data,period,outNow:h.outdoor_temperature});
       case 'curve':return curve(data,period,bandRange);
-      case 'rooms':return inside?h2`<div><span class="nw-label">${tt('Pièces')}</span>${tiles}</div>`
-        :fold({label:tt('Pièces'),summary:tileSummary(all.length,outside.length,'pièce'),open:st.tilesOpen,onToggle:()=>st.toggle('tilesOpen'),id:this.uid+'-rooms',body:tiles,keep:outside.map(r=>this.roomTile(r))});
-      case 'details':{const list=h2`<ul class="nc-list">${this.details(h)}</ul>`;
-        return inside?h2`<div><span class="nw-label">${tt('Détails')}</span>${list}</div>`:fold({label:tt('Détails'),summary:'',open:st.detailsOpen,onToggle:()=>st.toggle('detailsOpen'),id:this.uid+'-details',body:list});}
+      case 'rooms':return tiles;
+      case 'details':{const rows=this.details(h);return rows.length?h2`<ul class="nc-list">${rows}</ul>`:h2`<p class="nh-empty">${tt('Rien de plus à signaler.')}</p>`;}
     }};
+    const part=(s:Section)=>section({id:`${this.uid}-${s}`,title:titles[s],sum:summary[s],open:isOpen(s),onToggle:flip(s),body:()=>body(s),
+      // The period's switch sits on the review's line; the rooms that ask for something stay in sight folded.
+      extra:s==='themes'||(s==='rooms_chart'&&!open.includes('themes'))?tabs(period,p=>{this.period=p;}):nothing,keep:s==='rooms'?outside.map(r=>this.roomTile(r)):undefined});
     const open=shown.filter(s=>!folded.includes(s)),more=shown.filter(s=>folded.includes(s)),first=slides[0];
     // The tile (6 November): folded, the same title line and banner as the full card; a tap unfolds the rest in place.
     if(o.tile&&!o.open)return html`<ha-card class="nc-c nh-tile" data-level=${first?.level??h.level} ?data-starting=${this.rooms.some(r=>r.starting)}>
@@ -318,11 +327,10 @@ export class HestiaComfortHomeCard extends LitElement {
     return html`<ha-card class="nc-c" data-level=${first?.level??h.level} ?data-starting=${this.rooms.some(r=>r.starting)}>
       <div class="nh-body">
         ${this.hero(h,slides,true)}
-        <section class="nh-part"><div class="nw-section-head"><h2>${tt('Bilan')}</h2><span class="nw-sum">${periodWord(period)}</span>${tabs(period,p=>{this.period=p;})}</div>
-          ${open.includes('themes')?themes(data,period):nothing}</section>
-        ${open.filter(s=>s!=='themes').map(s=>render(s,false))}
-        ${more.length?fold({label:tt('Plus de détails'),summary:more.length>1?tt('{n} sections',{n:more.length}):tt('{n} section',{n:more.length}),open:this.folds.moreOpen??c.more_open??false,onToggle:()=>{this.folds={...this.folds,moreOpen:!(this.folds.moreOpen??c.more_open??false)};},id:this.uid+'-more',
-          body:h2`<div class="nh-more">${more.map(s=>render(s,true))}</div>`}):nothing}
+        ${open.map(part)}
+        ${more.length?section({id:this.uid+'-more',title:tt('Plus de détails'),sum:more.length>1?tt('{n} sections',{n:more.length}):tt('{n} section',{n:more.length}),open:isOpen('more'),onToggle:flip('more'),
+          extra:!open.some(s=>s==='themes'||s==='rooms_chart')&&more.some(s=>s!=='rooms'&&s!=='details')?tabs(period,p=>{this.period=p;}):nothing,
+          body:()=>h2`<div class="nh-more">${more.map(s=>h2`<div class="nh-part"><div class="nh-more-h"><span class="nw-label">${titles[s]}</span><span>${summary[s]}</span></div>${body(s)}</div>`)}</div>`}):nothing}
         ${o.tile?html`<span class="nc-handle" aria-hidden="true"></span>`:nothing}
       </div>
     </ha-card>`;
@@ -355,4 +363,5 @@ if(!customElements.get('hestia-comfort-home-card'))customElements.define('hestia
 declare global {interface Window {customCards?:Array<Record<string,unknown>>}}
 window.customCards??=[];
 guessLanguage();
-if(!window.customCards.some(c=>c.type==='hestia-comfort-home-card'))window.customCards.push({type:'hestia-comfort-home-card',name:tt('Hestia Confort · logement'),description:tt('La synthèse de toutes vos pièces : celle qui demande le plus d’attention, la plus chaude, les ouvrants ouverts.')});
+// One card for Hestia Confort (21 December): the home is the « Complète » format of hestia-comfort-card. This card stays
+// defined for the dashboards that use it, out of the « Add card » list.
