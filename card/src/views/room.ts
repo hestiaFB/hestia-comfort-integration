@@ -139,7 +139,7 @@ function gesture(v:View):Advice {
   const blind=unreadable(v);
   if(blind&&v.starting)return {title:'Mesures en chargement',line:html`Home Assistant ${b('vient de démarrer')}`,disk:'clock',pill:'Démarrage',level:'neutral'};
   if(blind){const one=count===1;
-    return {title:'Mesures absentes',line:html`${b(`${count} capteur${one?'':'s'} ne répond${one?'':'ent'} pas`)} · détail dans Mesures`,disk:'mute',pill:'Capteurs muets',level:'neutral'};}
+    return {title:'Mesures absentes',line:html`${b(`${count} capteur${one?'':'s'} ne répond${one?'':'ent'} pas`)}`,disk:'mute',pill:'Capteurs muets',level:'neutral'};}
   // « Do not open » to someone who was not opening brings nothing: the banner stays calm, the measure on its tile.
   // The banner only ever carries a gesture; what is merely worth knowing goes to « À savoir » below.
   const quiet=(QUIET.includes(a.reason)&&(a.level==='calm'||a.level==='neutral'))||['humid_outdoor','open_neutral','drying_unavailable'].includes(a.reason)
@@ -701,7 +701,7 @@ export function tiles(v:View,config:Config):Tile[] {
   if(mods.has('coordination')&&o.heating){const label=heatingLabels[a.heating_action]??'Inconnu',running=a.heating_action==='heating';
     const raw=o.heating_mode?.quality==='valid'&&typeof o.heating_mode.value==='string'?o.heating_mode.value:null,mode=raw?modeLabels[raw]??raw:null;
     const power=o.heating_power?.quality==='valid'&&typeof o.heating_power.value==='number'?o.heating_power.value:null,percent=power!==null&&power>0&&power<100;
-    list.push({ic:'heat',label:'Chauffage',value:running?'Chauffe':label,unit:running&&percent?`${number(Math.round(power!))} %`:undefined,note:[raw==='heat'?'':mode?`mode ${mode}`:running?'chauffe la pièce':'observé, jamais commandé',nextChange(a.features?.warmth?.next)].filter(Boolean).join(' · '),level:'neutral',out:false,
+    list.push({ic:'heat',label:'Chauffage',value:running?'Chauffe':label,unit:running&&percent?`${number(Math.round(power!))} %`:undefined,note:[raw==='heat'?'':mode?`mode ${mode}`:'',nextChange(a.features?.warmth?.next)].filter(Boolean).join(' · '),level:'neutral',out:false,
       curve:power===null||!(a.features?.trends?.curves?.heating?.points??[]).some(p=>p[1]>0)?undefined:trendOf(v,'heating',null),flame:raw==='heat'});}
   for(const t of list)t.entity??=tileEntity(v,t.label);
   // A measure read from the room sharing this air says where it is measured.
@@ -745,7 +745,8 @@ export function details(v:View,config:Config):TemplateResult[] {
   if(mods.has('humidity')&&f?.humidity&&f.humidity.condensation_risk!==null)add('drying','Buée',f.humidity.condensation_risk?'risque estimé':'aucun risque estimé');
   const tr=f?.trends;
   if(mods.has('temperature')&&tr&&(tr.indoor!=null||tr.outdoor!=null))add('trend','Tendance',[tr.indoor!=null?`dedans ${tr.indoor>0?'+':''}${number(tr.indoor)} °C/h`:'',tr.outdoor!=null?`dehors ${tr.outdoor>0?'+':''}${number(tr.outdoor)} °C/h`:''].filter(Boolean).join(', '));
-  if(!silent.length)add('sensors','Sources',coverageText(v));
+  // All sources answering is the normal case: nothing to say (21 December).
+  if(!silent.length&&coverageText(v)!=='Sources configurées disponibles')add('sensors','Sources',coverageText(v));
   return out;
 }
 
@@ -757,7 +758,7 @@ export interface CardState {why:boolean;tilesOpen:boolean;detailsOpen:boolean;ho
 /** The « i » panel: needs, constraints and how complete the picture is, one line each. */
 export function whyLines(v:View):TemplateResult {
   const a=v.assessment;
-  return html`<p><b>${t('Besoins')}</b> · ${a.needs.length?a.needs.map(n=>tx(needLabels[n]??n)).join(', '):t('aucun parmi les mesures connues')}</p><p><b>${t('Contraintes')}</b> · ${a.constraints.length?a.constraints.map(c=>tx(constraintLabels[c]??c)).join(', '):t('aucune confirmée')}</p><p><b>${t('Bilan')}</b> · ${tx(coverageText(v))}</p>`;
+  return html`<p><b>${t('Besoins')}</b> · ${a.needs.length?a.needs.map(n=>tx(needLabels[n]??n)).join(', '):t('aucun parmi les mesures connues')}</p><p><b>${t('Contraintes')}</b> · ${a.constraints.length?a.constraints.map(c=>tx(constraintLabels[c]??c)).join(', '):t('aucune confirmée')}</p>${coverageText(v)==='Sources configurées disponibles'?nothing:html`<p><b>${t('Bilan')}</b> · ${tx(coverageText(v))}</p>`}`;
 }
 /** The banner's « i » answers its pill: « Pourquoi « Au mieux » ? », in one plain sentence, then what to correct (as measured),
  * what holds the gesture back and whether the measures answer. */
@@ -1074,7 +1075,7 @@ export function roomCard(v:View,config:Config,st:CardState,format:Format='full',
     const chips=open?nothing:chipRow([...chipValues(v,(config.tile_chips??CHIPS).filter(c=>c!=='temperature')),...partners.flatMap(p=>chipValues(p,['humidity']).map(c=>({...c,text:p.title+' '+c.text})))]);
     return html`<ha-card class=${'nc-c nc-tile-card'+(open?' open':' folded')} data-level=${top} ?data-starting=${!!v.starting}>
       ${banner({name,level:top,slides:all,st,why:whyRoom(v,all[0]),still,now,compact:true,day:v.advisor?day3(v.advisor.attributes,dayEvents(v)):nothing,after:html`${chips}${format==='tile'?html`<span class="nc-handle" aria-hidden="true"></span>`:nothing}`})}
-      ${open?html`${fullBody(v,config,st,partners,blocks)}<div class="nc-foot"><span>${partners.length?t('Capteurs de {rooms}',{rooms:[v,...partners].map(r=>r.title).join(' et ')}):t('Capteurs de la pièce')}</span><span>${format==='tile'?t('Appui : replier · '):''}${t('Appui long : carte complète')}</span></div>`:nothing}
+      ${open?html`${fullBody(v,config,st,partners,blocks)}${partners.length?html`<div class="nc-foot"><span>${t('Capteurs de {rooms}',{rooms:[v,...partners].map(r=>r.title).join(' et ')})}</span></div>`:nothing}`:nothing}
     </ha-card>`;
   }
   return html`<ha-card class="nc-c nc-full-card" data-level=${top} ?data-starting=${!!v.starting}>

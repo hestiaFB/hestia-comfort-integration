@@ -1,3 +1,13 @@
+## 3.5.0b5 — Moins de phrases inutiles sur la carte d'une pièce
+
+### Ce qui change
+
+- Le bas de la carte dépliée ne dit plus « Capteurs de la pièce » ni « Appui : replier · Appui long : carte complète ». Il ne reste que la ligne des capteurs partagés quand des pièces ouvertes sont réunies.
+- « Sources configurées disponibles » disparaît des Détails et de la bulle « i » : on ne dit que ce qui manque ou ne répond pas.
+- Le chauffage ne dit plus « observé, jamais commandé » ni « chauffe · chauffe la pièce ».
+- « détail dans Mesures » retiré (il n'y a plus de section Mesures).
+- La section Détails n'apparaît plus quand elle n'a rien à montrer.
+
 ## 3.5.0b4 — Un choix Jour, Semaine, Mois dans chaque section
 
 ### Ce qui change
