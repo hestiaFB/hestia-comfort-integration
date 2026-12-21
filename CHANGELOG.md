@@ -1,3 +1,9 @@
+## 3.5.0b4 — Un choix Jour, Semaine, Mois dans chaque section
+
+### Ce qui change
+
+- Sur la carte du logement, Bilan, Températures et Dedans et dehors ont chacune leur choix Jour, Semaine, Mois. Il ne se voit que quand la section est ouverte, et ne change que sa section. Repliée, la section dit seulement sur quelle durée elle porte (« sur 24 h »).
+
 ## 3.5.0b3 — Une seule carte Hestia Confort, des sections qui se replient
 
 ### Ce qui change
