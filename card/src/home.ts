@@ -47,7 +47,8 @@ export class HestiaComfortHomeCard extends LitElement {
   @state() private dialogOpen=false;
   /** The last day, week and month of the home (hestia_comfort/home_periods), read every quarter of an hour. */
   @state() private periods?:Periods;
-  @state() private period?:Period;
+  /** Each section's own day, week or month (21 December): one switch per section, seen only when it is open. */
+  @state() private period:Partial<Record<Section,Period>>={};
   @state() private slide=0;
   private paused=false;
   private ticker?:ReturnType<typeof setInterval>;
@@ -291,7 +292,8 @@ export class HestiaComfortHomeCard extends LitElement {
   /** The full card: the rooms' advice in turn, then the last day, week or month like a light review. */
   private board(h:Home,slides:Slide[],tiles:ReturnType<typeof h2>,all:unknown[],outside:View[],floors:{name:string;mean:number|null;room_ids:string[]}[],
       season:{minimum:number;maximum:number}|undefined,o:{tile?:boolean;open?:boolean}={}){
-    const c=this.config!,st=this.state(),name=c.title||tt('Mon logement'),period=this.period??c.period??'day',data=this.periods?.[period];
+    const c=this.config!,st=this.state(),name=c.title||tt('Mon logement'),periodOf=(s:Section):Period=>this.period[s]??c.period??'day';
+    const dated=(s:Section)=>s==='themes'||s==='rooms_chart'||s==='curve',pick=(s:Section)=>(p:Period)=>{this.period={...this.period,[s]:p};};
     const legacy:Record<string,boolean|undefined>={rooms_chart:c.show_scale,rooms:c.show_rooms,details:c.show_details};
     // The old switches still hide a section until sections are chosen in the editor.
     const shown=c.sections??SHOWN_SECTIONS.filter(s=>legacy[s]!==false),folded=c.folded??FOLDED_SECTIONS;
@@ -307,19 +309,19 @@ export class HestiaComfortHomeCard extends LitElement {
     const start:Record<string,boolean>={rooms:c.rooms_open??false,details:c.details_open??false,more:c.more_open??false};
     const isOpen=(k:string)=>this.folds['sec-'+k]??start[k]??true;
     const flip=(k:string)=>()=>{this.folds={...this.folds,['sec-'+k]:!isOpen(k)};};
-    const summary:Record<Section,TemplateResult|string>={themes:periodWord(period),rooms_chart:periodWord(period),curve:periodWord(period),
+    const summary:Record<Section,TemplateResult|string>={themes:periodWord(periodOf('themes')),rooms_chart:periodWord(periodOf('rooms_chart')),curve:periodWord(periodOf('curve')),
       rooms:tileSummary(all.length,outside.length,'pièce'),details:''};
     const titles:Record<Section,string>={themes:tt('Bilan'),rooms_chart:tt('Températures'),curve:tt('Dedans et dehors'),rooms:tt('Pièces'),details:tt('Détails')};
     const body=(s:Section)=>{switch(s){
-      case 'themes':return themes(data,period);
-      case 'rooms_chart':return roomsChart({floors:chartFloors,data,period,outNow:h.outdoor_temperature});
-      case 'curve':return curve(data,period,bandRange);
+      case 'themes':{const p=periodOf(s);return themes(this.periods?.[p],p);}
+      case 'rooms_chart':{const p=periodOf(s);return roomsChart({floors:chartFloors,data:this.periods?.[p],period:p,outNow:h.outdoor_temperature});}
+      case 'curve':{const p=periodOf(s);return curve(this.periods?.[p],p,bandRange);}
       case 'rooms':return tiles;
       case 'details':{const rows=this.details(h);return rows.length?h2`<ul class="nc-list">${rows}</ul>`:h2`<p class="nh-empty">${tt('Rien de plus à signaler.')}</p>`;}
     }};
     const part=(s:Section)=>section({id:`${this.uid}-${s}`,title:titles[s],sum:summary[s],open:isOpen(s),onToggle:flip(s),body:()=>body(s),
-      // The period's switch sits on the review's line; the rooms that ask for something stay in sight folded.
-      extra:s==='themes'||(s==='rooms_chart'&&!open.includes('themes'))?tabs(period,p=>{this.period=p;}):nothing,keep:s==='rooms'?outside.map(r=>this.roomTile(r)):undefined});
+      // Each dated section has its own switch, only while open; the rooms that ask for something stay in sight folded.
+      extra:dated(s)&&isOpen(s)?tabs(periodOf(s),pick(s)):nothing,keep:s==='rooms'?outside.map(r=>this.roomTile(r)):undefined});
     const open=shown.filter(s=>!folded.includes(s)),more=shown.filter(s=>folded.includes(s)),first=slides[0];
     // The tile (6 November): folded, the same title line and banner as the full card; a tap unfolds the rest in place.
     if(o.tile&&!o.open)return html`<ha-card class="nc-c nh-tile" data-level=${first?.level??h.level} ?data-starting=${this.rooms.some(r=>r.starting)}>
@@ -329,8 +331,7 @@ export class HestiaComfortHomeCard extends LitElement {
         ${this.hero(h,slides,true)}
         ${open.map(part)}
         ${more.length?section({id:this.uid+'-more',title:tt('Plus de détails'),sum:more.length>1?tt('{n} sections',{n:more.length}):tt('{n} section',{n:more.length}),open:isOpen('more'),onToggle:flip('more'),
-          extra:!open.some(s=>s==='themes'||s==='rooms_chart')&&more.some(s=>s!=='rooms'&&s!=='details')?tabs(period,p=>{this.period=p;}):nothing,
-          body:()=>h2`<div class="nh-more">${more.map(s=>h2`<div class="nh-part"><div class="nh-more-h"><span class="nw-label">${titles[s]}</span><span>${summary[s]}</span></div>${body(s)}</div>`)}</div>`}):nothing}
+          body:()=>h2`<div class="nh-more">${more.map(s=>h2`<div class="nh-part"><div class="nh-more-h"><span class="nw-label">${titles[s]}</span>${dated(s)?tabs(periodOf(s),pick(s)):h2`<span>${summary[s]}</span>`}</div>${body(s)}</div>`)}</div>`}):nothing}
         ${o.tile?html`<span class="nc-handle" aria-hidden="true"></span>`:nothing}
       </div>
     </ha-card>`;

@@ -210,6 +210,6 @@ export const homeboardStyles=css`
   .nh-ticks { display:flex; justify-content:space-between; font-size:var(--nw-fs-label); opacity:.7; }
   .nh-empty { margin:0; font-size:var(--nw-fs-small); opacity:.75; }
   .nh-more { display:flex; flex-direction:column; gap:18px; padding-top:6px; }
-  .nh-more-h { display:flex; align-items:baseline; gap:8px; margin-bottom:2px; } .nh-more-h > span:last-child { font-size:var(--nw-fs-small); color:var(--nw-fg2); }
+  .nh-more-h { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:2px; } .nh-more-h > span:last-child { font-size:var(--nw-fs-small); color:var(--nw-fg2); }
   .nh-body > .nc-fsec { padding-top:14px; } .nh-body > .nc-fsec .nc-fsec-body { margin-top:12px; }
 `;
