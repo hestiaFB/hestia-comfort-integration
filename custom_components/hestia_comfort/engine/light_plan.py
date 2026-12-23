@@ -120,6 +120,34 @@ def snapshot(state, attributes):
     return kept
 
 
+# The looks Hestia-FB shows only for its advice: a light wearing one was changed by Hestia-FB, never set so by the person.
+ADVICE_LOOKS = ("benefit", "action", "airing", "urgent")
+
+
+def wears_advice(rule, kept):
+    """The light, as remembered, wears one of Hestia-FB's advice colours: it cannot be how the light was before Hestia-FB.
+    Kept as « before », it was put back every night at 22 h (23 December, the LED blinking orange all night)."""
+    if not kept.get("on") or kept.get("rgb_color") is None:
+        return False
+    looks = {**DEFAULT_LOOKS, **(rule.get("states") or {})}
+    return any(looks[k].get("colour") and looks[k].get("effect") not in ("keep", "off")
+               and _same_colour(kept["rgb_color"], rgb(looks[k]["colour"])) for k in ADVICE_LOOKS if k in looks)
+
+
+def _same_colour(a, b):
+    """The same colour, whatever its brightness: some lights give it back scaled to 255 (ESPHome, Hue)."""
+    def scaled(c):
+        top = max(c) or 1
+        return [v * 255 / top for v in c]
+    return all(abs(x - y) <= 3 for x, y in zip(scaled(list(a)), scaled(list(b))))
+
+
+def before(rule, state, attributes):
+    """How the light was before Hestia-FB, to put back later; off when it already wears an advice colour of Hestia-FB."""
+    kept = snapshot(state, attributes)
+    return {"on": False} if wears_advice(rule, kept) else kept
+
+
 def restore(kept):
     """The service call that puts a light back as `snapshot` saw it."""
     if not kept.get("on"):

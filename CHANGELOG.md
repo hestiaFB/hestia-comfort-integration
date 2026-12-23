@@ -1,3 +1,9 @@
+## 3.5.0b6 — La LED ne clignote plus en orange la nuit
+
+### Corrections
+
+- La nuit, la lumière qui suit les conseils pouvait clignoter en orange jusqu'au matin, sans aucune alerte. Quand un geste rallumait une lumière éteinte, Confort la relisait parfois avant qu'elle ait répondu. Il la croyait alors éteinte à la main, et retenait ensuite la couleur du geste comme sa couleur « d'avant ». À 22 h, la sécurité « jamais la nuit » remettait cette couleur. Maintenant, Confort attend la réponse de la lumière, et une couleur de ses conseils n'est jamais retenue comme couleur d'avant. Une lumière déjà touchée s'éteint simplement la nuit.
+
 ## 3.5.0b4 — Un choix Jour, Semaine, Mois dans chaque section
 
 ### Ce qui change
