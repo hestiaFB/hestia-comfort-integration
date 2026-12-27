@@ -28,12 +28,13 @@ const shown=[['repas','home'],['repas','full','salon'],['calme','home'],['reveil
   // The same with other settings (look.ts).
   ['calme','full','salon',{measure_style:'figures',show_calm:false,today_parts:['strip','range','shares'],week_parts:['note','days']}],['reveil','full','nord',{sections:['night','know'],night_parts:['note','strip','seven'],show_range:false}],
   ['repas','home',null,{rooms_shown:'all',rooms_order:'name',room_value:'week',nights_style:'seven',week_parts:['note','rooms'],show_outdoor:false}],['humide','mini','nord',{mini_values:['temperature','humidity','week','night']}],
-  ['repas','measures','salon',{show_title:false,measure_style:'figures'}],['repas','home_mini',null,{mini_values:['outdoor','week']}]];
+  ['repas','measures','salon',{show_title:false,measure_style:'figures'}],['repas','home_mini',null,{mini_values:['outdoor','week']}],['repas','tile','salon',null,1],['repas','home_tile',null,null,1]];
 const only=query.get('only');
-for(const [example,format,entry_id,settings] of shown.filter(s=>!only||s.join('-')===only)){
-  const figure=document.createElement('figure');figure.innerHTML=`<figcaption>${[example,format,entry_id,settings&&'réglée'].filter(Boolean).join(' · ')}</figcaption>`;
+for(const [example,format,entry_id,settings,open] of shown.filter(s=>!only||s.join('-')===only)){
+  const figure=document.createElement('figure');figure.innerHTML=`<figcaption>${[example,format,entry_id,settings&&'réglée',open&&'dépliée'].filter(Boolean).join(' · ')}</figcaption>`;
   const card=document.createElement('hestia-comfort-card');card.setConfig({type:'custom:hestia-comfort-card',format,...(entry_id?{entry_id}:{}),...settings,...(query.has('still')?{animations:false}:{})});
   card.hass=hass(examples[example]);figure.append(card);document.querySelector('main').append(figure);
+  if(open){while(!card.renderRoot?.querySelector('.prise'))await new Promise(done=>setTimeout(done,20));card.renderRoot.querySelector('.prise').click();}
 }
 document.body.dataset.ready='1';
 </script></body></html>

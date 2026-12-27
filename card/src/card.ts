@@ -35,6 +35,11 @@ export class HestiaComfortCard extends LitElement {
   /** The room shown over the page, or « home ». */
   @state() private shown?:string;
   @state() private unfolded=false;
+  /** The parts folded or opened by hand, kept while the page lives: the card's own, then the ones of the window over it. */
+  @state() private folds:Record<string,boolean>={};
+  @state() private overFolds:Record<string,boolean>={};
+  /** A tile shown with its parts. */
+  @state() private wide=false;
   /** The advice just answered « C'est voulu », until the next one comes. */
   @state() private noted:string|null=null;
   private live=new LiveView(v=>{this.view=v;this.problem=undefined;},code=>{this.problem=code;},()=>{this.view=undefined;});
@@ -80,18 +85,19 @@ export class HestiaComfortCard extends LitElement {
     if(this.shown&&dialog&&!dialog.open)dialog.showModal();
   }
   private acts=(modal=false):cards.Acts=>({noted:this.noted,all:this.unfolded||modal,unfold:()=>{this.unfolded=true;},
+    folds:modal?this.overFolds:this.folds,fold:(part,open)=>{if(modal)this.overFolds={...this.overFolds,[part]:open};else this.folds={...this.folds,[part]:open};},
     wanted:this.hass?.connection.sendMessagePromise?(a:Advice)=>void this.want(a):undefined,open:modal?undefined:entry=>this.popup(entry)});
   private async want(a:Advice){
     this.noted=a.room+a.subject;
     try{await this.hass!.connection.sendMessagePromise!({type:'hestia_comfort/respond',entry_id:a.room,subject:a.subject});}
     catch{this.noted=null;}
   }
-  private popup(what:string){this.opener=this.renderRoot.querySelector<HTMLElement>(':focus');this.shown=what;}
+  private popup(what:string){this.opener=this.renderRoot.querySelector<HTMLElement>(':focus');this.overFolds={};this.shown=what;}
   private close(){this.renderRoot?.querySelector<HTMLDialogElement>('dialog')?.close();this.shown=undefined;this.opener?.focus();this.opener=undefined;}
   private go(path:string){history.pushState(null,'',path);window.dispatchEvent(new CustomEvent('location-changed',{detail:{replace:false}}));}
   private press(which:'tap'|'hold'){
     const c=this.config!,what=pressOf(c,which);
-    if(what==='page')this.go(c.hold_path!);else if(what==='popup')this.popup(isHome(c.format,c.entry_id)?'home':'room');
+    if(what==='toggle')this.wide=!this.wide;else if(what==='page')this.go(c.hold_path!);else if(what==='popup')this.popup(isHome(c.format,c.entry_id)?'home':'room');
   }
   private down=(e:PointerEvent)=>{if(e.button)return;this.held=false;clearTimeout(this.timer);if(pressOf(this.config!,'hold')!=='none')this.timer=setTimeout(()=>{this.held=true;this.press('hold');},500);};
   private up=()=>clearTimeout(this.timer);
@@ -100,18 +106,18 @@ export class HestiaComfortCard extends LitElement {
     if(!(e.target as HTMLElement).closest('button,a'))this.press('tap');
   };
   private draw(now:Date):TemplateResult|null {
-    const c=this.config!,acts=this.acts(),v=this.view!,look=lookOf(c);
+    const c=this.config!,acts=this.acts(),v=this.view!,look=lookOf(c),open=pressOf(c,'tap')==='toggle'?this.wide:null;
     const title=c.title||(isHome(c.format,c.entry_id)?t('Mon logement'):v.title);
     switch(c.format){
       case 'home':return cards.homeCard(this.rooms,this.home!,title,look,acts);
-      case 'home_tile':return cards.homeTile(this.rooms,this.home!,title,look,acts);
+      case 'home_tile':return cards.homeTile(this.rooms,this.home!,title,look,acts,open);
       case 'home_list':return cards.homeList(this.rooms,c.title||t('Vos pièces'),look,acts);
       case 'home_mini':return cards.homeMini(this.rooms,this.home!,title,look);
       case 'home_alert':return cards.homeAlert(this.home!);
       case 'home_week':return cards.homeWeek(this.rooms,this.home!,title,look);
       case 'nights':return cards.nights(c.entry_id?[v]:this.rooms.filter((r):r is View=>!absent(r)),look);
       case 'full':return cards.room(v,title,look,acts,now);
-      case 'tile':return cards.tile(v,title,look,acts);
+      case 'tile':return cards.tile(v,title,look,acts,now,open);
       case 'mini':return cards.mini(v,title,look);
       case 'alert':return cards.alert(v,title);
       default:return cards.piece(v,title,c.format,look,now);
@@ -133,7 +139,7 @@ export class HestiaComfortCard extends LitElement {
     const tappable=pressOf(c,'tap')!=='none',dialog=html`<dialog aria-label=${t('Hestia Confort')} @close=${()=>{this.shown=undefined;}} @click=${(e:Event)=>{if(e.target===e.currentTarget)this.close();}}>
       <button type="button" class="fermer" aria-label=${t('Fermer')} @click=${()=>this.close()}>${icon('close')}</button>${this.over(now)}</dialog>`;
     if(!tappable&&pressOf(c,'hold')==='none')return html`${drawn}${dialog}`;
-    return html`<div class=${tappable?'prise':''} role=${tappable?'button':nothing} tabindex=${tappable?0:nothing} @click=${this.tap} @pointerdown=${this.down} @pointerup=${this.up} @pointerleave=${this.up} @pointercancel=${this.up}
+    return html`<div class=${tappable?'prise':''} role=${tappable?'button':nothing} aria-expanded=${pressOf(c,'tap')==='toggle'?String(this.wide):nothing} tabindex=${tappable?0:nothing} @click=${this.tap} @pointerdown=${this.down} @pointerup=${this.up} @pointerleave=${this.up} @pointercancel=${this.up}
       @contextmenu=${(e:Event)=>{if(this.held)e.preventDefault();}} @keydown=${(e:KeyboardEvent)=>{if(tappable&&e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();this.press('tap');}}}>${drawn}</div>${dialog}`;
   }
   private waiting(){

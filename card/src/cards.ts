@@ -10,7 +10,8 @@ import type {Look} from './look';
 import type {Advice,Home,NightLine,PartKey,Text,View,Week} from './types';
 
 /** What a card can do besides showing: « C'est voulu », opening a room, unfolding the list. */
-export interface Acts {wanted?:(a:Advice)=>void;noted:string|null;open?:(entry:string)=>void;all:boolean;unfold:()=>void}
+export interface Acts {wanted?:(a:Advice)=>void;noted:string|null;open?:(entry:string)=>void;all:boolean;unfold:()=>void;
+  /** The parts folded or opened by hand; the others are as the settings say. */ folds:Record<string,boolean>;fold:(part:string,open:boolean)=>void}
 
 /** « 11 h 40 », « 11:40 AM ». */
 export function clock(iso:string):string {
@@ -38,8 +39,14 @@ const small=(mood:string,body:unknown)=>html`<ha-card class="carte mini" data-c=
 const range=(v:View)=>v.today.low==null||v.today.high==null?'':t('{low} à {high} °C',{low:number(v.today.low),high:number(v.today.high)});
 const temperatureOf=(v:View)=>v.level.parts.temperature?.value??null;
 /** One part of a complete card, also a card of its own: its name, a word beside it, what it holds. */
-interface Block {name:string;aside?:string;body:unknown}
-const inside=(b:Block|null):Piece=>b?section(b.name,b.aside??'',b.body):nothing;
+interface Block {name:string;aside?:string;brief?:string;body:unknown}
+/** A part of a card, under a title that folds it; folded, `brief` says the essential beside the title. */
+function inside(key:string,b:Block|null,look:Look,acts:Acts):Piece {
+  if(!b)return nothing;
+  const open=acts.folds[key]??!look.folded.includes(key);
+  return html`<section class="sec ${open?'':'plie'}"><h3 class="t"><button type="button" class="nw-fold-head" aria-expanded=${open} @click=${()=>acts.fold(key,!open)}><b>${b.name}</b><span class="nw-sum">${(open?b.aside:b.brief)??''}</span><span class="nw-chevron">${icon('chevron')}</span></button></h3>
+    ${open?html`<div class="nw-panel">${b.body}</div>`:nothing}</section>`;
+}
 /** A part alone on its card; `title`: whose it is, in place of the word beside its name. */
 const alone=(b:Block|null,title:string,look:Look,empty:string)=>card('neutral',look.show_title
   ?section(b?.name??title,b?title:'',b?.body??html`<p class="nw-say">${empty}</p>`):b?html`<div class="nw-panel">${b.body}</div>`:html`<p class="nw-say">${empty}</p>`);
@@ -54,7 +61,7 @@ function why(v:View,look:Look):Block|null {
   // A room that is not heated has no level: no scale to compare it with.
   const body=v.heated?measured(v,look):null;if(!body)return null;
   const missing=v.level.unmeasured.includes('air')?t('L’air n’est pas mesuré.'):v.level.unmeasured.includes('temperature')?t('La température n’est pas mesurée.'):'';
-  return {name:t('Pourquoi'),aside:Object.keys(v.level.parts).length>1?t('la moins bonne compte'):'',body:html`${body}${missing?html`<p class="nw-say">${missing}</p>`:nothing}`};
+  return {name:t('Pourquoi'),brief:say(v.level.state),aside:Object.keys(v.level.parts).length>1?t('la moins bonne compte'):'',body:html`${body}${missing?html`<p class="nw-say">${missing}</p>`:nothing}`};
 }
 const seven=(l:NightLine[])=>html`<div class="sept">${[...l.slice(0,7)].reverse().map(n=>html`<span>${letter(n.letter)}${weekday(n.day)}</span>`)}</div>`;
 /** A note: its letter, how it went, and what goes with it. */
@@ -62,7 +69,7 @@ const note=(of:string,said:readonly [Text,Text|null]):TemplateResult=>html`<div 
 function night(v:View,look:Look):Block|null {
   const n=v.night;if(!n)return null;
   const at=(x:string)=>{const [h,m]=x.split(':').map(Number);return clock(new Date(2026,0,1,h,m).toISOString()).replace(/ h 00$/,' h');};
-  return {name:t('La nuit dernière'),aside:t('{from} à {to}',{from:at(n.from),to:at(n.to)}),
+  return {name:t('La nuit dernière'),brief:`${n.letter} · ${say(n.words[0])}`,aside:t('{from} à {to}',{from:at(n.from),to:at(n.to)}),
     body:html`<div class="suite">${pick(look.night_parts,{note:()=>note(n.letter,n.words),strip:()=>strip(n.strip,say(n.words[0])),seven:()=>seven(v.nights)})}</div>`};
 }
 /** The share of each level in a strip, in whole percents that add up to a hundred. */
@@ -75,11 +82,11 @@ export function sharesOf(slots:string):number[] {
 }
 function today(v:View,look:Look,now:Date):Block|null {
   if(!v.heated||!/\d/.test(v.today.strip))return null;
-  return {name:t('Aujourd’hui'),aside:t('jusqu’à {hour}',{hour:clock(now.toISOString())}),body:html`<div class="suite">${pick(look.today_parts,{
+  return {name:t('Aujourd’hui'),brief:range(v),aside:t('jusqu’à {hour}',{hour:clock(now.toISOString())}),body:html`<div class="suite">${pick(look.today_parts,{
     strip:()=>html`<div>${strip(v.today.strip,t('Niveau de confort de la journée'))}${hours()}</div>`,
     range:()=>range(v)?line(icon('temp'),t('Le plus bas et le plus haut'),'',range(v)):nothing,shares:()=>html`<div>${shares(sharesOf(v.today.strip))}</div>`})}</div>`};
 }
-const weekBlock=(w:Week,look:Look,more:Record<string,()=>Piece>):Block=>({name:t('Cette semaine'),
+const weekBlock=(w:Week,look:Look,more:Record<string,()=>Piece>):Block=>({name:t('Cette semaine'),brief:`${w.letter} · ${say(w.words[0])}`,
   body:html`<div class="suite">${pick(look.week_parts,{note:()=>note(w.letter,w.words),shares:()=>html`<div>${shares(w.shares)}</div>`,...more})}</div>`});
 /** The room's last seven days: the note, the share of each level, a strip a day. */
 const week=(v:View,look:Look):Block|null=>v.week?weekBlock(v.week,look,{days:()=>v.week!.days?html`<div class="semaine">${v.week!.days.map(d=>html`<span>${weekday(d.day)}</span>${strip(d.strip,weekday(d.day),true)}`)}<span></span>${hours()}</div>`:nothing}):null;
@@ -100,21 +107,25 @@ function know(v:View,look:Look,now:Date,beside=false):Block|null {
     outdoor:()=>v.outdoor==null?nothing:line(icon('temp'),t('Dehors'),'',number(v.outdoor)+' °C'),
     vmc:()=>v.vmc.slow||v.vmc.fast||v.vmc.running?line(icon('vmc'),t('Ventilation'),v.vmc.running?t('en marche'):v.vmc.fast?t('à faire tourner vite'):t('à faire tourner'),''):nothing,
     volume:()=>v.volume.length?line(icon('link'),t('Même air que'),v.volume.map(p=>p.title).join(', ')):nothing});
-  return list.length?{name:t('À savoir'),body:lines(list)}:null;
+  return list.length?{name:t('À savoir'),brief:v.openings.open.length?v.openings.open.join(', '):v.openings.total?v.openings.total>1?t('fenêtres fermées'):t('fenêtre fermée'):v.outdoor==null?'':t('{v} °C dehors',{v:number(v.outdoor)}),body:lines(list)}:null;
 }
 /** The advice; « Rien à faire » can be left out, a gesture or a problem never. */
 const advised=(a:Advice,where:string|null,look:Look,acts:Acts):Piece=>!look.show_calm&&a.subject==='nothing'&&a.gesture==='none'?nothing:banner(a,where,acts);
-export function room(v:View,title:string,look:Look,acts:Acts,now:Date):TemplateResult {
+function roomParts(v:View,look:Look,acts:Acts,now:Date):Piece[] {
   const shown=look.sections,parts:Record<string,()=>Block|null>={why:()=>why(v,look),night:()=>night(v,look),today:()=>today(v,look,now),week:()=>week(v,look),
     know:()=>know(v,look,now,shown.includes('why')&&look.measures.includes('humidity'))};
   // In the morning, a bedroom's night comes first: that is when it is read.
   const order=look.night_first&&v.night&&now.getHours()<12&&shown.includes('night')?['night',...shown.filter(s=>s!=='night')]:shown;
-  return card(tone(v.advice),html`${roomTop(v,title,look,range(v))}${advised(v.advice,elsewhere(v),look,acts)}${order.map(s=>inside(parts[s]?.()??null))}`);
+  return order.map(s=>inside(s,parts[s]?.()??null,look,acts));
 }
+export const room=(v:View,title:string,look:Look,acts:Acts,now:Date)=>card(tone(v.advice),html`${roomTop(v,title,look,range(v))}${advised(v.advice,elsewhere(v),look,acts)}${roomParts(v,look,acts,now)}`);
+/** The small bar under a tile: a tap unfolds it. */
+const grip=html`<span class="poignee" aria-hidden="true"></span>`;
 const roomTop=(v:View,title:string,look:Look,under:string)=>head(title,look.show_level?state(v.level):nothing,look.show_temperature?temperatureOf(v):null,look.show_range?under:'');
 /** The one line under a room's name: the gesture when there is one, else its state. */
 const saidOf=(v:View)=>acting(v.advice)&&(!v.advice.room||v.advice.room===v.entry_id)?`${say(v.advice.title)} · ${say(v.level.state)}`:say(v.level.state);
-export const tile=(v:View,title:string,look:Look,acts:Acts)=>card(tone(v.advice),html`${roomTop(v,title,look,v.level.cause&&!['cold','hot'].includes(v.level.cause)?say(v.level.measure):range(v))}${advised(v.advice,elsewhere(v),look,acts)}`);
+/** `open`: unfolded with its parts, null when it does not unfold. */
+export const tile=(v:View,title:string,look:Look,acts:Acts,now:Date,open:boolean|null)=>card(tone(v.advice),html`${roomTop(v,title,look,v.level.cause&&!['cold','hot'].includes(v.level.cause)?say(v.level.measure):range(v))}${advised(v.advice,elsewhere(v),look,acts)}${open===null?nothing:grip}${open?roomParts(v,look,acts,now):nothing}`);
 /** One line: the bars, the words, then the figures chosen, the first one large. */
 const single=(mood:string,level:number|null,title:string,said:string,values:TemplateResult[],look:Look)=>small(mood,html`${look.show_level?bars(level):nothing}<p><b>${title}</b>${look.mini_words?html`<small>${said}</small>`:nothing}</p>${values.length?html`<span class="vals">${values}</span>`:nothing}`);
 const val=(x:string)=>html`<span class="val">${x}</span>`;
@@ -179,12 +190,15 @@ function rows(rooms:Room[],look:Look,acts:Acts):Piece {
 }
 function roomsBlock(rooms:Room[],look:Look,acts:Acts,name=t('Vos pièces')):Block {
   const n=alive(listed(rooms,look)).filter(v=>(v.level.level??0)>=2).length;
-  return {name,aside:n?n>1?t('{n} inconfortables',{n}):t('1 inconfortable'):'',body:rows(rooms,look,acts)};
+  const said=n?n>1?t('{n} inconfortables',{n}):t('1 inconfortable'):'';
+  return {name,brief:said||t('{n} pièces',{n:listed(rooms,look).length}),aside:said,body:rows(rooms,look,acts)};
 }
 function lastNights(rooms:Room[],look:Look):Block|null {
   const list=alive(rooms).filter(v=>v.night);if(!list.length)return null;
-  if(look.nights_style==='seven')return {name:t('Nuits'),aside:t('cette semaine'),body:html`${sevenNights(list)}`};
-  return {name:t('La nuit dernière'),body:lines(list.map(v=>line(letter(v.night!.letter,true),v.title,[say(v.night!.words[0]),v.night!.words[1]&&v.night!.cause?say(v.night!.words[1]):''].filter(Boolean).join('. ').replace('..','.'))))};
+  // Folded, the bedroom that slept the least well.
+  const least=list.reduce((a,b)=>b.night!.letter>a.night!.letter?b:a),brief=`${least.night!.letter} · ${least.title}`;
+  if(look.nights_style==='seven')return {name:t('Nuits'),brief,aside:t('cette semaine'),body:html`${sevenNights(list)}`};
+  return {name:t('La nuit dernière'),brief,body:lines(list.map(v=>line(letter(v.night!.letter,true),v.title,[say(v.night!.words[0]),v.night!.words[1]&&v.night!.cause?say(v.night!.words[1]):''].filter(Boolean).join('. ').replace('..','.'))))};
 }
 /** The home's week; « rooms »: the note of each, the lowest first. */
 const homeWeekBlock=(rooms:Room[],home:Home,look:Look):Block|null=>home.week?weekBlock(home.week,look,{rooms:()=>{
@@ -198,11 +212,12 @@ function top(rooms:Room[],home:Home,title:string,look:Look,acts:Acts):TemplateRe
   return html`${head(title,n?html`<span class="nw-chip geste">${n>1?t('{n} gestes',{n}):t('1 geste')}</span>`:nothing,look.show_outdoor?outdoor(rooms):null,look.show_outdoor?t('dehors'):'')}
     ${a?advised(a,a.place??null,look,acts):html`<p class="nw-say">${t('Aucune pièce ne répond.')}</p>`}`;
 }
-export function homeCard(rooms:Room[],home:Home,title:string,look:Look,acts:Acts):TemplateResult {
+function homeParts(rooms:Room[],home:Home,look:Look,acts:Acts):Piece[] {
   const parts:Record<string,()=>Block|null>={rooms:()=>roomsBlock(rooms,look,acts),nights:()=>lastNights(rooms,look),week:()=>homeWeekBlock(rooms,home,look)};
-  return card(tone(home.advice),html`${top(rooms,home,title,look,acts)}${look.sections.map(s=>inside(parts[s]?.()??null))}`);
+  return look.sections.map(s=>inside(s,parts[s]?.()??null,look,acts));
 }
-export const homeTile=(rooms:Room[],home:Home,title:string,look:Look,acts:Acts)=>card(tone(home.advice),top(rooms,home,title,look,acts));
+export const homeCard=(rooms:Room[],home:Home,title:string,look:Look,acts:Acts)=>card(tone(home.advice),html`${top(rooms,home,title,look,acts)}${homeParts(rooms,home,look,acts)}`);
+export const homeTile=(rooms:Room[],home:Home,title:string,look:Look,acts:Acts,open:boolean|null)=>card(tone(home.advice),html`${top(rooms,home,title,look,acts)}${open===null?nothing:grip}${open?homeParts(rooms,home,look,acts):nothing}`);
 export function homeList(rooms:Room[],title:string,look:Look,acts:Acts):TemplateResult {
   const b=roomsBlock(rooms,look,acts,title);
   return card('neutral',look.show_title?section(b.name,b.aside??'',b.body,false):b.body);

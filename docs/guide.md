@@ -217,6 +217,8 @@ Sous les cartes, des groupes repliables règlent chaque partie :
 - **Fonctionnalités** : un appui et un appui long ouvrent la carte complète, une page de votre choix, ou rien.
 - **Visuel et performance** : l’effet verre dépoli et les animations.
 
+**Parties repliables** : sur les grandes cartes, un appui sur le titre d’une partie la replie ou la déplie. Repliée, elle garde l’essentiel à côté de son titre. Au départ, « Pourquoi » ou « Vos pièces » est ouvert et le reste est replié ; **Repliées au départ** change ce choix. Une tuile se déplie d’un appui, et un appui long ouvre la carte complète.
+
 Sans réglage, une carte montre tout ce qui est utile.
 
 La carte **Hestia Confort · bilan** montre le bilan du logement, résumé ou complet.

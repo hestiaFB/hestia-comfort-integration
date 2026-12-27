@@ -8,7 +8,7 @@ export const MEASURES=['temperature','humidity','co2','pm25','voc'] as const;
 const AIR=['co2','pm25','voc'];
 
 /** Lists to tick and to put in order. */
-export const LISTS=['sections','measures','night_parts','today_parts','week_parts','know_parts','mini_values'] as const;
+export const LISTS=['sections','folded','measures','night_parts','today_parts','week_parts','know_parts','mini_values'] as const;
 /** One value among some; the first one is the default. */
 export const CHOICES={measure_style:['scales','figures'],rooms_shown:['auto','all','uncomfortable'],rooms_order:['level','name'],room_value:['measure','temperature','week'],nights_style:['last','seven']} as const;
 /** On unless switched off. */
@@ -23,7 +23,7 @@ export const LOOK_KEYS:readonly string[]=[...LISTS,...Object.keys(CHOICES),...TO
 export function known(format:Format,key:ListKey):readonly string[] {
   const home=format.startsWith('home');
   switch(key){
-    case 'sections':return format==='home'?HOME_SECTIONS:ROOM_SECTIONS;
+    case 'sections':case 'folded':return home?HOME_SECTIONS:ROOM_SECTIONS;
     case 'measures':return format==='air'?AIR:MEASURES;
     case 'night_parts':return ['note','strip','seven'];
     case 'today_parts':return ['strip','range','shares'];
@@ -34,6 +34,8 @@ export function known(format:Format,key:ListKey):readonly string[] {
 }
 function usual(format:Format,key:ListKey):readonly string[] {
   switch(key){
+    // A complete card opens on what matters now; a tile that unfolds shows its parts as one line each.
+    case 'folded':return known(format,key).filter(x=>format==='tile'||format==='home_tile'||(x!=='why'&&x!=='rooms'));
     case 'night_parts':return ['note','strip'];
     case 'today_parts':return ['strip'];
     case 'week_parts':return format==='week'?['note','days']:['note','shares'];
@@ -57,12 +59,12 @@ export function lookOf(config:Partial<Config>&{format:Format}):Look {
   return look as unknown as Look;
 }
 /** Drops what this shape does not know: a setting of 3.x, a typo in the YAML. An empty list means « the usual », except
- *  on a line, which can do without any figure. */
+ *  for the parts folded at first and the figures of a line: none is a choice. */
 export function cleanLook(config:Record<string,unknown>,format:Format){
   for(const key of LISTS){
     const value=config[key];if(value===undefined)continue;
     const kept=Array.isArray(value)?[...new Set(value)].filter(x=>known(format,key).includes(x)):null;
-    if(kept&&(kept.length||(key==='mini_values'&&!(value as unknown[]).length)))config[key]=kept;else delete config[key];
+    if(kept&&(kept.length||((key==='mini_values'||key==='folded')&&!(value as unknown[]).length)))config[key]=kept;else delete config[key];
   }
   for(const key of Object.keys(CHOICES) as ChoiceKey[])if(!(CHOICES[key] as readonly unknown[]).includes(config[key]))delete config[key];
   for(const key of TOGGLES)if(typeof config[key]!=='boolean')delete config[key];

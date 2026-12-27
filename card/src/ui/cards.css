@@ -19,6 +19,9 @@
 .rangee button{min-height:44px;padding:0 16px;border-radius:var(--nw-radius-pill);border:1px solid var(--nw-frame-line);background:color-mix(in srgb,var(--nw-bg) 60%,transparent);font-weight:600;cursor:pointer}
 .icon{width:18px;height:18px;flex:none}.icon.grand{width:26px;height:26px}
 .sec{display:grid;gap:10px}.sec>.t{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 4px}.sec>.t h3{font-size:var(--nw-fs-title);font-weight:700;letter-spacing:-.01em}.sec>.t span{font-size:var(--nw-fs-small);color:var(--nw-fg2);text-align:right}
+.sec>.t{margin:0}.sec>.t .nw-fold-head{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:36px;cursor:pointer;-webkit-tap-highlight-color:transparent}.sec .nw-fold-head b{font-size:var(--nw-fs-title);font-weight:700;letter-spacing:-.01em;flex:none}.sec .nw-fold-head .nw-sum{flex:1;text-align:left;font-weight:400;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec .nw-fold-head:focus-visible{outline:2px solid var(--nw-accent);outline-offset:3px;border-radius:8px}.sec.plie{border-top:1px solid var(--nw-line-soft);padding-top:12px;margin-top:-4px}
+.poignee{justify-self:center;width:42px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--nw-fg) 22%,transparent);margin:-4px 0 -2px}
 .niv{display:inline-flex;gap:3px;flex:none}.niv i{width:5px;height:14px;border-radius:2px;background:color-mix(in srgb,var(--nw-fg) 14%,transparent)}.niv i.o{background:color-mix(in oklab,var(--t) 88%,var(--nw-fg))}
 .lignes{display:grid}.lignes>*+*{border-top:1px solid var(--nw-line-soft)}
 .ligne{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;text-align:left}.lignes>:first-child>.ligne,.lignes>.ligne:first-child{padding-top:2px}.lignes>:last-child>.ligne,.lignes>.ligne:last-child{padding-bottom:2px}

@@ -27,7 +27,7 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
 /** The words of a Lit template, as shown. */
 const flat=x=>x==null||typeof x==='symbol'||typeof x==='function'?'':Array.isArray(x)?x.map(flat).join(''):typeof x==='object'?x.strings?x.strings.map((s,i)=>s+(i<x.values.length?flat(x.values[i]):'')).join(''):'':String(x);
 const words=x=>flat(x).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
-const acts={noted:null,all:false,unfold(){},wanted(){},open(){}},now=new Date(2026,11,20,13,20);
+const acts={noted:null,all:false,unfold(){},wanted(){},open(){},folds:{},fold(){}},every={...{noted:null,all:false,unfold(){},wanted(){},open(){},fold(){}},folds:Object.fromEntries(['rooms','nights','why','night','today','week','know'].map(k=>[k,true]))},now=new Date(2026,11,20,13,20);
 /** A shape's settings: its usual ones with some changed; and « both », the usual ones, then everything else chosen. */
 const full=change=>({...plain('full'),...change});
 const both=format=>[plain(format),{...plain(format),...Object.fromEntries(LISTS.map(k=>[k,[...known(format,k)].reverse()])),...Object.fromEntries(Object.entries(CHOICES).map(([k,v])=>[k,v.at(-1)])),
@@ -77,12 +77,13 @@ test('every shape has its kind once, and the home’s ask for no room',()=>{
   assert.ok(isHome('home_mini')&&isHome('nights')&&!isHome('nights','a')&&!isHome('tile'));
 });
 test('a tap opens the full card, except on a card that already shows everything',()=>{
-  assert.equal(pressOf({format:'tile'},'tap'),'popup');assert.equal(pressOf({format:'home'},'tap'),'none');assert.equal(pressOf({format:'tile'},'hold'),'none');
+  assert.equal(pressOf({format:'tile'},'tap'),'toggle');assert.equal(pressOf({format:'mini'},'tap'),'popup');assert.equal(pressOf({format:'home'},'tap'),'none');assert.equal(pressOf({format:'tile'},'hold'),'popup');assert.equal(pressOf({format:'mini'},'hold'),'none');
+  assert.equal(cleanConfig({format:'mini',tap_action:'toggle'}).tap_action,undefined);assert.equal(cleanConfig({format:'tile',hold_action:'toggle'}).hold_action,undefined);
   assert.equal(pressOf({format:'tile',tap_action:'page'},'tap'),'none');assert.equal(pressOf({format:'tile',tap_action:'page',hold_path:'/x'},'tap'),'page');
 });
 test('the editor saves only what was chosen',()=>{
   const c=cleanConfig({type:'custom:hestia-comfort-card',format:'full',entry_id:'a'});
-  assert.deepEqual(saved(c,{title:'',sections:['why','night','today','week','know'],tap_action:'none',hold_action:'none',glass_effect:true,animations:true}),c);
+  assert.deepEqual(saved(c,{title:'',sections:['why','night','today','week','know'],folded:['night','today','week','know'],tap_action:'none',hold_action:'none',glass_effect:true,animations:true}),c);
   assert.deepEqual(saved(c,{sections:['know'],glass_effect:false}),{...c,sections:['know'],glass_effect:false});
   assert.deepEqual(roomChoices([{entry_id:'b',title:'Salon'},{entry_id:'a',title:'Bureau'}]).map(x=>x.label),['Bureau','Salon']);
 });
@@ -105,13 +106,13 @@ test('the form keeps the order, and saves the rooms left out, not those kept',()
 // ---- What the cards say ----
 
 test('the home says its one advice, then the rooms, the least comfortable first',()=>{
-  const {rooms,home}=examples.repas,shown=words(cards.homeCard(rooms,home,'Mon logement',plain('home'),acts));
+  const {rooms,home}=examples.repas,shown=words(cards.homeCard(rooms,home,'Mon logement',plain('home'),every));
   assert.match(shown,/1 geste .*Salon Aérez L’air est chargé : 1 620 ppm/);
   assert.match(shown,/Salon Aérez · inconfortable, air chargé .* Bureau acceptable, un peu frais .* Garage non chauffé, sans niveau .* Et 2 pièces confortables/);
   assert.match(shown,/Chambre nord Air renfermé les trois quarts de la nuit/);
 });
 test('« Rien à faire » keeps the measure when a limit is passed',()=>{
-  assert.match(words(cards.tile(room('canicule','salon'),'Salon',plain('tile'),acts)),/Rien à faire Il fait chaud : 28,6 °C/);
+  assert.match(words(cards.tile(room('canicule','salon'),'Salon',plain('tile'),acts,now,false)),/Rien à faire Il fait chaud : 28,6 °C/);
 });
 test('a room’s scales keep their order: what is felt first, then the air',()=>{
   const said=words(cards.room(room('fumee','cuisine'),'x',full({sections:['why']}),acts,now)),at=['Température','Humidité','CO₂','Particules','Odeurs'].map(x=>said.indexOf(x));
@@ -123,10 +124,10 @@ test('an unheated room has neither level nor scale, and says why',()=>{
 });
 test('what is not measured is said',()=>{assert.match(words(cards.room(room('thermometre','amis'),'x',full({sections:['why']}),acts,now)),/L’air n’est pas mesuré/);});
 test('a room sharing the air of another names the one the advice is about',()=>{
-  assert.match(words(cards.tile(room('partage','cuisine'),'Cuisine',plain('tile'),acts)),/Confortable .* Salon Aérez/);
+  assert.match(words(cards.tile(room('partage','cuisine'),'Cuisine',plain('tile'),acts,now,false)),/Confortable .* Salon Aérez/);
 });
 test('« Rien à faire » can be left out, a gesture never',()=>{
-  const quiet={show_calm:false},of=(v)=>words(cards.tile(v,'x',{...plain('tile'),...quiet},acts));
+  const quiet={show_calm:false},of=(v)=>words(cards.tile(v,'x',{...plain('tile'),...quiet},acts,now,false));
   assert.doesNotMatch(of(room('calme','bureau')),/Rien à faire/);assert.match(of(room('repas','salon')),/Aérez/);assert.match(of(room('muets','salon')),/Mesures en attente/);
   assert.match(words(cards.homeCard(examples.repas.rooms,examples.repas.home,'x',{...plain('home'),...quiet,rooms_hidden:['salon']},acts)),/Aérez/);
 });
@@ -139,11 +140,21 @@ test('the rooms are chosen, sorted and valued as asked',()=>{
   assert.doesNotMatch(of({room_value:'temperature'}),/Vos pièces.*1 620 ppm/);
 });
 test('the humidity is said once, wherever it is chosen',()=>{
-  const v=room('repas','salon'),count=l=>words(cards.room(v,'x',full(l),acts,now)).split('Humidité').length-1;
+  const v=room('repas','salon'),count=l=>words(cards.room(v,'x',full(l),every,now)).split('Humidité').length-1;
   assert.equal(count({}),1);assert.equal(count({measures:['temperature']}),1);assert.equal(count({sections:['know']}),1);assert.equal(count({sections:['why']}),1);
 });
 test('the shares of a day add up to a hundred',()=>{
   assert.deepEqual(cards.sharesOf('000111222--x'),[34,33,33,0]);assert.deepEqual(cards.sharesOf('---'),[0,0,0,0]);
+});
+test('a part folds under its title, and still says the essential',()=>{
+  const v=room('reveil','nord'),afternoon=new Date(2026,11,20,15),of=(folds,change={})=>words(cards.room(v,'x',full(change),{...acts,folds},afternoon));
+  assert.match(of({}),/Pourquoi la moins bonne compte .*Température .*La nuit dernière D · Air renfermé les trois quarts de la nuit .*Aujourd’hui .*Cette semaine B · /);
+  assert.doesNotMatch(of({}),/22 h à 7 h/);assert.match(of({night:true}),/22 h à 7 h/);assert.match(of({why:false}),/Pourquoi confortable/);
+  assert.match(of({},{folded:[]}),/22 h à 7 h/);assert.deepEqual(lookOf(cleanConfig({format:'full',folded:[]})).folded,[]);
+});
+test('a tile shows its parts only once unfolded',()=>{
+  const of=open=>words(cards.tile(room('repas','salon'),'x',plain('tile'),acts,now,open));
+  assert.doesNotMatch(of(false),/Pourquoi/);assert.match(of(true),/Pourquoi inconfortable, air chargé .*À savoir/);
 });
 test('an alert card shows only a gesture to make',()=>{
   assert.ok(cards.alert(room('pluie','sud'),'x'));assert.equal(cards.alert(room('pluie','bureau'),'x'),null);
@@ -156,9 +167,9 @@ test('a bedroom’s night comes first in the morning only',()=>{
 test('every card of every invented home can be drawn',()=>{
   for(const {rooms,home} of Object.values(examples)){
     const all=[...rooms,{version:2,entry_id:'z',title:'Muette',unavailable:true}];
-    for(const card of [...both('home').map(l=>cards.homeCard(all,home,'x',l,acts)),...both('home_tile').map(l=>cards.homeTile(all,home,'x',l,acts)),...both('home_list').map(l=>cards.homeList(all,'x',l,acts)),
+    for(const card of [...both('home').map(l=>cards.homeCard(all,home,'x',l,every)),...both('home_tile').map(l=>cards.homeTile(all,home,'x',l,every,true)),...both('home_list').map(l=>cards.homeList(all,'x',l,acts)),
       ...both('home_mini').map(l=>cards.homeMini(all,home,'x',l)),...both('nights').map(l=>cards.nights(rooms,l)),...both('home_week').map(l=>cards.homeWeek(all,home,'x',l)),
-      ...rooms.flatMap(v=>[...both('full').map(l=>cards.room(v,'x',l,acts,now)),...both('tile').map(l=>cards.tile(v,'x',l,acts)),...both('mini').map(l=>cards.mini(v,'x',l)),
+      ...rooms.flatMap(v=>[...both('full').map(l=>cards.room(v,'x',l,every,now)),...both('tile').map(l=>cards.tile(v,'x',l,every,now,true)),...both('mini').map(l=>cards.mini(v,'x',l)),
         ...KINDS.piece.filter(f=>!isHome(f,'a')&&f!=='nights').flatMap(f=>both(f).map(l=>cards.piece(v,'x',f,l,now)))])])
       assert.doesNotMatch(words(card),/undefined|NaN|null|\[object/);
   }

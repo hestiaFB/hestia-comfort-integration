@@ -49,8 +49,10 @@ const REPLACED:Record<string,Format>={intermediate:'tile',feel:'temperature',ope
 /** The home card's own names (hestia-comfort-home-card, no longer offered). */
 const HOME_NAMES:Record<string,Format>={full:'home',tile:'home_tile',list:'home_list',mini:'home_mini',alert:'home_alert'};
 
-export const PRESSES=['popup','page','none'] as const;
+export const PRESSES=['toggle','popup','page','none'] as const;
 export type Press=typeof PRESSES[number];
+/** A tile unfolds in place, as Hestia Weather's. */
+export const unfolds=(f:Format)=>f==='tile'||f==='home_tile';
 
 export interface Config extends Partial<Look> {
   type:string;entry_id?:string;title?:string;format:Format;theme?:'auto'|'light'|'dark';
@@ -60,7 +62,7 @@ export type Input=Omit<Partial<Config>,'format'>&{format?:string};
 /** The settings of 3.x that no longer mean anything: dropped, so that a card saved again stays short. */
 const GONE=['conseil','modules','show_scale','show_measures','show_details','measures_open','details_open','rotate','banner_blocks','scale_marks','tile_chips','tile_blocks',
   'now_blocks','show_horizon','horizon_mode','horizon_subjects','show_insights','insight_topics','insight_groups','insight_max','detail_rows','piece_style','rooms_open','show_rooms',
-  'more_open','list_order','folded','period','hero_temperature'];
+  'more_open','list_order','period','hero_temperature'];
 
 export function cleanConfig(input:Input|undefined,home=false):Config {
   if(!input||typeof input!=='object')throw new Error(t('Réglages de la carte invalides.'));
@@ -70,14 +72,16 @@ export function cleanConfig(input:Input|undefined,home=false):Config {
   const format=named as Format;
   const next:Record<string,unknown>={...input,type:'custom:hestia-comfort-card',format};
   for(const key of GONE)delete next[key];
-  for(const key of ['tap_action','hold_action'] as const)if(!PRESSES.includes(input[key] as Press))delete next[key];
+  for(const key of ['tap_action','hold_action'] as const)if(!PRESSES.includes(input[key] as Press)||(input[key]==='toggle'&&(key==='hold_action'||!unfolds(format))))delete next[key];
   cleanLook(next,format);
   return next as unknown as Config;
 }
-/** What a tap and a long press do. The complete cards already show everything: nothing by default. */
+/** What a tap and a long press do. The complete cards already show everything: nothing by default. A tile
+ *  unfolds on a tap and opens the complete card on a long press. */
 export function pressOf(c:Config,press:'tap'|'hold'):Press {
   const set=press==='tap'?c.tap_action:c.hold_action,complete=c.format==='home'||c.format==='full';
   if(set==='page'&&!c.hold_path)return 'none';
+  if(unfolds(c.format))return set??(press==='hold'?'popup':'toggle');
   return set??(complete||press==='hold'?'none':'popup');
 }
 

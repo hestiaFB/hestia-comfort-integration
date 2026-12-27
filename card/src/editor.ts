@@ -1,15 +1,15 @@
 import {LitElement,html,css,nothing} from 'lit';
 import {property,state} from 'lit/decorators.js';
 import {t,fr,setLanguage} from './i18n';
-import {cleanConfig,isHome,kindOf,pressOf,KINDS,type Config,type Entry,type Format,type HomeAssistant,type Input,type Kind} from './types';
+import {cleanConfig,isHome,kindOf,pressOf,unfolds,KINDS,type Config,type Entry,type Format,type HomeAssistant,type Input,type Kind} from './types';
 import {CHOICES,LISTS,LOOK_KEYS,dropPlain,known,lookOf,placed,type ChoiceKey,type ListKey,type ToggleKey} from './look';
 
 /* The editor, laid out as Hestia Weather's: the kind of card, its shape as a tile, then folding groups for what the shape allows. */
 const FORMAT_INFO:Record<Format,[string,string,string]>={
   home:['mdi:home-outline',fr('Mon logement'),fr('le conseil du moment, les pièces, la nuit, la semaine')],
   full:['mdi:page-layout-body',fr('Pièce complète'),fr('le conseil, pourquoi, la nuit, la journée, la semaine')],
-  home_tile:['mdi:home-variant-outline',fr('Tuile du logement'),fr('le conseil du moment, rien d’autre')],
-  tile:['mdi:dock-window',fr('Tuile d’une pièce'),fr('le conseil et le niveau de la pièce')],
+  home_tile:['mdi:home-variant-outline',fr('Tuile du logement'),fr('le conseil du moment ; un appui la déplie')],
+  tile:['mdi:dock-window',fr('Tuile d’une pièce'),fr('le conseil et le niveau ; un appui la déplie')],
   measures:['mdi:gauge',fr('Mesures'),fr('température, humidité et air d’une pièce')],
   temperature:['mdi:thermometer',fr('Température'),fr('la température d’une pièce')],
   humidity:['mdi:water-percent',fr('Humidité'),fr('l’humidité d’une pièce')],
@@ -28,15 +28,15 @@ const FORMAT_INFO:Record<Format,[string,string,string]>={
 const KIND_LABELS:Record<Kind,string>={large:fr('Grandes cartes : le logement, une pièce complète et les tuiles'),
   piece:fr('À la carte : mesures, température, humidité, air, aujourd’hui, nuit, semaine, à savoir, vos pièces'),small:fr('Petites cartes : une ligne ou une alerte')};
 /** One line under the tiles, for the kind. */
-const KIND_NOTES:Record<Kind,string>={large:fr('Chaque partie se règle dans les groupes ci-dessous.'),piece:fr('Chaque carte reprend une partie de la complète, à poser où vous voulez.'),
+const KIND_NOTES:Record<Kind,string>={large:fr('Un appui sur un titre replie sa partie. Un appui sur une tuile la déplie.'),piece:fr('Chaque carte reprend une partie de la complète, à poser où vous voulez.'),
   small:fr('Une ligne discrète, ou une alerte qui ne se montre que si besoin.')};
 const LABELS:Record<string,string>={kind:fr('Type de carte'),entry_id:fr('Pièce'),title:fr('Titre (facultatif)'),sections:fr('Ce qui est affiché, dans l’ordre'),tap_action:fr('Appui'),hold_action:fr('Appui long'),
   hold_path:fr('Page à ouvrir'),glass_effect:fr('Effet verre dépoli'),animations:fr('Animations'),
-  measures:fr('Mesures, dans l’ordre'),night_parts:fr('Contenu'),today_parts:fr('Contenu'),week_parts:fr('Contenu'),know_parts:fr('Contenu'),mini_values:fr('Valeurs de la ligne'),
+  folded:fr('Repliées au départ'),measures:fr('Mesures, dans l’ordre'),night_parts:fr('Contenu'),today_parts:fr('Contenu'),week_parts:fr('Contenu'),know_parts:fr('Contenu'),mini_values:fr('Valeurs de la ligne'),
   measure_style:fr('Présentation'),rooms_shown:fr('Pièces affichées'),rooms_order:fr('Ordre'),room_value:fr('À droite de chaque pièce'),nights_style:fr('Présentation'),rooms:fr('Pièces de la liste'),
   show_level:fr('Niveau de confort'),show_temperature:fr('Température en grand'),show_range:fr('Le petit texte sous la température'),show_outdoor:fr('Température dehors'),show_calm:fr('« Rien à faire »'),
   show_title:fr('Titre de la carte'),night_first:fr('En premier le matin'),mini_words:fr('L’état en mots')};
-const HELP:Record<string,string>={glass_effect:fr('À couper sur une tablette lente.'),hold_path:fr('Par exemple /lovelace/confort.'),
+const HELP:Record<string,string>={folded:fr('Un appui sur le titre d’une partie la replie ou la déplie.'),glass_effect:fr('À couper sur une tablette lente.'),hold_path:fr('Par exemple /lovelace/confort.'),
   sections:fr('Cochez les parties à montrer et faites glisser pour changer l’ordre. Chacune a son groupe en dessous.'),
   show_calm:fr('Décoché, le conseil n’apparaît que s’il y a quelque chose à faire. Un geste à faire reste toujours visible.'),
   show_range:fr('Les extrêmes du jour ou, sur une tuile, la mesure en cause.'),
@@ -46,7 +46,7 @@ const HELP:Record<string,string>={glass_effect:fr('À couper sur une tablette le
   mini_values:fr('La première est en grand. Deux ou trois suffisent sur un téléphone.'),
   show_title:fr('Décoché, la carte ne montre que son contenu.')};
 /** What each list can hold, in words. */
-const WORDS:Record<Exclude<ListKey,'mini_values'|'sections'>,Record<string,string>>={
+const WORDS:Record<Exclude<ListKey,'mini_values'|'sections'|'folded'>,Record<string,string>>={
   measures:{temperature:fr('Température'),humidity:fr('Humidité'),co2:fr('CO₂'),pm25:fr('Particules'),voc:fr('Odeurs (COV)')},
   night_parts:{note:fr('La note et sa cause'),strip:fr('La nuit heure par heure'),seven:fr('Les sept dernières nuits')},
   today_parts:{strip:fr('La journée heure par heure'),range:fr('La température la plus basse et la plus haute'),shares:fr('La part de chaque niveau')},
@@ -64,8 +64,7 @@ const CHOICE_WORDS:Record<ChoiceKey,Record<string,string>>={
 const PART_GROUPS:Record<string,[string,string[]]>={why:['mdi:help-circle-outline',['measures','measure_style']],night:['mdi:weather-night',['night_parts','night_first']],today:['mdi:calendar-today',['today_parts']],
   week:['mdi:calendar-week',['week_parts']],know:['mdi:information-outline',['know_parts']],rooms:['mdi:sofa-outline',['rooms','rooms_shown','rooms_order','room_value']],nights:['mdi:weather-night',['nights_style']]};
 /** What the other shapes hold: one group, « Contenu ». */
-const CONTENT:Partial<Record<Format,string[]>>={home_tile:['show_outdoor','show_calm'],tile:['show_level','show_temperature','show_range','show_calm'],
-  measures:['measures','measure_style','show_title'],temperature:['measure_style','show_title'],humidity:['measure_style','show_title'],air:['measures','measure_style','show_title'],
+const CONTENT:Partial<Record<Format,string[]>>={ measures:['measures','measure_style','show_title'],temperature:['measure_style','show_title'],humidity:['measure_style','show_title'],air:['measures','measure_style','show_title'],
   today:['today_parts','show_title'],night:['night_parts','show_title'],week:['week_parts','show_title'],know:['know_parts','show_title'],
   home_list:[...PART_GROUPS.rooms[1],'show_title'],nights:['show_title'],home_week:['week_parts','show_title'],
   mini:['mini_values','show_level','mini_words'],home_mini:['mini_values','show_level','mini_words']};
@@ -117,8 +116,8 @@ export class ComfortEditor extends LitElement {
     const f=this.config!.format,options=(list:readonly string[],words:Record<string,string>)=>list.map(value=>({value,label:t(words[value])}));
     if(name==='rooms')return {name,selector:{select:{multiple:true,mode:'list',options:roomChoices(this.entries)}}};
     if((LISTS as readonly string[]).includes(name)){
-      const key=name as ListKey,words=key==='sections'?SECTION_WORDS:key==='mini_values'?VALUE_WORDS:WORDS[key];
-      return {name,selector:{select:{multiple:true,reorder:true,mode:'list',options:options(known(f,key),words)}}};
+      const key=name as ListKey,words=key==='sections'||key==='folded'?SECTION_WORDS:key==='mini_values'?VALUE_WORDS:WORDS[key];
+      return {name,selector:{select:{multiple:true,reorder:key!=='folded',mode:'list',options:options(known(f,key),words)}}};
     }
     if(name in CHOICES)return {name,required:true,selector:{select:{mode:'dropdown',options:options(CHOICES[name as ChoiceKey],CHOICE_WORDS[name as ChoiceKey])}}};
     return {name:name as ToggleKey,selector:{boolean:{}}};
@@ -130,14 +129,14 @@ export class ComfortEditor extends LitElement {
     const fields=(names:string[])=>names.map(n=>this.field(n)),press=(name:string,options:[string,string][])=>({name,required:true,selector:{select:{mode:'dropdown',options:options.map(([value,label])=>({value,label:t(label)}))}}});
     if(!isHome(f,'x')){const all=f==='nights'?[{value:'',label:t('Toutes les chambres')}]:[];form.push({name:'entry_id',selector:{select:{mode:'dropdown',options:[...all,...roomChoices(this.entries)]}}});}
     if(!['nights','home_alert'].includes(f))form.push({name:'title',selector:{text:{}}});
-    if(f==='home'||f==='full'){
-      form.push(group(t('Contenu'),'mdi:view-list-outline',fields(['sections']),true),
-        group(t('Haut de la carte'),'mdi:page-layout-header',fields(f==='home'?['show_outdoor','show_calm']:['show_level','show_temperature','show_range','show_calm'])),
+    if(f==='home'||f==='full'||unfolds(f)){
+      form.push(group(unfolds(f)?t('Contenu de la tuile dépliée'):t('Contenu'),'mdi:view-list-outline',fields(['sections','folded']),true),
+        group(t('Haut de la carte'),'mdi:page-layout-header',fields(isHome(f)?['show_outdoor','show_calm']:['show_level','show_temperature','show_range','show_calm'])),
         ...look.sections.map(s=>group(t(SECTION_WORDS[s]),PART_GROUPS[s][0],fields(PART_GROUPS[s][1]))));
     }else if(CONTENT[f])form.push(group(t('Contenu'),'mdi:view-list-outline',fields(CONTENT[f]!),true));
-    const presses:[string,string][]=[...(f==='home'||f==='full'?[]:[['popup',fr('Ouvrir la carte complète')] as [string,string]]),['page',fr('Ouvrir une page')],['none',fr('Rien')]];
+    const presses:[string,string][]=[...(unfolds(f)?[['toggle',fr('Déplier ou replier la tuile')] as [string,string]]:[]),...(f==='home'||f==='full'?[]:[['popup',fr('Ouvrir la carte complète')] as [string,string]]),['page',fr('Ouvrir une page')],['none',fr('Rien')]];
     const asks=c.tap_action==='page'||c.hold_action==='page';
-    form.push(group(t('Fonctionnalités'),'mdi:tune-variant',[press('tap_action',presses),press('hold_action',presses),...(asks?[{name:'hold_path',selector:{text:{}}}]:[])]),
+    form.push(group(t('Fonctionnalités'),'mdi:tune-variant',[press('tap_action',presses),press('hold_action',presses.filter(([v])=>v!=='toggle')),...(asks?[{name:'hold_path',selector:{text:{}}}]:[])]),
       group(t('Visuel et performance'),'mdi:palette-outline',fields(['glass_effect','animations'])));
     return form;
   }

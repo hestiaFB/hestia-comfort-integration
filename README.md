@@ -66,7 +66,7 @@ Une seule carte, **Hestia Confort**, dans plusieurs formats :
 - **À la carte** : mesures, température, humidité, air, aujourd’hui, nuit, semaine, à savoir, vos pièces.
 - **Petites cartes** : une ligne, ou une alerte visible seulement s’il y a un geste à faire.
 
-Chaque partie d’une carte se règle dans l’éditeur : ce qu’elle montre, dans quel ordre et sous quelle forme.
+Chaque partie d’une carte se règle dans l’éditeur : ce qu’elle montre, dans quel ordre et sous quelle forme. Les parties des grandes cartes se replient d’un appui sur leur titre, et une tuile se déplie d’un appui.
 
 La couleur dit s’il y a quelque chose à faire :
 
