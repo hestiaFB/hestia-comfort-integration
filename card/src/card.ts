@@ -82,6 +82,8 @@ export class HestiaComfortCard extends LitElement {
     this.setAttribute('theme',forced??(this.hass?.themes?.darkMode===false?'light':'dark'));
     if(forced)this.setAttribute('forced',forced);else this.removeAttribute('forced');
     this.toggleAttribute('still',c?.animations===false);
+    // The muted colours come from the charter, on this attribute (27 December).
+    if(c?.couleurs==='tamisees')this.setAttribute('couleurs','tamisees');else this.removeAttribute('couleurs');
     const dialog=this.renderRoot.querySelector<HTMLDialogElement>('dialog');
     if(this.shown&&dialog&&!dialog.open)dialog.showModal();
   }

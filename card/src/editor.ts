@@ -31,12 +31,12 @@ const KIND_LABELS:Record<Kind,string>={large:fr('Grandes cartes : le logement, u
 const KIND_NOTES:Record<Kind,string>={large:fr('Un appui sur un titre replie sa partie. Un appui sur une tuile la déplie.'),piece:fr('Chaque carte reprend une partie de la complète, à poser où vous voulez.'),
   small:fr('Une ligne discrète, ou une alerte qui ne se montre que si besoin.')};
 const LABELS:Record<string,string>={kind:fr('Type de carte'),entry_id:fr('Pièce'),title:fr('Titre (facultatif)'),sections:fr('Ce qui est affiché, dans l’ordre'),tap_action:fr('Appui'),hold_action:fr('Appui long'),
-  hold_path:fr('Page à ouvrir'),animations:fr('Animations'),
+  hold_path:fr('Page à ouvrir'),animations:fr('Animations'),couleurs:fr('Couleurs'),
   folded:fr('Repliées au départ'),measures:fr('Mesures, dans l’ordre'),night_parts:fr('Contenu'),today_parts:fr('Contenu'),week_parts:fr('Contenu'),know_parts:fr('Contenu'),mini_values:fr('Valeurs de la ligne'),
   measure_style:fr('Présentation'),rooms_shown:fr('Pièces affichées'),rooms_order:fr('Ordre'),room_value:fr('À droite de chaque pièce'),nights_style:fr('Présentation'),rooms:fr('Pièces de la liste'),
   show_level:fr('Niveau de confort'),show_temperature:fr('Température'),show_range:fr('La plus basse et la plus haute du jour'),hero_temperature:fr('Température affichée'),show_calm:fr('« Rien à faire »'),
   show_title:fr('Titre de la carte'),night_first:fr('En premier le matin'),mini_words:fr('L’état en mots')};
-const HELP:Record<string,string>={folded:fr('Un appui sur le titre d’une partie la replie ou la déplie.'),animations:fr('À couper sur une tablette lente.'),hold_path:fr('Par exemple /lovelace/confort.'),
+const HELP:Record<string,string>={couleurs:fr('Tamisées : les mêmes couleurs, plus douces.'),folded:fr('Un appui sur le titre d’une partie la replie ou la déplie.'),animations:fr('À couper sur une tablette lente.'),hold_path:fr('Par exemple /lovelace/confort.'),
   sections:fr('Cochez les parties à montrer et faites glisser pour changer l’ordre. Chacune a son groupe en dessous.'),
   show_calm:fr('Décoché, le conseil n’apparaît que s’il y a quelque chose à faire. Un geste à faire reste toujours visible.'),
   show_temperature:fr('Quand c’est elle qui gêne, elle passe dans l’anneau du conseil.'),
@@ -61,7 +61,8 @@ const CHOICE_WORDS:Record<ChoiceKey,Record<string,string>>={
   rooms_shown:{auto:fr('Les moins confortables, le reste replié'),all:fr('Toutes'),uncomfortable:fr('Seulement celles qui ne sont pas confortables')},
   rooms_order:{level:fr('La moins confortable en premier'),name:fr('Par nom')},
   room_value:{measure:fr('La mesure qui décide du niveau'),temperature:fr('La température'),week:fr('La note de la semaine')},
-  nights_style:{last:fr('La nuit dernière, avec sa cause'),seven:fr('Les sept dernières nuits, en lettres')}};
+  nights_style:{last:fr('La nuit dernière, avec sa cause'),seven:fr('Les sept dernières nuits, en lettres')},
+  couleurs:{normales:fr('Normales'),tamisees:fr('Tamisées')}};
 /** The groups of each part of the complete cards. */
 const PART_GROUPS:Record<string,[string,string[]]>={why:['mdi:help-circle-outline',['measures','measure_style']],night:['mdi:weather-night',['night_parts','night_first']],today:['mdi:calendar-today',['today_parts']],
   week:['mdi:calendar-week',['week_parts']],know:['mdi:information-outline',['know_parts']],rooms:['mdi:sofa-outline',['rooms','rooms_shown','rooms_order','room_value']],nights:['mdi:weather-night',['nights_style']]};
@@ -138,7 +139,7 @@ export class ComfortEditor extends LitElement {
     const presses:[string,string][]=[...(unfolds(f)?[['toggle',fr('Déplier ou replier la tuile')] as [string,string]]:[]),...(f==='home'||f==='full'?[]:[['popup',fr('Ouvrir la carte complète')] as [string,string]]),['page',fr('Ouvrir une page')],['none',fr('Rien')]];
     const asks=c.tap_action==='page'||c.hold_action==='page';
     form.push(group(t('Fonctionnalités'),'mdi:tune-variant',[press('tap_action',presses),press('hold_action',presses.filter(([v])=>v!=='toggle')),...(asks?[{name:'hold_path',selector:{text:{}}}]:[])]),
-      group(t('Visuel et performance'),'mdi:palette-outline',fields(['animations'])));
+      group(t('Visuel et performance'),'mdi:palette-outline',fields(['couleurs','animations'])));
     return form;
   }
   protected render(){

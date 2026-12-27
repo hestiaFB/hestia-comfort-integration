@@ -324,3 +324,14 @@ test('the home’s ring is the one of the room its advice names',()=>{
   const of=(name,every=examples[name])=>cards.homeCard(every.rooms,every.home,'x',plain('home'),acts);
   assert.match(flat(of('canicule')),/<b>28,6<\/b><small>°C<\/small>/);assert.match(flat(of('calme')),/class="tour"/);
 });
+
+test('Couleurs tamisées : écrites seulement si choisies, sur toutes les cartes et le bilan', ()=>{
+  const c=cleanConfig({type:'custom:hestia-comfort-card',format:'full',entry_id:'salon'});
+  assert.equal(lookOf(c).couleurs,'normales');
+  assert.deepEqual(saved(c,{couleurs:'normales'}),c);
+  assert.deepEqual(saved(c,{couleurs:'tamisees'}),{...c,couleurs:'tamisees'});
+  assert.equal(cleanConfig({...c,couleurs:'vives'}).couleurs,undefined);
+  for(const f of FORMATS)assert.equal(cleanConfig({...c,format:f,couleurs:'tamisees'}).couleurs,'tamisees',f);
+  assert.equal(cleanReviewConfig({type:'custom:hestia-comfort-review-card',couleurs:'tamisees'}).couleurs,'tamisees');
+  assert.equal(cleanReviewConfig({type:'custom:hestia-comfort-review-card',couleurs:'normales'}).couleurs,undefined);
+});

@@ -1,32 +1,8 @@
-/* The coloured top of a card, palette « Crépuscule » (chosen on 27 December 2026): the advice's colour glows from the top
-   right corner over a night blue or a plum, and melts into the card. The ring stands on a dark dial, the same in both
-   themes, so that its colours always read. A theme's own colours (--hestia-*-color) still win on the levels. */
-:host{--n0:var(--hestia-calm-color,oklch(.84 .095 165));--n1:oklch(.89 .1 92);--n2:var(--hestia-act-color,oklch(.8 .12 52));--n3:var(--hestia-alert-color,oklch(.71 .15 14))}
+/* The coloured top of a card, palette « Crépuscule » (chosen on 27 December 2026). The top (.crest, data-c) and its ring
+   (.cadran) now come from the common charter (hestia-charte.css), with the muted colours (couleurs="tamisees"); only
+   Confort's own pieces stay here. The four levels take the charter's tokens, so that they follow the muted colours too. */
+:host{--n0:var(--nw-benefit);--n1:var(--nw-watch);--n2:var(--nw-act);--n3:var(--nw-alert)}
 [data-tone="0"]{--t:var(--n0);--tone:var(--n0);--c:var(--n0)}[data-tone="1"]{--t:var(--n1);--tone:var(--n1);--c:var(--n1)}[data-tone="2"]{--t:var(--n2);--tone:var(--n2);--c:var(--n2)}[data-tone="3"]{--t:var(--n3);--tone:var(--n3);--c:var(--n3)}
-[data-c]{--glow:oklch(.45 .015 270);--deep:oklch(.3 .015 272);--vif:oklch(.75 .015 270)}
-[data-c=calm]{--glow:oklch(.49 .09 256);--deep:oklch(.3 .045 272);--vif:oklch(.8 .085 248)}
-[data-c=benefit]{--glow:oklch(.49 .085 164);--deep:oklch(.3 .042 235);--vif:oklch(.84 .095 170)}
-[data-c=action]{--glow:oklch(.56 .1 42);--deep:oklch(.32 .055 318);--vif:var(--n2)}
-[data-c=urgent]{--glow:oklch(.5 .13 12);--deep:oklch(.3 .058 325);--vif:var(--n3)}
-:host([theme=light]) [data-c]{--glow:oklch(.89 .01 270);--deep:oklch(.95 .006 270)}
-:host([theme=light]) [data-c=calm]{--glow:oklch(.87 .055 250);--deep:oklch(.95 .02 272)}
-:host([theme=light]) [data-c=benefit]{--glow:oklch(.89 .06 172);--deep:oklch(.95 .02 262)}
-:host([theme=light]) [data-c=action]{--glow:oklch(.88 .075 52);--deep:oklch(.95 .025 330)}
-:host([theme=light]) [data-c=urgent]{--glow:oklch(.85 .085 12);--deep:oklch(.945 .028 330)}
-.crest{--nw-fg:#fff;--nw-fg2:rgba(255,255,255,.85);position:relative;isolation:isolate;padding:16px 20px 18px;color:var(--nw-fg)}
-:host([theme=light]) .crest{--nw-fg:oklch(.24 .035 265);--nw-fg2:oklch(.36 .035 265)}
-.crest::before{content:'';position:absolute;z-index:-1;inset:0;border-radius:inherit;background:radial-gradient(135% 130% at 100% 0 in oklab,var(--glow),var(--deep) 66%)}
-.crest .nw-band-row{align-items:center;gap:12px}
-.crest .nw-band-kicker{color:var(--nw-fg);opacity:.82}.crest .nw-band-kicker i{color:inherit}
-.crest .nw-band-title{font-size:min(43px,11.2cqi);font-weight:750;line-height:1.04;letter-spacing:-.035em;color:var(--nw-fg);overflow-wrap:break-word}
-.crest .nw-band-line{margin-top:9px!important;font-size:15px;line-height:1.4;color:var(--nw-fg)}.crest .nw-band-note{font-size:13px;color:var(--nw-fg);opacity:.82}
+/* The answer buttons under the advice. */
 .crest .rangee{margin-top:14px}.crest .rangee button{border:0;background:rgba(255,255,255,.92);color:oklch(.25 .04 250)}:host([theme=light]) .crest .rangee button{background:var(--nw-fg);color:#fff}
-/* The ring. */
-.cadran{--rond:oklch(.21 .03 272);--nw-fg:#fff;order:2;position:relative;width:132px;height:132px;margin-right:-6px;border-radius:50%;background:var(--rond);color:#fff}
-.cadran>svg{grid-area:1/1;display:block;width:116px;height:116px}.cadran>svg path{fill:none;stroke:var(--t,#fff);stroke-width:13}.cadran .part{opacity:.3}.cadran .fait{stroke-linecap:round}.cadran .bout{fill:var(--rond)}
-.cadran .tour{fill:none;stroke:var(--vif);stroke-width:13;animation:cadran 1.8s ease-in-out infinite}@keyframes cadran{50%{opacity:.68}}
-/* Nothing presses: the ring stays still. */
-[data-c=calm] .tour,[data-c=neutral] .tour{animation:none}
-.cadran>span{grid-area:1/1;display:grid;justify-items:center}.cadran>span b{font-size:25px;line-height:1;font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.cadran>span small{margin-top:3px;font-size:12px;line-height:1.3}.cadran>span .icon{width:52px;height:52px}
-@container (max-width:330px){.cadran{zoom:.76}.crest .nw-band-title{font-size:32px}.crest .nw-band-line{font-size:14px}}
-@media (prefers-reduced-motion:reduce){.cadran .tour{animation:none}}
+:host([couleurs=tamisees]) .crest .rangee button{background:oklch(.93 .008 270 / .9)}

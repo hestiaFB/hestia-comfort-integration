@@ -78,7 +78,7 @@ export const EN:Record<string,string>={
  'Ce qui est affiché, dans l’ordre':'What is shown, in order',
  'Appui long':'Long press',
  'Page à ouvrir':'Page to open',
- 'Animations':'Animations',
+ 'Animations':'Animations','Couleurs':'Colours','Normales':'Normal','Tamisées':'Muted','Tamisées : les mêmes couleurs, plus douces.':'Muted: the same colours, softer.',
  'À couper sur une tablette lente.':'Turn it off on a slow tablet.',
  'Par exemple /lovelace/confort.':'For example /lovelace/comfort.',
  'Toutes les chambres':'Every bedroom',

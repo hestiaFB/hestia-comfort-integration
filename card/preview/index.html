@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cartes Confort · aperçu</title>
 <!-- Every shape of the card over the invented rooms of exemples.json (written by exemples.py). Serve the repository's root, then open
-     /card/preview/?theme=dark&lang=en ; `npm run preview` writes the pictures. -->
+     /card/preview/?theme=dark&lang=en (&couleurs=tamisees) ; `npm run preview` writes the pictures. -->
 <style>
 body{margin:0;padding:24px;background:#eceff3;color:#1c1c1e;font:14px/1.5 Manrope,system-ui,sans-serif;--primary-text-color:#1c1c1e;--secondary-text-color:#66666b;--card-background-color:#fff;--primary-color:#0b75b7}
 body.dark{background:#111214;color:#e9e8e6;--primary-text-color:#e9e8e6;--secondary-text-color:#a5a5a9;--card-background-color:#1c1d1f;--primary-color:#7cc4ee}
@@ -32,7 +32,7 @@ const shown=[['repas','home'],['repas','full','salon'],['calme','home'],['reveil
 const only=query.get('only');
 for(const [example,format,entry_id,settings,open] of shown.filter(s=>!only||s.join('-')===only)){
   const figure=document.createElement('figure');figure.innerHTML=`<figcaption>${[example,format,entry_id,settings&&'réglée',open&&'dépliée'].filter(Boolean).join(' · ')}</figcaption>`;
-  const card=document.createElement('hestia-comfort-card');card.setConfig({type:'custom:hestia-comfort-card',format,...(entry_id?{entry_id}:{}),...settings,...(query.has('still')?{animations:false}:{})});
+  const card=document.createElement('hestia-comfort-card');card.setConfig({type:'custom:hestia-comfort-card',format,...(entry_id?{entry_id}:{}),...settings,...(query.has('still')?{animations:false}:{}),...(query.get('couleurs')==='tamisees'?{couleurs:'tamisees'}:{})});
   card.hass=hass(examples[example]);figure.append(card);document.querySelector('main').append(figure);
   if(open){while(!card.renderRoot?.querySelector('.prise'))await new Promise(done=>setTimeout(done,20));card.renderRoot.querySelector('.prise').click();}
 }

@@ -12,7 +12,9 @@ export const NO_AIR:readonly Format[]=['temperature','humidity'];
 /** Lists to tick and to put in order. */
 export const LISTS=['sections','folded','measures','night_parts','today_parts','week_parts','know_parts','mini_values'] as const;
 /** One value among some; the first one is the default. */
-export const CHOICES={hero_temperature:['outdoor','home','heated','none'],measure_style:['rings','scales','figures'],rooms_shown:['auto','all','uncomfortable'],rooms_order:['level','name'],room_value:['measure','temperature','week'],nights_style:['last','seven']} as const;
+export const CHOICES={hero_temperature:['outdoor','home','heated','none'],measure_style:['rings','scales','figures'],rooms_shown:['auto','all','uncomfortable'],rooms_order:['level','name'],room_value:['measure','temperature','week'],nights_style:['last','seven'],
+  /** « Tamisées » (27 December): the same meanings, softer; written only when chosen. */
+  couleurs:['normales','tamisees']} as const;
 /** On unless switched off. */
 export const TOGGLES=['show_level','show_temperature','show_range','show_calm','show_title','night_first','mini_words'] as const;
 export type ListKey=typeof LISTS[number];

@@ -92,12 +92,13 @@ export function pressOf(c:Config,press:'tap'|'hold'):Press {
 /** The review card (review-card.ts): a title and its format, « summary » unless « full » is chosen. */
 export type ReviewFormat='summary'|'full';
 /** `entry_id`: one room's review, instead of the whole home's. */
-export interface ReviewConfig {type:'custom:hestia-comfort-review-card';title?:string;format?:ReviewFormat;entry_id?:string}
+export interface ReviewConfig {type:'custom:hestia-comfort-review-card';title?:string;format?:ReviewFormat;entry_id?:string;couleurs?:'tamisees'}
 export function cleanReviewConfig(input:ReviewConfig):ReviewConfig {
   if(!input||input.type!=='custom:hestia-comfort-review-card')throw new Error(t('Type de carte Hestia Confort · bilan invalide.'));
   const config:ReviewConfig={type:input.type,format:input.format==='full'?'full':'summary'};
   if(typeof input.title==='string'&&input.title.trim())config.title=input.title.trim();
   if(typeof input.entry_id==='string'&&input.entry_id)config.entry_id=input.entry_id;
+  if(input.couleurs==='tamisees')config.couleurs='tamisees';
   return config;
 }
 /** Why the card shows nothing, by the error's code: a title and what to do. */

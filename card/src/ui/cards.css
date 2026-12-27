@@ -6,6 +6,8 @@
 :host([still]) *,:host([still]) *::before,:host([still]) *::after{animation:none!important;transition:none!important}
 *{box-sizing:border-box;min-width:0}h2,h3,p{margin:0}p{text-wrap:pretty}
 [data-tone=h0]{--t:oklch(.87 .08 112);--tone:var(--t);--c:var(--t)}[data-tone=h1]{--t:var(--n0);--tone:var(--n0);--c:var(--n0)}[data-tone=h2]{--t:oklch(.84 .06 178);--tone:var(--t);--c:var(--t)}[data-tone=h3]{--t:oklch(.8 .07 205);--tone:var(--t);--c:var(--t)}
+/* Muted colours (27 December): the humidity's own tones, as the charter's muted ones. */
+:host([couleurs=tamisees]) [data-tone=h0]{--t:oklch(.78 .055 112)}:host([couleurs=tamisees]) [data-tone=h2]{--t:oklch(.75 .042 178)}:host([couleurs=tamisees]) [data-tone=h3]{--t:oklch(.71 .05 205)}
 .carte{position:relative;display:grid;gap:18px;overflow:hidden;padding:18px 16px 16px;font-size:var(--nw-fs-text);color:var(--nw-fg);container-type:inline-size}
 .carte>*{position:relative}
 /* Its coloured top fills the card's own, and melts into it. */

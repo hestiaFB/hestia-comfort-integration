@@ -16,7 +16,7 @@ const server=createServer(async(req,res)=>{
 server.listen(0,'127.0.0.1');await once(server,'listening');
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch(),errors=[];
-await Promise.all([['clair',1240,''],['sombre',1240,'theme=dark&'],['anglais',1240,'lang=en&'],['telephone',360,'']].map(async([name,width,query])=>{
+await Promise.all([['clair',1240,''],['sombre',1240,'theme=dark&'],['anglais',1240,'lang=en&'],['telephone',360,''],['tamise-clair',1240,'couleurs=tamisees&'],['tamise-sombre',1240,'theme=dark&couleurs=tamisees&']].map(async([name,width,query])=>{
   const context=await browser.newContext({viewport:{width,height:900},timezoneId:'UTC',locale:query.includes('en')?'en-GB':'fr-FR'}),page=await context.newPage();
   page.on('pageerror',e=>errors.push(`${name} : ${e.message}`));
   await page.clock.setFixedTime(new Date('2026-12-20T13:20:00Z'));
