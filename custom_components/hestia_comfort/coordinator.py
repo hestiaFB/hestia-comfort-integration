@@ -312,6 +312,7 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         end = now - timedelta(minutes=now.minute % SLOT, seconds=now.second, microseconds=now.microsecond)
         wanted = {key: entity for key, source in JOURNAL_SOURCES.items() if (entity := self.sources.get(source))}
         if start >= end or not wanted:
+            self._resume(now)
             return
         try:
             from homeassistant.components.recorder import get_instance
@@ -327,7 +328,12 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
                 values[2] = round(values[2] * 1000, 2)
         self.journal.replay(slots, nights, again)
         self._tidy(dt_util.as_local(now).date(), nights)
+        self._resume(now)
         await self.async_request_refresh()
+
+    def _resume(self, now):
+        local = dt_util.as_local(now)
+        levels.resume(self.level_memory, self.journal, now, local, self.journal.usual_voc(local.date().isoformat()))
 
     async def _read_windows(self):
         """Since when each window is as it is: Home Assistant's own hour is the restart's."""

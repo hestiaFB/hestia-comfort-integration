@@ -6,7 +6,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "hestia_comfort"))
-from engine import words  # noqa: E402
+from engine import level, words  # noqa: E402
 from engine.household import Sleep  # noqa: E402
 from engine.journal import PER_DAY, Journal, RoomNights, from_history, summary  # noqa: E402
 
@@ -110,6 +110,18 @@ class Days(unittest.TestCase):
         parts = {"temperature": {"value": 21}, "pm25": {"value": 16}}
         journal.trends(at, parts)
         self.assertEqual((parts["pm25"]["trend"], "trend" in parts["temperature"]), ("up", False))
+
+    def test_a_restart_does_not_forget_since_when_the_smoke_lasts(self):
+        journal, at = Journal(), datetime(2026, 12, 20, 0, 5, tzinfo=timezone.utc)
+        for day, slot, smoke in (("2026-12-19", PER_DAY - 3, 8.0), ("2026-12-19", PER_DAY - 2, 29.0), ("2026-12-19", PER_DAY - 1, 31.0)):
+            journal.put(day, slot, [21.0, 700.0, smoke, 100.0, None], LIVING)
+        self.assertEqual((journal.above(at, "pm25", 15), journal.above(at, "pm25", 30), journal.above(at, "pm25", 35)), (2, 1, 0))
+        memory = level.Memory()
+        self.assertEqual(level.judge(memory, at, temperature=21, pm25=30)["level"], 0)
+        level.resume(memory, journal, at, at, 100)
+        self.assertEqual(level.judge(memory, at, temperature=21, pm25=30)["level"], 1)
+        # Clean again: nothing is kept.
+        self.assertEqual(level.judge(memory, at, temperature=21, pm25=5)["level"], 0)
 
     def test_the_week_names_its_weak_point(self):
         journal = Journal()

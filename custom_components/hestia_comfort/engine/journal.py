@@ -82,6 +82,18 @@ class Journal:
             if key in parts:
                 parts[key]["trend"] = self.trend(local, key, parts[key]["value"], parts[key].get("usual"))
 
+    def above(self, local: datetime, part: str, limit: float) -> int:
+        """How many slots in a row, up to the last one over, were above the limit: three are enough to know it lasts."""
+        day, slot, found = local.date().isoformat(), index(local), 0
+        while found < 3:
+            day, slot = (day, slot - 1) if slot else (_before(day), PER_DAY - 1)
+            cell = self.slots.get(day, {}).get(slot)
+            value = cell[MEASURES.index(part)] if cell else None
+            if value is None or value < limit:
+                break
+            found += 1
+        return found
+
     # ---- Filling ----
 
     def add(self, local: datetime, values: dict, away: bool, room: "RoomNights") -> bool:

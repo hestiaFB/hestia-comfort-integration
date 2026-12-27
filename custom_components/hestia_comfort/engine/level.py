@@ -88,6 +88,17 @@ def _lasting(memory, part, value, limits, margin, now):
     return found
 
 
+def resume(memory: Memory, journal, now: datetime, local: datetime, voc_usual: float | None):
+    """After a restart: since when the particles and the VOC are high, from the journal, so that their twenty minutes do
+    not start again."""
+    limits = {"pm25": PM25, "voc": (VOC_USUAL * voc_usual,) if voc_usual else ()}
+    for part, known in limits.items():
+        for level, limit in enumerate(known, 1):
+            if slots := journal.above(local, part, limit):
+                since = now - timedelta(minutes=10 * slots + local.minute % 10)
+                memory.since[(part, level)] = min(since, memory.since.get((part, level), since))
+
+
 def judge(memory: Memory, now: datetime, *, temperature: float | None = None, co2: float | None = None,
           pm25: float | None = None, voc: float | None = None, voc_usual: float | None = None,
           asleep: bool = False, heated: bool = True, humidity: float | None = None, humidity_lasts: str | None = None) -> dict:
