@@ -12,8 +12,8 @@ def verdict(gesture="none", level="calm", humidity="normal"):
     return {"gesture": gesture, "level": level, "humidity": humidity, "title": gesture}
 
 
-def room(entry_id, name, partners=(), volume_name=None, v=None, ventilation=None):
-    data = {"verdict": v or verdict(), "assessment": {"features": {"air": {"ventilation": {"on": ventilation}}}}}
+def room(entry_id, name, partners=(), volume_name=None, v=None):
+    data = {"verdict": v or verdict()}
     return SimpleNamespace(entry_id=entry_id, partners=[{"entry_id": p} for p in partners], volume_name=volume_name,
                            config={"name": name}, config_entry=SimpleNamespace(title=name), data=data)
 
@@ -24,6 +24,10 @@ class Entities(unittest.TestCase):
         self.assertIn("advice", keys["sensor"])
         self.assertIn("ventilation", keys["binary_sensor"])
         self.assertFalse(any(k.startswith("volume:") for k in keys["sensor"]))
+
+    def test_only_a_bedroom_has_a_night(self):
+        self.assertIn("night", room_keys(room("a", "Chambre"))["sensor"])
+        self.assertNotIn("night", room_keys(room("s", "Salon"))["sensor"])
 
     def test_the_shared_air_has_one_device_carried_by_the_best_equipped_room(self):
         salon = room("s", "Salon", ["c"], "Salon · Cuisine")

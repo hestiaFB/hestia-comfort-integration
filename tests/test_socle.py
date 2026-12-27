@@ -312,7 +312,7 @@ class ComfortStatusTests(unittest.IsolatedAsyncioTestCase):
         self.hass.states.async_set("sensor.atmo", "2")
         silent = {"value": None, "quality": "unknown", "source": "sensor.atmo"}
         for entry in self.hass.config_entries._entries.values():
-            entry.runtime_data.data = {"assessment": {"reason": "drying_possible", "missing": ["pollution"]}, "observations": {"pollution": silent}}
+            entry.runtime_data.data = {"missing": ["pollution"], "observations": {"pollution": silent}}
         self.config.home = {"configured": True, "sources": {"pollution": {"entity_id": "sensor.atmo", "adapter": "binary"}}, "revision": 1}
         status = await comfort_status(self.hass)
         self.assertEqual(status["level"], "action")

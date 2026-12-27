@@ -213,7 +213,7 @@ class DomainMigrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sorted(e.title for e in hass.config_entries.async_entries("hestia_comfort")), ["Cuisine", "Mon logement", "Salon"])
         from custom_components.hestia_comfort.panel import migration_status
         status = await migration_status(hass)
-        self.assertEqual((status["state"], status["summary"], status["restart"]), ("done", {"rooms": 2, "learning": 1}, True))
+        self.assertEqual((status["state"], status["summary"], status["restart"]), ("done", {"rooms": 2, "learning": 0}, True))
         await self.stop(hass)
 
 if __name__ == "__main__":

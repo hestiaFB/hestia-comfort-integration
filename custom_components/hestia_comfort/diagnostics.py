@@ -1,7 +1,7 @@
 """« Télécharger les diagnostics »: what Hestia-FB reads and computes for one room, in one file to share in an issue.
 
-Everything the card is sent (the advice, the measures as read), what the room has learned, the raw state of each
-chosen sensor and the first forecast hours, so that a strange advice can be explained without access to the home.
+Everything the card is sent (the advice, the measures as read), what the room lived through, the raw state of each
+chosen sensor, so that a strange advice can be explained without access to the home.
 The home's coordinates are removed, and so are the people: their names and where they are (a `person` or a tracker
 is in a zone whose name may be a town or an address) are reduced to how many are at home or away.
 Entity names stay, they are what the person will recognise.
@@ -11,7 +11,6 @@ from homeassistant.util import dt as dt_util
 
 from . import health, weather_link
 from .const import VERSION
-from .engine import feedback
 
 TO_REDACT = {"latitude", "longitude", "elevation", "location", "persons", "gps_accuracy"}
 # Entities whose state is a zone's name: only « at home » or « away » is kept.
@@ -66,10 +65,7 @@ async def async_get_config_entry_diagnostics(hass, entry):
     now = dt_util.utcnow()
     home = getattr(coordinator, "home_configuration", None)
     home_sources = home.live_sources(config) if home is not None and hasattr(home, "live_sources") else {}
-    twin = getattr(coordinator, "twin", None) or {}
-    model = twin.get("model") or {}
-    records = getattr(coordinator, "feedback", None) or []
-    outlook = weather_link.outlook(hass, coordinator._weather_place()) if coordinator is not None and hasattr(coordinator, "_weather_place") else {}
+    memory = coordinator.home.house.memories.get(coordinator.unit_id) if coordinator is not None and coordinator.home else None
     try:
         report = health.report(await health.facts(hass, VERSION))
     except Exception as err:  # noqa: BLE001 - the file must come out even when the report fails.
@@ -79,20 +75,10 @@ async def async_get_config_entry_diagnostics(hass, entry):
         "generated_at": now.isoformat(),
         "room": {"title": entry.title, "state": entry.state.value, "config": config},
         "view": _without_names(getattr(coordinator, "data", None)),
-        "thermostat": coordinator._thermostat() if coordinator is not None and hasattr(coordinator, "_thermostat") else None,
-        "learning": {
-            "twin": {**{k: twin.get(k) for k in ("status", "days", "samples", "open_samples", "mass", "room", "computed_at")},
-                     "model": {k: model.get(k) for k in ("thermal", "water", "samples")} if model else None,
-                     # The 24-hour replay is long and already in « view »: its errors are enough here.
-                     "precision": {k: v for k, v in (twin.get("precision") or {}).items() if k != "curve"} or None},
-            "drying": getattr(coordinator, "drying_model", None),
-            "feedback": feedback.summarize(records, now) if records else None,
-            "last_airings": records[-10:],
-        },
+        "journal": coordinator.journal.dump() if coordinator is not None else None,
+        # What the advice remembers of this room's air: the episode going on, the habits, « C'est voulu ».
+        "memory": memory.dump() if memory is not None else None,
         "states": {key: _state(hass, entity_id) for key, entity_id in _entities(config, home_sources).items()},
-        "outlook": {"keys": sorted(outlook) if isinstance(outlook, dict) else None,
-                    "first_hours": (outlook.get("hours") or [])[:6] if isinstance(outlook, dict) else None,
-                    "tomorrow_max": outlook.get("tomorrow_max") if isinstance(outlook, dict) else None},
         "home": {"sources": home_sources, "weather": weather_link.status(hass)},
         "health": report,
     }

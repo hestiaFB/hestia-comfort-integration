@@ -1,6 +1,5 @@
 import {LitElement,html,css,unsafeCSS,nothing,type PropertyValues} from 'lit';
 import {property,state} from 'lit/decorators.js';
-import style from './ui/charter.css';
 import charte from './ui/hestia-charte.css';
 import {icon} from './ui/icons';
 import {hassMatters} from './hass-change';
@@ -12,7 +11,7 @@ import './review';
     (the hub is for administrators only). « summary » opens the full review in a window; « full » shows it in place. */
 export class HestiaComfortReviewCard extends LitElement {
   // The card is the charter's (Manrope, 22 px corners); its title is the review's own title line (card A « Bulletin », 6 November 2026).
-  static styles=[unsafeCSS(style),unsafeCSS(charte),css`ha-card{padding:18px}dialog>div:last-child{padding:0 16px 16px}`];
+  static styles=[unsafeCSS(charte),css`:host{display:block}*{box-sizing:border-box}ha-card{padding:18px}dialog{padding:0;border:0;border-radius:22px;background:var(--nw-bg);color:var(--nw-fg);width:min(880px,calc(100% - 24px));max-height:calc(100dvh - 24px)}dialog::backdrop{background:#0b121bb0}.dialog-top{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;font-weight:600}.icon-button{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;cursor:pointer}.icon{width:20px;height:20px}dialog>div:last-child{padding:0 16px 16px}`];
   @property({attribute:false}) hass?:HomeAssistant;
   @state() private config?:ReviewConfig;
   @state() private dialogOpen=false;

@@ -1,7 +1,7 @@
 """What each device carries: a room alone, the rooms of one air (« Salon · Cuisine »), and the home.
 
 The verdict entities (advice, state, colour, gestures) belong to whoever the card speaks for: a room alone, or the
-shared air of several rooms. A room of a shared air keeps only its own measures (humidity, heating, learning)."""
+shared air of several rooms. A room of a shared air keeps only its own measures (level, night, humidity, heating)."""
 from datetime import timedelta
 
 from homeassistant.core import callback
@@ -10,6 +10,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
+from .engine.household import use_of
 from .engine.verdict import ACTING, strongest
 from .websocket import loaded_entries
 
@@ -17,7 +18,9 @@ from .websocket import loaded_entries
 VERDICT_SENSORS = ("advice", "state", "colour")
 VERDICT_BINARIES = ("gesture", "airing", "close", "ventilation")
 # Each room keeps these, alone or in a shared air.
-ROOM_SENSORS = ("humidity", "learning", "heating_action", "reason", "coverage", "twin_temperature", "twin_humidity")
+ROOM_SENSORS = ("level", "humidity", "heating_action", "reason", "coverage")
+# The night's note, in a bedroom.
+BEDROOM_SENSORS = ("night",)
 ROOM_BINARIES = ("humid",)
 HOME_SENSORS = ("rooms_asking", "advice", "colour")
 HOME_BINARIES = ("gesture",)
@@ -58,10 +61,10 @@ def partner_coordinators(hass, coordinator):
 def room_keys(coordinator):
     """Which keys this room's entry creates, by platform: its own, and the shared air's when it carries it."""
     alone = not coordinator.partners
-    sensors = [*(VERDICT_SENSORS if alone else ()), *ROOM_SENSORS]
+    sensors = [*(VERDICT_SENSORS if alone else ()), *ROOM_SENSORS, *(BEDROOM_SENSORS if use_of(coordinator.config) == "bedroom" else ())]
     binaries = [*(VERDICT_BINARIES if alone else ()), *ROOM_BINARIES]
     # « Turbo conseillé » belongs to the room that holds the VMC's fast speed.
-    if ((getattr(coordinator, "config", None) or {}).get("sources") or {}).get("ventilation_boost"):
+    if (coordinator.config.get("sources") or {}).get("ventilation_boost"):
         binaries.append("boost")
     if volume_owner(coordinator):
         sensors += [f"volume:{k}" for k in VERDICT_SENSORS]

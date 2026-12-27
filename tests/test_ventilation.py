@@ -16,13 +16,10 @@ TWO_SPEEDS = {"sources": {"ventilation": "fan.contacteurs_l1", "ventilation_boos
 DELAY = OFF_DELAY.seconds // 60
 
 
-def view(humidity="normal", measured=60, night=False, inside=13.5, outside=7.0, shower=None, geste="nothing", minutes=None,
-         co2="not_configured"):
-    return {"verdict": {"humidity": humidity, "gesture": "none"},
-            "observations": {"indoor_humidity": {"value": measured}},
-            "assessment": {"indoor_absolute_humidity": inside, "outdoor_absolute_humidity": outside,
-                           "features": {"air": {"co2_status": co2}, "humidity": {"shower": shower}}},
-            "advice3": {"geste": geste, "minutes": minutes, "nuit": night}}
+def view(humidity="normal", measured=60, night=False, inside=13.5, outside=7.0, shower=None, co2=None):
+    """The room's air as its coordinator gives it (coordinator.py `_air`)."""
+    return {"label": humidity, "measured": measured, "inside": inside, "outside": outside, "co2": co2, "co2_from": 1000,
+            "night": night, "shower": shower}
 
 
 def run(config, steps, memory=None):
@@ -75,14 +72,8 @@ class OnDemandTests(unittest.TestCase):
                           (11, view(humidity="slightly_humid", measured=61))])
         self.assertTrue(all(a["slow"] for a in found))
 
-    def test_no_run_starts_before_the_advisor_knows_the_night(self):
-        """Home Assistant restarted at 23 h 45: the first reading has no advice yet."""
-        for advice in (None, {"title": "Conseil en attente", "geste": "nothing"}):
-            starting = {**view(humidity="very_humid", measured=78), "advice3": advice}
-            self.assertFalse(run(VMC, [(0, starting)])[0]["slow"])
-
     def test_too_much_co2_runs_it_too(self):
-        self.assertTrue(run(VMC, [(0, view(co2="high"))])[0]["slow"])
+        self.assertTrue(run(VMC, [(0, view(co2=1100))])[0]["slow"])
 
     def test_no_vmc_no_advice(self):
         found = advise(view(humidity="very_humid"), {"sources": {}}, Memory(), NOW)
@@ -98,13 +89,10 @@ class TurboTests(unittest.TestCase):
         found = run(TWO_SPEEDS, [(0, view(shower=SHOWER)), (30, view()), (30 + DELAY, view())])
         self.assertEqual([a["fast"] for a in found], [True, True, False])
 
-    def test_the_advisors_turbo_lasts_the_minutes_it_says(self):
-        found = run(TWO_SPEEDS, [(0, view(geste="boost", minutes=15)), (14, view()), (16, view()), (16 + DELAY, view())])
-        self.assertEqual([a["fast"] for a in found], [True, True, True, False])
-
-    def test_the_advisors_stop_ends_it(self):
-        found = run(TWO_SPEEDS, [(0, view(geste="boost", minutes=30)), (5, view(geste="boost_off")), (5 + DELAY, view())])
-        self.assertEqual([a["fast"] for a in found], [True, True, False])
+    def test_very_loaded_air_runs_the_turbo_by_day_only(self):
+        found = run(TWO_SPEEDS, [(0, view(co2=1600)), (5, view(co2=1400)), (5 + DELAY, view(co2=1400))])
+        self.assertEqual([(a["slow"], a["fast"]) for a in found], [(True, True), (True, True), (True, False)])
+        self.assertFalse(run(TWO_SPEEDS, [(0, view(co2=1600, night=True))])[0]["fast"])
 
     def test_no_turbo_without_its_entity(self):
         self.assertIsNone(run(VMC, [(0, view(shower=SHOWER))])[0]["fast"])
@@ -116,30 +104,21 @@ if __name__ == "__main__":
 
 class ResumeTests(unittest.TestCase):
     """8 November at 12 h 53, Home Assistant restarted: the extractor stopped a minute, « VMC conseillée » forgotten until
-    the advisor spoke again (entities.py `resume_ventilation`)."""
+    the first advice (binary_sensor.py)."""
 
-    def test_running_before_it_goes_on_while_the_advisor_is_silent(self):
+    def test_running_before_it_goes_on_while_the_air_is_humid(self):
         from engine.ventilation import resume
         memory = Memory()
         resume(memory, True, NOW)
         waiting = view(humidity="humid", measured=72)
-        waiting["advice3"] = {}
         self.assertTrue(advise(waiting, VMC, memory, NOW)["slow"])
 
-    def test_it_stops_as_usual_once_the_advisor_says_night(self):
+    def test_it_stops_as_usual_once_it_is_night(self):
         from engine.ventilation import resume
         memory = Memory()
         resume(memory, True, NOW)
         found = run(VMC, [(0, view(humidity="humid", night=True)), (DELAY, view(humidity="humid", night=True))], memory)
         self.assertEqual([f["slow"] for f in found], [True, False])
-
-    def test_stopped_before_nothing_starts_on_a_guess(self):
-        from engine.ventilation import resume
-        memory = Memory()
-        resume(memory, False, NOW)
-        waiting = view(humidity="humid")
-        waiting["advice3"] = {}
-        self.assertFalse(advise(waiting, VMC, memory, NOW)["slow"])
 
 
 class NightShowerTests(unittest.TestCase):

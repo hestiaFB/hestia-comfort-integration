@@ -27,7 +27,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 async def async_setup(hass, config):
     # A home installed under the former technical name is carried over: its files now, the rest once Home Assistant has started.
     await async_setup_migration(hass)
-    # What Hestia Confort publishes for the other bricks (the rooms and what their twins learned).
+    # What Hestia Confort publishes for the other bricks (the rooms).
     hass.data.setdefault(API_KEY, HestiaComfortApi(hass))
     async_setup_websocket(hass)
     # After the change of name, the Marketplace may no longer follow Hestia Confort: a repair says so and mends it.
@@ -57,6 +57,8 @@ async def async_setup_entry(hass, entry):
     async_clean(hass, entry, coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_reload))
+    for kind in OLD_STORES:
+        await Store(hass, 1, f"{DOMAIN}.{kind}.{entry.entry_id}").async_remove()
     return True
 
 
@@ -64,8 +66,9 @@ async def async_unload_entry(hass, entry):
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
-# What a room keeps of its own in `.storage`: its airings, its twin, the advice followed, the 3.0 advisor's memory.
-ROOM_STORES = ("learning", "twin", "feedback", "advisor")
+# What a room keeps of its own in `.storage`: its journal, and what the 3.x engines left (removed at the first start too).
+OLD_STORES = ("learning", "twin", "feedback", "advisor")
+ROOM_STORES = ("journal", *OLD_STORES)
 
 
 async def async_remove_entry(hass, entry):

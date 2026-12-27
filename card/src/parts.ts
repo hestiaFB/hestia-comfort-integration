@@ -1,0 +1,77 @@
+// The small pieces every card is made of: the level's four bars, the advice band, a measure on its scale, a day's strip.
+import {html,nothing,type TemplateResult} from 'lit';
+import {icon} from './ui/icons';
+import {fr,t} from './i18n';
+import {number,say} from './view';
+import type {Advice,Part,PartKey,View} from './types';
+
+export type Piece=TemplateResult|typeof nothing;
+/** The limits of each level (engine/level.py); card/tests/card.test.mjs checks that both say the same. */
+export const COLD={awake:[20,18,16],asleep:[17,15,13]},HOT={awake:[26,28,30],asleep:[24,26,28]},CO2=[1000,1500,2000],PM25=[15,35,75],VOC=1.5;
+export const WORDS=[fr('Confortable'),fr('Acceptable'),fr('Inconfortable'),fr('Très inconfortable')];
+const LETTER_TONE:Record<string,number>={A:0,B:0,C:1,D:2,E:3};
+
+/** Four bars, filled up to the level; empty without one. Always beside its word, so silent for a screen reader. */
+export const bars=(level:number|null)=>html`<span class="niv" data-tone=${level??''} aria-hidden="true">${[0,1,2,3].map(i=>html`<i class=${level!=null&&i<=level?'o':''}></i>`)}</span>`;
+export const chip=(level:number|null):Piece=>level==null?nothing:html`<span class="nw-chip niveau" data-tone=${level}>${bars(level)}${t(WORDS[level])}</span>`;
+export const letter=(l:string,small=false)=>html`<span class="lettre ${small?'p':''}" data-tone=${LETTER_TONE[l]??3}>${l}</span>`;
+
+/** A card's top line: its name, its level, the big temperature. */
+export function head(title:string,mark:Piece,temperature:number|null,under:string):TemplateResult {
+  return html`<div class="haut"><div><h2 class="nw-title">${title}</h2>${mark}</div>
+    ${temperature==null?under?html`<span class="sous">${under}</span>`:nothing:html`<div class="nw-reading"><span class="nw-temp">${number(temperature)}<sup>°C</sup></span><span class="sous">${under}</span></div>`}</div>`;
+}
+
+const PICTURES:Record<string,string>={rain:'rain',gust:'air',forgotten:'cold',air:'open',smoke:'pm',nothing:'check'};
+export function picture(a:Advice):string {
+  if(a.gesture==='hood')return 'hood';if(a.gesture==='purify')return 'fan';if(a.gesture==='check_sensors')return 'mute';
+  return a.subject==='airing'?(a.gesture==='close'?'window':'open'):PICTURES[a.subject]??'check';
+}
+/** The advice of the moment. `where`: the room it is about, on the home's card. */
+export function band(a:Advice,where:string|null,wanted?:()=>void,noted=false):TemplateResult {
+  return html`<div class="nw-band nw-glass" data-level=${a.mood==='calm'?'ok':a.mood} role="status"><div class="nw-band-row"><span class="nw-band-pic box">${icon(picture(a))}</span><div class="nw-band-text">
+    <p class="nw-band-kicker">${where??say(a.kicker)}</p><p class="nw-band-title">${say(a.title)}</p><p class="nw-band-line">${say(a.line)}</p>
+    ${a.note?html`<p class="nw-band-note">${say(a.note)}</p>`:nothing}
+    ${noted?html`<p class="nw-band-note">${t('C’est noté, plus rien là-dessus aujourd’hui.')}</p>`:a.wanted&&wanted?html`<div class="rangee"><button type="button" @click=${wanted}>${t('C’est voulu')}</button></div>`:nothing}
+  </div></div></div>`;
+}
+export const section=(title:string,aside:string,body:unknown,panel=true)=>html`<section class="sec"><div class="t"><h3>${title}</h3><span>${aside}</span></div>${panel?html`<div class="nw-panel">${body}</div>`:body}</section>`;
+
+/** A measure on its scale: the limits, the level of each stretch between two of them, the value in its bubble. */
+function scale(name:string,word:string,limits:number[],tones:number[],value:number,bubble:string,unit:string):TemplateResult {
+  const low=limits[0],high=limits[limits.length-1],at=(v:number)=>100*(v-low)/(high-low),x=Math.max(2,Math.min(98,at(value)));
+  let stretch=tones.length-1;while(stretch>0&&value<limits[stretch])stretch--;
+  return html`<div class="mesure"><div class="q"><b>${name}</b><span>${word}</span></div>
+    <div class="nw-scale" role="img" aria-label="${name} : ${bubble}, ${word}" data-tone=${tones[stretch]}>
+      <div class="nw-scale-lane">${tones.map((tone,i)=>html`<i class="nw-scale-part" data-tone=${tone} style="flex:${limits[i+1]-limits[i]}"></i>`)}</div>
+      <span class="nw-scale-pin ${x<14?'edge-l':x>86?'edge-r':''}" style="left:${x}%">${bubble}</span><span class="nw-scale-stem" style="left:${x}%"></span><span class="nw-dot" style="left:${x}%"></span>
+      ${unit?limits.slice(1,-1).map((v,i,all)=>html`<span class="nw-scale-lb" style="left:${at(v)}%">${number(v)}${i===all.length-1?' '+unit:''}</span>`):nothing}
+    </div></div>`;
+}
+const word=(p:Part)=>t(WORDS[p.level]).toLowerCase();
+/** One of a room's measures, on its own scale. */
+export function measure(key:PartKey,v:View):Piece {
+  const p=v.level.parts[key];if(!p)return nothing;
+  const said=word(p);
+  if(key==='temperature'){
+    const when=v.asleep?'asleep':'awake',cold=[...COLD[when]].reverse(),hot=HOT[when],limits=[cold[0]-2,...cold,...hot,hot[2]+2];
+    return scale(t('Température'),said,limits,[3,2,1,0,1,2,3],p.value,number(p.value)+' °C','°C');
+  }
+  if(key==='co2')return scale('CO₂',said,[400,...CO2,2600],[0,1,2,3],p.value,number(Math.round(p.value/10)*10)+' ppm','ppm');
+  if(key==='pm25')return scale(t('Particules'),said,[0,...PM25,100],[0,1,2,3],p.value,number(p.value,0)+' µg/m³','µg/m³');
+  return scale(t('Odeurs (COV)'),said,[0,VOC,3],[0,1],p.value/(p.usual||1),p.level?t('plus que d’habitude'):t('comme d’habitude'),'');
+}
+
+const HOURS=['0 h','6 h','12 h','18 h','24 h'];
+export const hours=(marks:string[]=HOURS)=>html`<div class="heures" aria-hidden="true">${marks.map(h=>html`<span>${h}</span>`)}</div>`;
+/** A strip of ten-minute slots (engine/journal.py): the same levels in a row make one bar. */
+export function strip(slots:string,label:string,thin=false):TemplateResult {
+  const runs:[string,number][]=[];
+  for(const c of slots){const last=runs[runs.length-1];if(last&&last[0]===c)last[1]++;else runs.push([c,1]);}
+  return html`<div class="ruban ${thin?'fin':''}" role="img" aria-label=${label}>${runs.map(([c,n])=>html`<i data-tone=${/\d/.test(c)?c:''} style="flex:${n}"></i>`)}</div>`;
+}
+/** The share of each level, and its legend. */
+export const shares=(parts:number[])=>html`<div class="parts" aria-hidden="true">${parts.map((p,i)=>p?html`<i data-tone=${i} style="flex:${p}"></i>`:nothing)}</div>
+  <div class="leg">${parts.map((p,i)=>html`<span data-tone=${i}><i></i>${t(WORDS[i])}<b>${p} %</b></span>`)}</div>`;
+export const line=(mark:Piece,name:string,said:string,value='',under='')=>html`<div class="ligne">${mark}<div><b>${name}</b>${said?html`<small>${said}</small>`:nothing}</div><div class="v">${value}${under?html`<small>${under}</small>`:nothing}</div></div>`;
+export const lines=(list:Piece[])=>html`<div class="lignes">${list}</div>`;

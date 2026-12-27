@@ -272,7 +272,7 @@ def candidate(hass, entity_id, key, area_id=None, *, include_legacy=False, indoo
             "provenance": chain if len(chain) > 1 else [],
             "device_class": device_class, "atmo_label": attrs.get("Libellé") if adapter == "atmo_daily" else None,
             **({"voc_reference": voc_reference(hass, entry, device_class, attrs.get("unit_of_measurement"))} if key == "voc" else {}),
-            **({"thermostat": thermostats.read(state.state, dict(attrs))} if key == "heating" and entry.platform == thermostats.PLATFORM else {})}
+            **({"thermostat": {"name": thermostats.NAME}} if key == "heating" and entry.platform == thermostats.PLATFORM else {})}
 
 
 def catalog(hass, area_id=None, selected=None, indoor_ids=(), *, keys=None, entries=None):

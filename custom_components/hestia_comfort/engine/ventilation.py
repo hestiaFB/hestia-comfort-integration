@@ -6,8 +6,8 @@ Two ways a ventilation runs, set for each room (« Fonctionnement », Frank, 7 N
   Never during the room's night (its sleeping hours, or the alarm armed for the night), and stopped when an hour of
   running did not lower the humidity: it then rests two hours, four after a second useless hour, then eight, until an
   hour dries the room or the outdoor air gets clearly drier (Chambre P, 10 November: three useless hours at 80 %).
-The fast speed (Turbo), when the room has one: a shower going on (in a room that declares one, engine/shower.py), or the
-advisor's « Lancez la VMC rapide » for the minutes it says. During the room's night a shower runs it NIGHT_SHOWER minutes
+The fast speed (Turbo), when the room has one: a shower going on (in a room that declares one, engine/shower.py), or very
+loaded air outside the hours of sleep. During the room's night a shower runs it NIGHT_SHOWER minutes
 only (Chambre P, 9 November at 23 h 22: an hour asked for, stopped by hand at 23 h 52). With the fast speed, the slow one
 is advised too: a two-speed VMC runs both contactors.
 Stopped by hand while advised (seen running, then off): the person is right. Nothing is advised for MANUAL_REST, unless a
@@ -23,15 +23,15 @@ DEFAULT_MODE = "on_demand"
 # An extractor starts when the air is humid, and keeps running while it is still a little humid.
 START = ("humid", "very_humid")
 KEEP = ("slightly_humid", "humid", "very_humid")
-# Water (g/m³) the indoor air must hold above the outdoor air for outdoor air to dry it (assessment.VENTILATION_DELTA).
+# Water (g/m³) the indoor air must hold above the outdoor air for outdoor air to dry it.
 DRIER_OUTSIDE = 0.8
 # An hour of running must lower the humidity by this many points, else the extractor rests; each useless hour in a row
 # doubles the rest, up to REST_MAX. Outdoor air this much drier (g/m³) than at the last useless hour lifts the rest.
 JUDGE, GAIN, REST, REST_MAX = timedelta(minutes=60), 1.0, timedelta(minutes=120), timedelta(hours=8)
 CLEARER = 1.0
 OFF_DELAY = timedelta(minutes=3)
-# The advisor's run of the fast speed when it does not say how long (minutes).
-BOOST_MINUTES = 20
+# CO₂ from which the fast speed helps too: the level « inconfortable » (engine/level.py).
+LOADED = 1500
 # A shower's turbo during the room's night (minutes from the rise): the steam out, the sleepers left alone.
 NIGHT_SHOWER = 20
 # A VMC stopped by hand is left stopped this long.
@@ -46,7 +46,6 @@ class Memory:
     rest_until: datetime | None = None
     rests: int = 0                             # useless hours in a row
     rest_outside: float | None = None          # the outdoor water (g/m³) at the last useless hour
-    boost_until: datetime | None = None
     slow: bool = False
     fast: bool = False
     slow_no_since: datetime | None = None
@@ -58,7 +57,7 @@ class Memory:
 
 def resume(memory: Memory, running: bool, now: datetime) -> None:
     """The VMC as it was before a restart or a reload: running, it goes on, its hour judged afresh from now. Forgotten,
-    it stopped a minute until the advisor spoke again (Chambre P, 8 November at 12 h 53)."""
+    it stopped a minute until the first advice (Chambre P, 8 November at 12 h 53)."""
     if running:
         memory.slow = True
         memory.run_since = now
@@ -70,36 +69,21 @@ def mode_of(config) -> str:
     return mode if mode in MODES else DEFAULT_MODE
 
 
-def reading(view) -> dict:
-    """What the VMC's advice reads in a room's view."""
-    assessment = view.get("assessment") or {}
-    features = assessment.get("features") or {}
-    air = features.get("air") or {}
-    humidity = features.get("humidity") or {}
-    advice = view.get("advice3") or {}
-    verdict = view.get("verdict") or {}
-    measured = ((view.get("observations") or {}).get("indoor_humidity") or {}).get("value")
-    inside, outside = assessment.get("indoor_absolute_humidity"), assessment.get("outdoor_absolute_humidity")
-    shower = humidity.get("shower") if isinstance(humidity.get("shower"), dict) else None
-    # The room's night as the advisor reads it (its sleeping hours, or the alarm armed for the night); the alarm alone
-    # when the advisor has not said (just started, « Conseil en attente »); None when nothing says it.
-    night = (advice["nuit"] if isinstance(advice.get("nuit"), bool)
-             else True if (features.get("household") or {}).get("sleeping") is True else None)
+def reading(air) -> dict:
+    """What the VMC's advice reads of the room's air (coordinator.py `_air`)."""
+    inside, outside, shower = air.get("inside"), air.get("outside"), air.get("shower")
     return {
-        "humidity": verdict.get("humidity"),
-        "measured": measured if isinstance(measured, (int, float)) and not isinstance(measured, bool) else None,
+        "humidity": air.get("label"),
+        "measured": air.get("measured"),
         # Unknown outdoor water: the VMC is not kept from drying on a guess.
         "drier_outside": inside is None or outside is None or inside - outside >= DRIER_OUTSIDE,
-        "outside": outside if isinstance(outside, (int, float)) else None,
-        "co2_high": air.get("co2_status") == "high",
-        "night": night,
-        "shower": bool(humidity.get("shower")),
+        "outside": outside,
+        "co2_high": air.get("co2") is not None and air["co2"] >= air["co2_from"],
+        "loaded": air.get("co2") is not None and air["co2"] >= LOADED,
+        "night": bool(air.get("night")),
+        "shower": bool(shower),
         "shower_since": (shower or {}).get("since"),
         "shower_minutes": (shower or {}).get("minutes"),
-        "advisor": advice.get("geste"),
-        "advisor_minutes": advice.get("minutes"),
-        # The 2.1 engine's « Lancez la VMC » (no 3.0 advice): the slow speed.
-        "asked": not advice and verdict.get("gesture") == "ventilation",
     }
 
 
@@ -126,16 +110,8 @@ def _shower_counts(r):
     return not (r["night"] and isinstance(minutes, (int, float)) and minutes >= NIGHT_SHOWER)
 
 
-def _fast(r, memory, now, has_boost):
-    if not has_boost:
-        memory.boost_until = None
-        return False
-    if r["advisor"] == "boost":
-        minutes = r["advisor_minutes"] if isinstance(r["advisor_minutes"], (int, float)) and r["advisor_minutes"] > 0 else BOOST_MINUTES
-        memory.boost_until = max(memory.boost_until or now, now + timedelta(minutes=minutes))
-    elif r["advisor"] == "boost_off":
-        memory.boost_until = None
-    return _shower_counts(r) or (memory.boost_until is not None and now < memory.boost_until)
+def _fast(r, has_boost):
+    return has_boost and (_shower_counts(r) or (r["loaded"] and not r["night"]))
 
 
 def _rest(memory, r, now):
@@ -165,11 +141,8 @@ def _on_demand(r, memory, now):
     if _resting(memory, r, now):
         return False
     running = memory.run_since is not None
-    # The night not known (the advisor not heard yet): no run is started on a guess.
-    if r["night"] is None and not running:
-        return False
     humid = r["humidity"] in (KEEP if running else START) and r["drier_outside"]
-    wanted = humid or r["co2_high"] or r["asked"]
+    wanted = humid or r["co2_high"]
     if not wanted:
         memory.run_since = memory.checkpoint = None
         return False
@@ -177,9 +150,9 @@ def _on_demand(r, memory, now):
         memory.run_since = now
         memory.checkpoint = (now, r["measured"])
         return True
-    # Judged on the humidity only when it is the reason: CO₂ or an explicit ask keep it running.
+    # Judged on the humidity only when it is the reason: CO₂ keeps it running.
     when, before = memory.checkpoint or (now, r["measured"])
-    if humid and not r["co2_high"] and not r["asked"] and now - when >= JUDGE:
+    if humid and not r["co2_high"] and now - when >= JUDGE:
         if before is not None and r["measured"] is not None and before - r["measured"] < GAIN:
             _rest(memory, r, now)
             return False
@@ -210,24 +183,24 @@ def _stopped_by_hand(memory, r, running, now) -> bool:
     memory.seen = False
     memory.manual_until = now + MANUAL_REST
     memory.manual_shower = r["shower_since"]
-    memory.boost_until = memory.run_since = memory.checkpoint = None
+    memory.run_since = memory.checkpoint = None
     memory.slow = memory.fast = False
     memory.slow_no_since = memory.fast_no_since = None
     return True
 
 
-def advise(view, config, memory: Memory, now: datetime, running: tuple | None = None) -> dict:
-    """{"slow": bool, "fast": bool|None, "mode": str} for a room's VMC; slow False and fast None without one.
+def advise(air, config, memory: Memory, now: datetime, running: tuple | None = None) -> dict:
+    """{"slow": bool, "fast": bool|None, "mode": str} for a room's VMC (`air`: `reading`); slow False and fast None without one.
     `running`: (slow speed on, fast speed on) as the entities say, None when unknown."""
     sources = (config or {}).get("sources") or {}
     mode = mode_of(config)
     has_vmc, has_boost = bool(sources.get("ventilation")), bool(sources.get("ventilation_boost"))
     if not has_vmc and not has_boost:
         return {"slow": False, "fast": None, "mode": mode}
-    r = reading(view)
+    r = reading(air)
     if _stopped_by_hand(memory, r, running, now):
         return {"slow": mode == "continuous", "fast": False if has_boost else None, "mode": mode}
-    fast = _settled(memory, "fast", _fast(r, memory, now, has_boost), now)
+    fast = _settled(memory, "fast", _fast(r, has_boost), now)
     slow = True if mode == "continuous" else _on_demand(r, memory, now)
     slow = _settled(memory, "slow", slow or fast, now)
     return {"slow": slow, "fast": fast if has_boost else None, "mode": mode}

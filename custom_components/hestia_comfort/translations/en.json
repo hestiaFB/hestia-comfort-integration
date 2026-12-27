@@ -78,9 +78,6 @@
           "very_dry": "Very dry"
         }
       },
-      "learning": {
-        "name": "Learning"
-      },
       "home_rooms_asking": {
         "name": "Rooms asking for a gesture"
       },
@@ -93,37 +90,13 @@
       "reason": {
         "name": "Reason",
         "state": {
-          "within_comfort": "Within configured comfort range",
-          "rain_open_windows": "Rain with open windows",
-          "opening_blocked": "Outdoor constraint",
-          "verify_exterior": "Check exterior conditions",
-          "air_needed": "Air renewal needed",
-          "cooling_possible": "Cooling possible",
-          "warming_possible": "Warming possible",
-          "drying_possible": "Drying possible",
-          "exchange_harmful": "Unfavorable exchange",
-          "cooling_unavailable": "Cooling unavailable",
-          "heat_needed": "Heat needed",
-          "drying_unavailable": "Drying unavailable",
-          "drying_later": "Drying later",
-          "drying_slow": "Little drying here",
-          "drying_night": "Airing in the morning",
-          "drying_alone": "Drying by itself",
-          "ventilation_possible": "Ventilation can dry",
-          "warm_walls": "Warm the walls",
-          "incomplete_data": "Incomplete information",
-          "optional_air_change": "Optional air renewal",
-          "gust_open_windows": "Gusts: close",
-          "alarm_open": "Alarm armed: close",
-          "short_air_change": "Short airing",
-          "sun_entering": "Sun coming in",
-          "rain_soon": "Rain coming",
-          "precool_possible": "Pre-cool at night",
-          "precool_later": "Pre-cool later",
-          "shared_volume": "Shared air with a neighbouring room",
-          "humid_outdoor": "Outdoor humidity",
-          "open_neutral": "Open window, no effect",
-          "rehumidification_risk": "Outdoor air more humid"
+          "nothing": "Nothing to do",
+          "rain": "Rain on an open window",
+          "gust": "Gusts on an open window",
+          "forgotten": "Window forgotten in the cold",
+          "air": "Stale air",
+          "smoke": "Smoke",
+          "airing": "Airing in progress"
         }
       },
       "heating_action": {
@@ -144,12 +117,6 @@
           "configured_sources_available": "Configured sources available"
         }
       },
-      "twin_temperature": {
-        "name": "Temperature expected in 1 h"
-      },
-      "twin_humidity": {
-        "name": "Humidity expected in 1 h"
-      },
       "humidity_room": {
         "name": "Humidity · {room}",
         "state": {
@@ -161,9 +128,6 @@
           "dry": "Dry",
           "very_dry": "Very dry"
         }
-      },
-      "learning_room": {
-        "name": "Learning · {room}"
       },
       "heating_action_room": {
         "name": "Observed heating · {room}",
@@ -179,37 +143,13 @@
       "reason_room": {
         "name": "Reason · {room}",
         "state": {
-          "within_comfort": "Within configured comfort range",
-          "rain_open_windows": "Rain with open windows",
-          "opening_blocked": "Outdoor constraint",
-          "verify_exterior": "Check exterior conditions",
-          "air_needed": "Air renewal needed",
-          "cooling_possible": "Cooling possible",
-          "warming_possible": "Warming possible",
-          "drying_possible": "Drying possible",
-          "exchange_harmful": "Unfavorable exchange",
-          "cooling_unavailable": "Cooling unavailable",
-          "heat_needed": "Heat needed",
-          "drying_unavailable": "Drying unavailable",
-          "drying_later": "Drying later",
-          "drying_slow": "Little drying here",
-          "drying_night": "Airing in the morning",
-          "drying_alone": "Drying by itself",
-          "ventilation_possible": "Ventilation can dry",
-          "warm_walls": "Warm the walls",
-          "incomplete_data": "Incomplete information",
-          "optional_air_change": "Optional air renewal",
-          "gust_open_windows": "Gusts: close",
-          "alarm_open": "Alarm armed: close",
-          "short_air_change": "Short airing",
-          "sun_entering": "Sun coming in",
-          "rain_soon": "Rain coming",
-          "precool_possible": "Pre-cool at night",
-          "precool_later": "Pre-cool later",
-          "shared_volume": "Shared air with a neighbouring room",
-          "humid_outdoor": "Outdoor humidity",
-          "open_neutral": "Open window, no effect",
-          "rehumidification_risk": "Outdoor air more humid"
+          "nothing": "Nothing to do",
+          "rain": "Rain on an open window",
+          "gust": "Gusts on an open window",
+          "forgotten": "Window forgotten in the cold",
+          "air": "Stale air",
+          "smoke": "Smoke",
+          "airing": "Airing in progress"
         }
       },
       "coverage_room": {
@@ -219,11 +159,29 @@
           "configured_sources_available": "Configured sources available"
         }
       },
-      "twin_temperature_room": {
-        "name": "Temperature expected in 1 h · {room}"
+      "level": {
+        "name": "Comfort level",
+        "state": {
+          "comfortable": "Comfortable",
+          "acceptable": "Acceptable",
+          "uncomfortable": "Uncomfortable",
+          "very_uncomfortable": "Very uncomfortable"
+        }
       },
-      "twin_humidity_room": {
-        "name": "Humidity expected in 1 h · {room}"
+      "level_room": {
+        "name": "Comfort level · {room}",
+        "state": {
+          "comfortable": "Comfortable",
+          "acceptable": "Acceptable",
+          "uncomfortable": "Uncomfortable",
+          "very_uncomfortable": "Very uncomfortable"
+        }
+      },
+      "night": {
+        "name": "Last night's grade"
+      },
+      "night_room": {
+        "name": "Last night's grade · {room}"
       }
     },
     "binary_sensor": {

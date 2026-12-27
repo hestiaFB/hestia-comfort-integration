@@ -38,6 +38,11 @@ ROOM_KEYS = ("sommeil", "ouvrir_la_nuit", "tolerance", *HABITS)
 SHORTEST_NIGHT, LONGEST_NIGHT = 4 * 60, 14 * 60
 
 
+def household(configuration) -> dict:
+    """The home's settings as saved, empty when nothing is set."""
+    return (configuration.home.get("foyer") if configuration is not None else None) or {}
+
+
 def _minutes(text):
     if not isinstance(text, str) or len(text) != 5 or text[2] != ":":
         raise ValueError

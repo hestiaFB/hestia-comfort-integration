@@ -1,14 +1,11 @@
-"""A room whose sensor went silent never holds the light, the light's memory survives a restart, and the room says why."""
+"""A room whose sensor went silent never holds the light, and the light's memory survives a restart."""
 import asyncio
-from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 from custom_components.hestia_comfort import light_driver
-from custom_components.hestia_comfort.advisor_home import NO_AIR, silent_sensor
 from custom_components.hestia_comfort.engine import light_plan as lp
-from custom_components.hestia_comfort.room.advice import banner_level
 
 CALM = {"gesture": "none", "level": "calm", "mood": "calm"}
 WAITING = {"gesture": "none", "level": "neutral", "mood": "neutral"}
@@ -26,29 +23,6 @@ class SilentRoomLightTest(unittest.TestCase):
     def test_only_rooms_without_a_look_leave_the_light_as_it_is(self):
         self.assertIsNone(lp.for_light([WAITING]))
         self.assertIsNone(lp.for_light([]))
-
-
-class SilentSensorTest(unittest.TestCase):
-    def state(self, value, since):
-        return SimpleNamespace(state=value, entity_id="sensor.temperature_piece", last_changed=since)
-
-    def test_a_silent_sensor_is_said_with_since_when(self):
-        since = datetime(2026, 11, 25, 0, 43, tzinfo=timezone.utc)
-        now = datetime(2026, 11, 27, 17, 0, tzinfo=timezone.utc)
-        with patch("homeassistant.util.dt.DEFAULT_TIME_ZONE", timezone(timedelta(hours=1))):
-            said = silent_sensor(self.state("unavailable", since), now.astimezone(timezone(timedelta(hours=1))))
-        self.assertEqual(said["title"], "Capteur muet")
-        self.assertIn("depuis le 25 novembre à 1 h 43", said["phrase"])
-        self.assertEqual(said["manque"], "temperature")
-        self.assertEqual(said["muet"], "sensor.temperature_piece")
-
-    def test_a_sensor_that_answers_is_not_silent(self):
-        self.assertIsNone(silent_sensor(self.state("19.5", datetime.now(timezone.utc)), datetime.now(timezone.utc)))
-        self.assertIsNone(silent_sensor(None, datetime.now(timezone.utc)))
-
-    def test_a_missing_measure_is_to_check_not_starting(self):
-        self.assertEqual(banner_level({**NO_AIR}), ("neutral", "À vérifier"))
-        self.assertEqual(banner_level({"regle": "waiting", "geste": "nothing"}), ("neutral", "Démarrage"))
 
 
 class FakeStore:

@@ -1,6 +1,5 @@
-// The card in English: every French text given to t(), th() or fr() in card/src has its English words, with the same
-// {names}. The texts built in French and translated where shown (tx, tl) are checked over every situation of the engine
-// by `npm run test:i18n` (scripts/i18n-collect.mjs --check), which also finds the dictionary's unused words.
+// The card in English: every French text given to t() or fr() in card/src has its English words, with the same
+// {names}, and the dictionary holds nothing more. The engine's own sentences arrive in both languages (tests/test_i18n.py).
 import {test,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,statSync,mkdtempSync,rmSync} from 'node:fs';
@@ -15,9 +14,9 @@ after(()=>rmSync(temp,{recursive:true,force:true}));
 await build({entryPoints:[join(src,'i18n/en.ts')],bundle:true,platform:'node',format:'esm',outfile:join(temp,'en.mjs'),logLevel:'silent'});
 const {EN}=await import(pathToFileURL(join(temp,'en.mjs')).href);
 
-/** The French literals given to t(), th() and fr(): both sides of a ternary, never a template string. */
+/** The French literals given to t() and fr(): both sides of a ternary, never a template string. */
 function frenchTexts(source){
- const found=[],call=/\b(?:t|th|fr)\(/g;
+ const found=[],call=/\b(?:t|fr)\(/g;
  for(let m=call.exec(source);m;m=call.exec(source)){
   let depth=0,i=m.index+m[0].length;
   for(;i<source.length;i++){const c=source[i];
@@ -38,4 +37,7 @@ test('every French text of the card has its English words',()=>{
 test('a translation keeps the same {names} as its French',()=>{
  const names=x=>[...x.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort().join();
  assert.deepEqual(Object.entries(EN).filter(([fr,en])=>names(fr)!==names(en)).map(([fr])=>fr),[]);
+});
+test('the dictionary holds no word the code no longer uses',()=>{
+ assert.deepEqual(Object.keys(EN).filter(x=>!texts.has(x)),[]);
 });

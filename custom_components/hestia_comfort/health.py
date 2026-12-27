@@ -7,10 +7,9 @@ from dataclasses import dataclass, field
 
 from homeassistant.util import dt as dt_util
 
-from . import cover_link, learning_check, schedule_link, weather_link
+from . import cover_link, weather_link
 from .socle import SOCLE_VERSION
-from .advisor import BETA as ADVISOR_BETA, VERSION as ADVISOR_VERSION
-from .engine import people, schedule, thermostat as thermostats
+from .engine import BETA as ENGINE_BETA, VERSION as ENGINE_VERSION, people, thermostat as thermostats
 from .engine.i18n import N_, language, t
 from .configuration import get_configuration
 from homeassistant.helpers import entity_registry as er
@@ -26,8 +25,8 @@ SUBJECTS = {"indoor_temperature": N_("la température"), "indoor_humidity": N_("
 LOSS = {"indoor_temperature": N_("Le confort de la pièce n’est plus évalué."), "indoor_humidity": N_("L’humidité de la pièce est inconnue."),
         "co2": N_("Le conseil d’aération est en pause."), "windows": N_("On ne sait plus s’il est ouvert."), "heating": N_("On ne sait plus si le chauffage tourne.")}
 LOSS.update({"illuminance": N_("La lumière intérieure est inconnue."), "pm25": N_("Les particules intérieures ne sont plus mesurées."), "voc": N_("Les COV ne sont plus mesurés."), "purifier": N_("Le fonctionnement du purificateur est inconnu."), "ventilation": N_("Le fonctionnement de la ventilation est inconnu."), "ventilation_boost": N_("La grande vitesse de la ventilation est inconnue."), "presence": N_("La présence reste inconnue."), "covers": N_("La position du volet est inconnue."), "shutter_auto": N_("L’automatisation est inconnue."), "shutter_override": N_("La dérogation est inconnue.")})
-GAINS = {"indoor_humidity": N_("repérer un air trop humide et savoir si aérer l’assèche"),
-         "co2": N_("savoir quand renouveler l’air"), "heating": N_("ne pas conseiller d’ouvrir pendant que le chauffage tourne")}
+GAINS = {"indoor_humidity": N_("repérer un air trop humide et savoir quand lancer la VMC"),
+         "co2": N_("savoir quand renouveler l’air"), "heating": N_("savoir si le chauffage tourne quand une fenêtre est oubliée")}
 
 
 @dataclass
@@ -52,16 +51,12 @@ class Room:
     """Sources read from the room it shares its air with: key → that room's name."""
     thermostat: bool = False
     """Its heating is a Versatile Thermostat (engine/thermostat.py)."""
-    planners: frozenset = frozenset()
-    """The integrations that schedule its heating: « chauffage », « scheduler » (engine/schedule.py)."""
     driven_covers: int = 0
     """Its covers driven with the sun (cover_link.py)."""
     drivers: frozenset = frozenset()
     """The integrations driving them: « adaptive_cover_pro », « cover_automatic », « cover_extender »."""
     windows_intended: bool = False
     """No contact on its windows, on purpose: not suggested again."""
-    blocked: list = field(default_factory=list)
-    """What stops its learning (learning_check.py), each cause with its text."""
 
 
 @dataclass
@@ -138,7 +133,6 @@ def report(f):
                               + t("Un contact sur la fenêtre dirait si elle est ouverte : le conseil d’ouvrir ne viserait plus une fenêtre déjà ouverte.")
                               + " " + t("Pas de contact voulu ici : Modifier → Ouvertures."), target))
     exterior_target = {"kind": "exterior", "label": t("Extérieur")}
-    _learning(f.rooms, todo, tips, exterior_target)
     if not f.configured:
         todo.append(_line("bad", t("Extérieur à configurer"), t("Sans l’extérieur, impossible de dire s’il vaut mieux ouvrir ou fermer."), exterior_target))
     for s in f.exterior:
@@ -190,8 +184,7 @@ def report(f):
     # Extensions: Hestia-FB's own bricks, then other integrations Hestia-FB reads by itself, each making the advice better where it is used.
     vt = [r.title for r in f.rooms if r.thermostat]
     linked = {"hestia_weather": [f.weather] if f.weather else [], thermostats.PLATFORM: vt, people.PLATFORM: [f.alarm] if f.alarm else [],
-              **{key: [r.title for r in f.rooms if key in r.drivers] for key in cover_link.ADAPTERS}, "wled": f.wled,
-              **{key: [r.title for r in f.rooms if key in r.planners] for key in schedule.PLANNERS}}
+              **{key: [r.title for r in f.rooms if key in r.drivers] for key in cover_link.ADAPTERS}, "wled": f.wled}
     installed = {"hestia_weather": f.weather_installed}
     extensions = []
     for ext in EXTENSIONS:
@@ -200,7 +193,7 @@ def report(f):
         text = (t("relié · {place}", place=f.weather) if ext["key"] == "hestia_weather" else f.alarm if ext["key"] == people.PLATFORM
                 else _count(len(found), "{n} pièce", "{n} pièces") + " · " + ", ".join(found)) if found and state != "off" else t("désactivée") if state == "off" else t(ext[state])
         extensions.append({**{k: ext[k] for k in ("key", "name", "official", "url")}, "beta": ext.get("beta", False), **{k: t(ext[k]) for k in ("role", "use", "without")},
-                           "state": state, "level": "ok" if found else "none", "text": text, "rooms": found if ext["key"] in (thermostats.PLATFORM, *schedule.PLANNERS, "wled") or ext["key"] in cover_link.ADAPTERS else []})
+                           "state": state, "level": "ok" if found else "none", "text": text, "rooms": found if ext["key"] in (thermostats.PLATFORM, "wled") or ext["key"] in cover_link.ADAPTERS else []})
     # Installed integrations Confort does not read yet: shown so that the person can ask for them.
     others = [{**o, "use": t(o["use"])} for o in OTHERS if o["key"] in f.installed]
     versions = [{"level": "ok", "text": t("Intégration {version}", version=f.version), "why": t("avec sa carte")},
@@ -213,47 +206,36 @@ def report(f):
             "summary": _count(len(todo), "{n} point à régler", "{n} points à régler") if todo else t("Tout est suivi"),
             "tips_summary": _count(len(tips), "{n} réglage à améliorer", "{n} réglages à améliorer") if tips else "",
             "rooms_summary": _count(len(f.rooms), "{n} pièce suivie", "{n} pièces suivies"),
-            "todo": todo, "tips": tips, "sources": sources, "extensions": extensions, "others": others, "socle": ".".join(map(str, SOCLE_VERSION)), "advisor": t("{version} bêta", version=ADVISOR_VERSION) if ADVISOR_BETA else ADVISOR_VERSION, "advisor_beta": ADVISOR_BETA,
+            "todo": todo, "tips": tips, "sources": sources, "extensions": extensions, "others": others, "socle": ".".join(map(str, SOCLE_VERSION)), "engine": t("{version} bêta", version=ENGINE_VERSION) if ENGINE_BETA else ENGINE_VERSION, "engine_beta": ENGINE_BETA,
             # The columns by key for the panel, by name for people: a translated name is never compared.
             "column_keys": [key for key, _ in COLUMNS], "columns": [t(label) for _, label in COLUMNS], "rooms": rooms, "versions": versions, "version": f.version}
 
 
 EXTENSIONS = (
     {"key": "hestia_weather", "name": "Hestia Weather", "official": True, "url": "https://github.com/hestiaFB/hestia-weather-integration",
-     "role": N_("Extérieur, prévisions, pluie, vigilances"),
-     "use": N_("Le dehors pour toutes les pièces : température, humidité, pluie, vent, soleil, saison, pollution, alertes et prévisions."),
-     "without": N_("Sans lui : vos propres capteurs, sans prévisions ni alertes."),
+     "role": N_("Température dehors, pluie, vent, pollution"),
+     "use": N_("Le dehors pour toutes les pièces : température, humidité, pluie, vent et pollution. Confort s’en sert pour les fenêtres ouvertes et pour dire quand refermer."),
+     "without": N_("Sans lui : vos propres capteurs extérieurs."),
      "found": N_("installé, pas relié"), "missing": N_("non installé")},
     {"key": thermostats.PLATFORM, "name": thermostats.NAME, "official": False, "url": "https://github.com/jmcollin78/versatile_thermostat",
-     "role": N_("Consigne confort, raison d’un arrêt, présets, pente"),
-     "use": N_("Consigne de confort, raison d’un arrêt (fenêtre, absence), préréglage et pente de chauffe : plus de conseil de chauffer quand le thermostat s’en charge."),
+     "role": N_("Marche du chauffage, thermostat par thermostat"),
+     "use": N_("Confort sait si le chauffage tourne : il le dit quand une fenêtre est oubliée ou que la pièce est fraîche."),
      "without": N_("Sans lui : le chauffage est lu sur le thermostat de Home Assistant seulement."),
      "found": N_("installé, aucun chauffage choisi dans une pièce"), "missing": N_("non installé")},
-    # In beta: read from its entities as ha-chauffage 0.8 gives them, its « Prochain changement » first once it has it.
-    {"key": schedule.PLATFORM, "name": schedule.NAME, "official": False, "beta": True, "url": "https://github.com/armellarcier/ha-chauffage",
-     "role": N_("Planning du chauffage, prochain changement"),
-     "use": N_("Planning de chaque thermostat : Confort sait quand le chauffage repasse en confort, le dit dans la pièce et en tient compte dans ses prévisions."),
-     "without": N_("Sans lui : la consigne du thermostat est supposée la même pour les heures qui viennent."),
-     "found": N_("installé, aucun thermostat programmé dans une pièce suivie"), "missing": N_("non installé")},
-    {"key": schedule.SCHEDULER, "name": schedule.SCHEDULER_NAME, "official": False, "beta": True, "url": "https://github.com/nielsfaber/scheduler-component",
-     "role": N_("Plannings des thermostats, prochain créneau"),
-     "use": N_("Plannings qui pilotent les thermostats : Confort sait à quelle heure le chauffage change, le dit dans la pièce et en tient compte dans ses prévisions."),
-     "without": N_("Sans lui : la consigne du thermostat est supposée la même pour les heures qui viennent."),
-     "found": N_("installé, aucun planning ne pilote le thermostat d’une pièce suivie"), "missing": N_("non installé")},
     {"key": "adaptive_cover_pro", "name": cover_link.NAME, "official": False, "url": "https://github.com/jrhubott/adaptive-cover-pro",
      "role": N_("Volets pilotés avec le soleil"),
-     "use": N_("Volets pilotés avec le soleil : Confort sait quand ils se ferment et nomme les volets à fermer avant la chaleur."),
-     "without": N_("Sans lui : le soleil est estimé par la façade de chaque ouvrant."),
+     "use": N_("Confort lit déjà les volets qu’il pilote. Ils serviront aux conseils de chaleur, dans une prochaine version."),
+     "without": N_("Sans lui : rien ne change aujourd’hui."),
      "found": N_("installé, aucun volet relié à un ouvrant"), "missing": N_("non installé")},
     {"key": "cover_automatic", "name": "CoverAutomatic", "official": False, "url": "https://github.com/crandler/CoverAutomatic",
      "role": N_("Volets pilotés par façade, règles et scénarios"),
-     "use": N_("Volets pilotés par façade : Confort sait s’il est en pause après un geste à la main, la position qu’il vise, et à quelle heure le soleil arrive sur la façade."),
-     "without": N_("Sans lui : le soleil est estimé par la façade de chaque ouvrant."),
+     "use": N_("Confort lit déjà les volets qu’il pilote. Ils serviront aux conseils de chaleur, dans une prochaine version."),
+     "without": N_("Sans lui : rien ne change aujourd’hui."),
      "found": N_("installé, aucun volet relié à un ouvrant"), "missing": N_("non installé")},
     {"key": "cover_extender", "name": "Cover Extender", "official": False, "url": "https://github.com/Pulpyyyy/cover-extender",
      "role": N_("Modes, verrou et ombrage des volets"),
-     "use": N_("Modes, verrou et ombrage automatique : Confort sait quand le volet se ferme seul au soleil, et ne demande rien sur un volet verrouillé."),
-     "without": N_("Sans lui : le soleil est estimé par la façade de chaque ouvrant."),
+     "use": N_("Confort lit déjà les volets qu’il pilote. Ils serviront aux conseils de chaleur, dans une prochaine version."),
+     "without": N_("Sans lui : rien ne change aujourd’hui."),
      "found": N_("installé, aucun volet relié à un ouvrant"), "missing": N_("non installé")},
     {"key": "wled", "name": "WLED", "official": False, "url": "https://github.com/wled/WLED",
      "role": N_("Bandeaux LED, effets et segments"),
@@ -261,8 +243,8 @@ EXTENSIONS = (
      "without": N_("Sans lui : les notifications lumineuses utilisent les ampoules couleur, sans effets."),
      "found": N_("installé, aucune notification lumineuse"), "missing": N_("non installé")},
     {"key": people.PLATFORM, "name": people.NAME, "official": False, "url": "https://github.com/nielsfaber/alarmo",
-     "role": N_("Maison vide, nuit, fenêtre ouverte alarme armée"),
-     "use": N_("Maison vide, nuit, vacances : pas d’aération conseillée quand personne n’est là, et un avertissement si une fenêtre reste ouverte alarme armée."),
+     "role": N_("Maison vide, nuit"),
+     "use": N_("Maison vide, nuit, vacances : aucune notification quand personne n’est là, et aucune pour l’air pendant la nuit."),
      "without": N_("Sans elle : l’absence est lue sur les personnes de la maison."),
      "found": N_("installée, pas utilisée"), "missing": N_("non installée")},
 )
@@ -272,32 +254,6 @@ OTHERS = (
     {"key": "smartir", "name": "SmartIR", "use": N_("Pourrait dire si la climatisation tourne, et dans quel mode.")},
 )
 DOMAINS = frozenset(e["key"] for e in EXTENSIONS + OTHERS) | set(cover_link.PLATFORMS)
-
-
-# The causes that come from the outside or from Home Assistant's history: the same in every room, said once.
-HOME_CAUSES = ("recorder", "short_history", "no_station")
-
-
-def _learning(rooms, todo, tips, exterior_target):
-    """What stops the rooms' learning (learning_check.py): a cause shared by the home once, naming its rooms; a room's
-    own cause under its name. A missing room humidity is already a tip when Home Assistant has one."""
-    grouped = {}
-    for room in rooms:
-        for block in room.blocked:
-            if block["cause"] == "missing" and block.get("key") == "indoor_humidity":
-                continue
-            home = block["cause"] in HOME_CAUSES or str(block.get("key", "")).startswith("outdoor_")
-            signature = (block["cause"], block.get("key"), block.get("entity_id"), None if home else room.entry_id)
-            grouped.setdefault(signature, (block, home, []))[2].append(room)
-    for block, home, found in grouped.values():
-        names = t("toutes les pièces") if len(found) == len(rooms) and len(rooms) > 1 else ", ".join(r.title for r in found)
-        whole = block["scope"] == "all"
-        target = None if block["cause"] in ("recorder", "short_history", "unread") else exterior_target if home else \
-            {"kind": "room", "entry_id": found[0].entry_id, "label": found[0].title}
-        title = t("Apprentissage arrêté : {rooms}", rooms=names) if whole else \
-            t("Appris avec les prévisions : {rooms}", rooms=names) if block["cause"] == "forecast" else \
-            t("Seule la température est apprise : {rooms}", rooms=names)
-        (todo if whole else tips).append(_line("bad" if whole else "tip", title, block.get("text") or learning_check.text(block), target))
 
 
 def _weather_air(spec):
@@ -316,17 +272,9 @@ def _sensor(hass, key, entity_id, now):
 
 
 def _unusable(coordinator):
-    """Entities whose reading the room's last advice could not use: listed in its `missing`."""
-    data = getattr(coordinator, "data", None)
-    if not isinstance(data, dict):
-        return set()
-    assessment, observations = data.get("assessment") or {}, data.get("observations") or {}
-    found = set()
-    for key in assessment.get("missing") or ():
-        source = (observations.get(key) or {}).get("source") if isinstance(observations.get(key), dict) else None
-        if isinstance(source, str):
-            found.add(source)
-    return found
+    """Entities whose reading the room's last advice could not use: listed in its view's `missing`."""
+    data = getattr(coordinator, "data", None) or {}
+    return {data["observations"][key]["source"] for key in data.get("missing") or ()}
 
 
 async def facts(hass, version):
@@ -348,13 +296,10 @@ async def facts(hass, version):
         room.shared = coordinator.inherited() if hasattr(coordinator, "inherited") else {}
         heating = er.async_get(hass).async_get(sources["heating"]) if sources.get("heating") else None
         room.thermostat = bool(heating and heating.platform == thermostats.PLATFORM and thermostats.PLATFORM not in disabled)
-        room.planners = frozenset(schedule_link.planners(hass, sources.get("heating")) - disabled)
         driven = {w: r for w, r in (getattr(coordinator, "drivers", None) or {}).items() if w in windows}
         room.driven_covers = len(driven)
         room.drivers = frozenset(r.get("driver", "adaptive_cover_pro") for r in driven.values())
         room.windows_intended = config.get("windows_unmeasured") is True
-        if entry.state.value == "loaded" and hasattr(coordinator, "learning_blocked"):
-            room.blocked = learning_check.described(coordinator.learning_blocked())
         room.sensors = [_sensor(hass, key, sources[key], now) for key in ("indoor_temperature", "indoor_humidity", "co2", "heating", "illuminance", "pm25", "voc", "purifier", "ventilation", "ventilation_boost") if sources.get(key)]
         room.sensors += [_sensor(hass, "windows", w, now) for w in windows]
         room.sensors += [_sensor(hass, "presence", e, now) for e in config.get("presence", [])]

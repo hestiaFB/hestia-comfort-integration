@@ -1,0 +1,256 @@
+"""What each room lived through, ten minutes at a time: the day's strip, the night's note, the week's.
+
+Each slot keeps the mean of the measures; its level is the same as the card's (engine/level.py), so that « now »,
+« last night » and « this week » are one scale. The slots come from the running room, and from Home Assistant's history
+for what happened before (a new installation finds its last days at once). Kept: the measures two days, the levels
+five weeks, the nights thirty.
+"""
+from datetime import date, datetime, timedelta
+from statistics import median
+
+from . import level as levels
+from .household import Sleep
+
+SLOT = 10                       # minutes
+PER_DAY = 24 * 60 // SLOT
+MEASURES = ("temperature", "co2", "pm25", "voc", "humidity")
+DAYS_KEPT, NIGHTS_KEPT, SLOTS_KEPT = 35, 30, 2
+# A night is noted when this share of it was measured.
+MEASURED = 0.6
+# What a night's sentence names: a level of 2 and more this long, else a level of 1 this long.
+STRONG, SLIGHT = 0.125, 0.25
+# The room's usual VOC: the median of its days, once it has this many.
+USUAL_DAYS = 3
+# A week's weak point: this many hours of it at least.
+WEAK_SLOTS = 3 * 60 // SLOT
+UNMEASURED, AWAY = "-", "x"
+CAUSES = {"cold": "f", "hot": "c", "co2": "a", "pm25": "p", "voc": "v"}
+NAMED = {v: k for k, v in CAUSES.items()}
+MOMENTS = ((7, "night"), (12, "morning"), (18, "afternoon"), (22, "evening"), (24, "night"))
+
+
+def index(local: datetime) -> int:
+    return (local.hour * 60 + local.minute) // SLOT
+
+
+class Journal:
+    """One room's. `slots`: {day: {index: [temperature, co2, pm25, voc, humidity]}}; `days`: {day: [levels, causes]}, a
+    letter per slot; `voc`: {day: median}; `nights`: the last first."""
+
+    def __init__(self, saved: dict | None = None):
+        saved = saved or {}
+        self.slots = {d: {int(i): v for i, v in s.items()} for d, s in (saved.get("slots") or {}).items()}
+        self.days = {d: list(v) for d, v in (saved.get("days") or {}).items()}
+        self.voc = dict(saved.get("voc") or {})
+        self.nights = list(saved.get("nights") or [])
+        self.until = saved.get("until")
+        # The slot being filled: (day, index, {measure: (weight, sum)}, away).
+        self._now = None
+
+    def dump(self) -> dict:
+        return {"slots": {d: {str(i): v for i, v in s.items()} for d, s in self.slots.items()}, "days": self.days, "voc": self.voc,
+                "nights": self.nights, "until": self.until}
+
+    def usual_voc(self, before: str) -> float | None:
+        found = [v for d, v in self.voc.items() if d < before]
+        return median(found) if len(found) >= USUAL_DAYS else None
+
+    # ---- Filling ----
+
+    def add(self, local: datetime, values: dict, away: bool, room: "RoomNights") -> bool:
+        """One reading of the running room; True when a slot was just completed."""
+        day, slot, done = local.date().isoformat(), index(local), False
+        if self._now is not None and self._now[:2] != (day, slot):
+            self._close(room)
+            done = True
+        if self._now is None:
+            self._now = (day, slot, {}, away)
+        sums = self._now[2]
+        for key, value in values.items():
+            if value is not None:
+                n, total = sums.get(key, (0, 0.0))
+                sums[key] = (n + 1, total + value)
+        return done
+
+    def _close(self, room):
+        day, slot, sums, away = self._now
+        self._now = None
+        self.put(day, slot, [round(sums[k][1] / sums[k][0], 2) if k in sums else None for k in MEASURES], room, away)
+
+    def put(self, day: str, slot: int, values: list, room: "RoomNights", away: bool = False):
+        """A slot known, from the running room or from the history."""
+        self.slots.setdefault(day, {})[slot] = values
+        level, cause = (AWAY, ".") if away else self._judge(day, slot, values, room)
+        line = self.days.setdefault(day, [UNMEASURED * PER_DAY, "." * PER_DAY])
+        for n, letter in enumerate((level, cause)):
+            line[n] = line[n][:slot] + letter + line[n][slot + 1:]
+        self.until = max(self.until or "", f"{day} {slot:03d}")
+
+    def _judge(self, day, slot, values, room):
+        temperature, co2, pm25, voc, _ = values
+        if not room.heated:
+            return UNMEASURED, "."
+        # What must last twenty minutes: this slot and the one before.
+        before = self.slots[day].get(slot - 1) if slot else self.slots.get(_before(day), {}).get(PER_DAY - 1)
+        parts = {}
+        if temperature is not None:
+            parts["temperature"] = levels.temperature_level(temperature, room.asleep(day, slot))
+        if co2 is not None:
+            parts["co2"] = (levels.co2_level(co2), "co2")
+        if pm25 is not None and before and before[2] is not None:
+            parts["pm25"] = (levels.pm25_level(min(pm25, before[2])), "pm25")
+        usual = self.usual_voc(day)
+        if voc is not None and usual and before and before[3] is not None:
+            parts["voc"] = (int(min(voc, before[3]) >= levels.VOC_USUAL * usual), "voc")
+        if not parts:
+            return UNMEASURED, "."
+        worst = max(n for n, _ in parts.values())
+        cause = next(parts[k][1] for k in levels.ORDER if k in parts and parts[k][0] == worst)
+        return str(worst), CAUSES[cause] if worst else "."
+
+    def keep_voc(self, before: str):
+        """The usual VOC of each day over."""
+        for day, slots in self.slots.items():
+            found = [v[3] for v in slots.values() if v[3] is not None]
+            if day < before and day not in self.voc and len(found) >= PER_DAY // 4:
+                self.voc[day] = round(median(found), 2)
+
+    def tidy(self, today: date, room: "RoomNights"):
+        """The days over: the usual VOC of each, the nights noted, and what is too old forgotten."""
+        self.keep_voc(today.isoformat())
+        if room.bedroom:
+            for day in sorted({*self.slots, today.isoformat()}):
+                self.note(day, room)
+        kept = lambda kept_days: (today - timedelta(days=kept_days)).isoformat()
+        self.slots = {d: v for d, v in self.slots.items() if d >= kept(SLOTS_KEPT)}
+        self.days = {d: v for d, v in self.days.items() if d >= kept(DAYS_KEPT)}
+        self.voc = {d: v for d, v in self.voc.items() if d >= kept(14)}
+        self.nights = sorted((n for n in self.nights if n["day"] >= kept(NIGHTS_KEPT)), key=lambda n: n["day"], reverse=True)
+
+    # ---- The nights ----
+
+    def note(self, day: str, room: "RoomNights") -> dict | None:
+        """The night that ends on `day`, noted once it is over and measured enough; never twice."""
+        if any(n["day"] == day for n in self.nights):
+            return None
+        cells = room.cells(day)
+        if self.until is None or not cells or self.until < "{} {:03d}".format(*cells[-1]):
+            return None
+        values = [self.slots.get(d, {}).get(i) for d, i in cells]
+        strip = "".join((self.days.get(d) or [UNMEASURED * PER_DAY])[0][i] for d, i in cells)
+        causes = "".join((self.days.get(d) or ["", "." * PER_DAY])[1][i] for d, i in cells)
+        rated = [int(c) for c in strip if c.isdigit()]
+        if len(rated) < MEASURED * len(cells):
+            return None
+        mean = lambda n: round(sum(found) / len(found), 1) if (found := [v[n] for v in values if v and v[n] is not None]) else None
+        score = levels.score(rated)
+        cause, share, strong = None, 0.0, False
+        for least, lowest in ((STRONG, 2), (SLIGHT, 1)):
+            held = [c for c, s in zip(causes, strip) if s.isdigit() and int(s) >= lowest]
+            if len(held) >= least * len(rated):
+                cause = max(set(held), key=held.count)
+                share, strong, cause = held.count(cause) / len(rated), lowest == 2, NAMED[cause]
+                break
+        temperature = mean(0)
+        record = {"day": day, "letter": levels.letter(score), "score": round(score), "cause": cause, "share": round(share, 2), "strong": strong,
+                  "temperature": temperature, "co2": mean(1), "humidity": mean(4), "strip": strip,
+                  "temperature_level": levels.temperature_level(temperature, True)[0] if temperature is not None else None,
+                  "unmeasured": [k for k, v in (("temperature", temperature), ("air", mean(1) if mean(1) is not None else mean(2))) if v is None],
+                  "from": room.sleep.start.strftime("%H:%M"), "to": room.sleep.end_on(date.fromisoformat(day)).strftime("%H:%M")}
+        self.nights.append(record)
+        return record
+
+    # ---- What the card shows ----
+
+    def today(self, local: datetime) -> dict:
+        day = local.date().isoformat()
+        line = self.days.get(day) or [UNMEASURED * PER_DAY, "." * PER_DAY]
+        found = [v[0] for v in self.slots.get(day, {}).values() if v[0] is not None]
+        return {"strip": line[0], "low": round(min(found), 1) if found else None, "high": round(max(found), 1) if found else None}
+
+    def week(self, today: date) -> list[dict]:
+        """The last seven days, the oldest first: {"day", "strip"}."""
+        days = [(today - timedelta(days=n)).isoformat() for n in range(6, -1, -1)]
+        return [{"day": d, "strip": (self.days.get(d) or [UNMEASURED * PER_DAY])[0]} for d in days]
+
+    def lines(self, today: date, days: int = 7):
+        """(levels, causes) of the last days."""
+        return [self.days[d] for n in range(days) if (d := (today - timedelta(days=n)).isoformat()) in self.days]
+
+
+class RoomNights:
+    """What the journal needs of the room: whether it is heated, a bedroom, and when it sleeps."""
+
+    def __init__(self, sleep: Sleep, bedroom: bool, heated: bool):
+        self.sleep, self.bedroom, self.heated = sleep, bedroom, heated
+
+    def asleep(self, day: str, slot: int) -> bool:
+        return self.bedroom and self.sleep.asleep(datetime.fromisoformat(day) + timedelta(minutes=slot * SLOT))
+
+    def cells(self, day: str) -> list[tuple[str, int]]:
+        """The slots of the night that ends on `day`."""
+        start, end = self.sleep.night(date.fromisoformat(day))
+        out, at = [], start.replace(minute=start.minute // SLOT * SLOT)
+        while at < end:
+            out.append((at.date().isoformat(), index(at)))
+            at += timedelta(minutes=SLOT)
+        return out
+
+
+def _before(day: str) -> str:
+    return (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+
+
+def summary(rooms: list[tuple[str, list]]) -> dict | None:
+    """The note of several days, for a room or the home: {"letter", "score", "shares", "weak"}; `rooms`: (name, its
+    `lines`). None without anything measured. The weak point: the room, the cause and the time of day that weigh most."""
+    counts, weight, hours = [0, 0, 0, 0], {}, {}
+    for name, lines in rooms:
+        for strip, causes in lines:
+            for i, (level, cause) in enumerate(zip(strip, causes)):
+                if not level.isdigit():
+                    continue
+                n = int(level)
+                counts[n] += 1
+                if n and cause in NAMED:
+                    key = (name, NAMED[cause], next(m for h, m in MOMENTS if i * SLOT < h * 60))
+                    weight[key] = weight.get(key, 0) + n
+                    hours[key] = hours.get(key, 0) + 1
+    total = sum(counts)
+    if not total:
+        return None
+    score = sum(p * n for p, n in zip(levels.POINTS, counts)) / total
+    key = max((k for k, n in hours.items() if n >= WEAK_SLOTS), key=weight.get, default=None)
+    return {"letter": levels.letter(score), "score": round(score), "shares": _percent(counts, total), "hours": round(total * SLOT / 60),
+            "weak": {"room": key[0], "cause": key[1], "moment": key[2]} if key else None}
+
+
+def _percent(counts, total):
+    """Whole percentages that add up to 100."""
+    exact = [100 * n / total for n in counts]
+    out = [int(x) for x in exact]
+    for i in sorted(range(4), key=lambda i: exact[i] - out[i], reverse=True)[:100 - sum(out)]:
+        out[i] += 1
+    return out
+
+
+def from_history(rows: dict, start: datetime, end: datetime, tz) -> dict:
+    """{(day, slot): [values]} from each measure's states: `rows` {measure: [(when, value or None)]}, each state holding
+    until the next. Time-weighted mean by slot; a slot must be covered by half at least."""
+    out = {}
+    for n, key in enumerate(MEASURES):
+        points = rows.get(key) or []
+        for (at, value), following in zip(points, [*(p[0] for p in points[1:]), end]):
+            at = max(at, start)
+            if value is None or following <= at:
+                continue
+            while at < following:
+                edge = at + timedelta(seconds=SLOT * 60 - (at.minute % SLOT * 60 + at.second + at.microsecond / 1e6))
+                stop = min(edge, following)
+                local = at.astimezone(tz)
+                cell = out.setdefault((local.date().isoformat(), index(local)), [[0.0, 0.0] for _ in MEASURES])
+                seconds = (stop - at).total_seconds()
+                cell[n][0] += seconds
+                cell[n][1] += seconds * value
+                at = stop
+    return {k: [round(total / s, 2) if s >= SLOT * 30 else None for s, total in cell] for k, cell in out.items()}

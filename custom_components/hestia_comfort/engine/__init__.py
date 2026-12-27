@@ -1,1 +1,4 @@
-"""Pure comfort assessment; no Home Assistant imports or equipment commands."""
+"""The advice engine, in pure Python: no Home Assistant here."""
+# Its own number and its history: CHANGELOG-MOTEUR.md.
+VERSION = "4.0.0"
+BETA = True
