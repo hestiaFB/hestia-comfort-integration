@@ -204,7 +204,7 @@ La carte dit « Laissez ouvert » tant que le CO₂ baisse, puis « Vous pouvez 
 | Format | Ce qu’il montre |
 | --- | --- |
 | Mon logement | le conseil du moment, les pièces, la nuit, la semaine |
-| Pièce complète | une pièce : le conseil, pourquoi, la journée |
+| Pièce complète | une pièce : le conseil, pourquoi, la journée, la note de la semaine |
 | Tuile du logement, Tuile d’une pièce | le conseil du moment |
 | Liste des pièces | la moins confortable en premier |
 | Nuits | la note de chaque chambre, sur sept nuits |

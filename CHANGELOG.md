@@ -17,6 +17,7 @@
 - **Le niveau de confort** : confortable, acceptable, inconfortable ou très inconfortable. C'est le pire de la température et de l'air, jamais une moyenne qui cacherait un problème. L'air compte le CO₂, les particules et les odeurs (COV) si la pièce les mesure.
 - « **Personne** » s'affiche à côté du niveau d'une pièce vide qui n'est pas confortable. Le niveau, lui, dit toujours le vrai confort.
 - **L'humidité** a son échelle sur la carte. Elle compte peu dans le niveau : « acceptable » au pire, et seulement si elle reste deux heures au-dessus de 70 % ou sous 30 %. Une douche ne change rien.
+- **La note de la semaine**, de A à E, pour chaque pièce et pour le logement, avec son point faible : « l'air chargé, le soir ».
 - **La note de la nuit**, de A à E, pour chaque chambre, avec sa cause : « Air renfermé les trois quarts de la nuit ».
 - **Aérer par mauvais temps** : par vent fort, « Aérez » précise que quelques minutes suffisent. En pleine tempête, Confort dit d'attendre. Sous la pluie, il nomme une fenêtre qu'elle n'atteint pas. Il ne dit plus « Aérez » puis « Fermez » aussitôt.
 - **Vous pouvez refermer** : fenêtre ouverte, Confort suit le CO₂ et dit quand l'air est renouvelé.

@@ -84,6 +84,23 @@ class Days(unittest.TestCase):
         journal.put("2026-12-20", 60, [14.0, None, None, None, None], LIVING, away=True)
         self.assertIsNone(summary([("Salon", journal.lines(date(2026, 12, 20)))]))
 
+    def test_other_rules_judge_the_kept_days_again(self):
+        # Seen as not heated at first: measured, never judged; nobody at home for a while.
+        journal, cold = Journal(), RoomNights(BEDROOM.sleep, True, False)
+        history = {(day, slot): [19.0, 1200.0, None, None, 50.0] for day in ("2026-12-18", "2026-12-19", "2026-12-20") for slot in range(144)}
+        for (day, slot), values in sorted(history.items()):
+            journal.put(day, slot, values, cold, away=day == "2026-12-19" and slot == 80)
+        self.assertIsNone(summary([("", journal.lines(date(2026, 12, 20)))]))
+        journal.nights = [{"day": "2026-12-10", "letter": "C"}, {"day": "2026-12-20", "letter": "E"}]
+        self.assertNotEqual(journal.judged, BEDROOM.rules)
+        journal.replay(history, BEDROOM, True)
+        journal.tidy(date(2026, 12, 20), BEDROOM)
+        self.assertEqual((journal.days["2026-12-19"][0][80], journal.days["2026-12-19"][0][79]), ("x", "1"))
+        self.assertEqual([(n["day"], n["letter"]) for n in journal.nights], [("2026-12-20", "B"), ("2026-12-19", "B"), ("2026-12-18", "B"), ("2026-12-10", "C")])
+        self.assertEqual(Journal(journal.dump()).judged, BEDROOM.rules)
+        # Alone, a room does not repeat its own name.
+        self.assertEqual(words.week(summary([("", journal.lines(date(2026, 12, 20)))]))[1]["fr"].count(","), 1)
+
     def test_the_week_names_its_weak_point(self):
         journal = Journal()
         for slot in range(PER_DAY):

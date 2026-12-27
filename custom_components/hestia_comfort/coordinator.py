@@ -287,7 +287,7 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         """The day's strip, the last night, the week: rebuilt only when a slot of ten minutes was completed."""
         day = local.date().isoformat()
         if self._shown is None or self._shown[0] != day:
-            week = summary([(self.title, self.journal.lines(local.date()))])
+            week = summary([("", self.journal.lines(local.date()))])
             last = self.journal.nights[0] if nights.bedroom and self.journal.nights else None
             self._shown = (day, {
                 "today": self.journal.today(local),
@@ -300,8 +300,10 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         """The days before this start, from the recorder: what the journal does not have yet."""
         await self._read_windows()
         now, tz = dt_util.utcnow(), dt_util.get_default_time_zone()
-        start = now - BACKFILL
-        if self.journal.until:
+        start, nights = now - BACKFILL, self.nights()
+        # Judged with other rules, or before the room was set up as it is: all that the recorder holds is judged again.
+        again = self.journal.judged != nights.rules
+        if self.journal.until and not again:
             day, slot = self.journal.until.split()
             last = dt_util.parse_datetime(f"{day}T00:00:00").replace(tzinfo=tz) + timedelta(minutes=(int(slot) + 1) * SLOT)
             start = max(start, dt_util.as_utc(last))
@@ -316,17 +318,13 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         except Exception:  # noqa: BLE001 - no recorder, or a failed read: the journal simply starts now
             _LOGGER.debug("Recorder history unavailable for the journal", exc_info=True)
             return
-        nights = self.nights()
         units = {k: self.hass.states.get(e).attributes.get("unit_of_measurement") if self.hass.states.get(e) else None for k, e in wanted.items()}
-        for (day, slot), values in sorted(slots.items()):
+        for values in slots.values():
             if units.get("temperature") == "°F" and values[0] is not None:
                 values[0] = round((values[0] - 32) * 5 / 9, 2)
             if units.get("pm25") == "mg/m³" and values[2] is not None:
                 values[2] = round(values[2] * 1000, 2)
-            self.journal.put(day, slot, values, nights)
-            if slot == 0:
-                # A day over: its usual VOC counts for the next ones.
-                self.journal.keep_voc(day)
+        self.journal.replay(slots, nights, again)
         self._tidy(dt_util.as_local(now).date(), nights)
         await self.async_request_refresh()
 

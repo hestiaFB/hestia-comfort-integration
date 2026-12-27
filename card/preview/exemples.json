@@ -220,7 +220,7 @@
      "weak": {
       "cause": "co2",
       "moment": "evening",
-      "room": "Salon"
+      "room": ""
      },
      "words": [
       {
@@ -228,8 +228,8 @@
        "fr": "Très bien"
       },
       {
-       "en": "The weak point: stale air, Salon, in the evening.",
-       "fr": "Le point faible : l’air chargé, Salon, le soir."
+       "en": "The weak point: stale air, in the evening.",
+       "fr": "Le point faible : l’air chargé, le soir."
       }
      ]
     }
@@ -450,7 +450,7 @@
      "weak": {
       "cause": "co2",
       "moment": "evening",
-      "room": "Salon"
+      "room": ""
      },
      "words": [
       {
@@ -458,8 +458,8 @@
        "fr": "Très bien"
       },
       {
-       "en": "The weak point: stale air, Salon, in the evening.",
-       "fr": "Le point faible : l’air chargé, Salon, le soir."
+       "en": "The weak point: stale air, in the evening.",
+       "fr": "Le point faible : l’air chargé, le soir."
       }
      ]
     }
@@ -625,7 +625,7 @@
      "weak": {
       "cause": "cold",
       "moment": "night",
-      "room": "Bureau"
+      "room": ""
      },
      "words": [
       {
@@ -633,8 +633,8 @@
        "fr": "Bien, dans l’ensemble"
       },
       {
-       "en": "The weak point: the cold, Bureau, at night.",
-       "fr": "Le point faible : le froid, Bureau, la nuit."
+       "en": "The weak point: the cold, at night.",
+       "fr": "Le point faible : le froid, la nuit."
       }
      ]
     }
@@ -1070,7 +1070,7 @@
      "weak": {
       "cause": "cold",
       "moment": "morning",
-      "room": "Chambre bleue"
+      "room": ""
      },
      "words": [
       {
@@ -1078,8 +1078,8 @@
        "fr": "Très bien"
       },
       {
-       "en": "The weak point: the cold, Chambre bleue, in the morning.",
-       "fr": "Le point faible : le froid, Chambre bleue, le matin."
+       "en": "The weak point: the cold, in the morning.",
+       "fr": "Le point faible : le froid, le matin."
       }
      ]
     }
@@ -1335,7 +1335,7 @@
      "weak": {
       "cause": "co2",
       "moment": "night",
-      "room": "Chambre nord"
+      "room": ""
      },
      "words": [
       {
@@ -1343,8 +1343,8 @@
        "fr": "Bien, dans l’ensemble"
       },
       {
-       "en": "The weak point: stale air, Chambre nord, at night.",
-       "fr": "Le point faible : l’air chargé, Chambre nord, la nuit."
+       "en": "The weak point: stale air, at night.",
+       "fr": "Le point faible : l’air chargé, la nuit."
       }
      ]
     }
@@ -1565,7 +1565,7 @@
      "weak": {
       "cause": "hot",
       "moment": "night",
-      "room": "Salon"
+      "room": ""
      },
      "words": [
       {
@@ -1573,8 +1573,8 @@
        "fr": "Souvent inconfortable"
       },
       {
-       "en": "The weak point: the heat, Salon, at night.",
-       "fr": "Le point faible : la chaleur, Salon, la nuit."
+       "en": "The weak point: the heat, at night.",
+       "fr": "Le point faible : la chaleur, la nuit."
       }
      ]
     }
@@ -2126,7 +2126,7 @@
      "weak": {
       "cause": "humid",
       "moment": "night",
-      "room": "Chambre nord"
+      "room": ""
      },
      "words": [
       {
@@ -2134,8 +2134,8 @@
        "fr": "Bien, dans l’ensemble"
       },
       {
-       "en": "The weak point: the humidity, Chambre nord, at night.",
-       "fr": "Le point faible : l’humidité, Chambre nord, la nuit."
+       "en": "The weak point: the humidity, at night.",
+       "fr": "Le point faible : l’humidité, la nuit."
       }
      ]
     }
@@ -2391,7 +2391,7 @@
      "weak": {
       "cause": "cold",
       "moment": "morning",
-      "room": "Chambre bleue"
+      "room": ""
      },
      "words": [
       {
@@ -2399,8 +2399,8 @@
        "fr": "Très bien"
       },
       {
-       "en": "The weak point: the cold, Chambre bleue, in the morning.",
-       "fr": "Le point faible : le froid, Chambre bleue, le matin."
+       "en": "The weak point: the cold, in the morning.",
+       "fr": "Le point faible : le froid, le matin."
       }
      ]
     }
@@ -2710,7 +2710,7 @@
      "weak": {
       "cause": "cold",
       "moment": "night",
-      "room": "Chambre bleue"
+      "room": ""
      },
      "words": [
       {
@@ -2718,8 +2718,8 @@
        "fr": "Presque toujours inconfortable"
       },
       {
-       "en": "The weak point: the cold, Chambre bleue, at night.",
-       "fr": "Le point faible : le froid, Chambre bleue, la nuit."
+       "en": "The weak point: the cold, at night.",
+       "fr": "Le point faible : le froid, la nuit."
       }
      ]
     }
@@ -2951,7 +2951,7 @@
      "weak": {
       "cause": "co2",
       "moment": "evening",
-      "room": "Salon"
+      "room": ""
      },
      "words": [
       {
@@ -2959,8 +2959,8 @@
        "fr": "Très bien"
       },
       {
-       "en": "The weak point: stale air, Salon, in the evening.",
-       "fr": "Le point faible : l’air chargé, Salon, le soir."
+       "en": "The weak point: stale air, in the evening.",
+       "fr": "Le point faible : l’air chargé, le soir."
       }
      ]
     }
@@ -3448,7 +3448,7 @@
      "weak": {
       "cause": "cold",
       "moment": "morning",
-      "room": "Chambre sud"
+      "room": ""
      },
      "words": [
       {
@@ -3456,8 +3456,8 @@
        "fr": "Très bien"
       },
       {
-       "en": "The weak point: the cold, Chambre sud, in the morning.",
-       "fr": "Le point faible : le froid, Chambre sud, le matin."
+       "en": "The weak point: the cold, in the morning.",
+       "fr": "Le point faible : le froid, le matin."
       }
      ]
     }
@@ -3623,7 +3623,7 @@
      "weak": {
       "cause": "cold",
       "moment": "night",
-      "room": "Bureau"
+      "room": ""
      },
      "words": [
       {
@@ -3631,8 +3631,8 @@
        "fr": "Bien, dans l’ensemble"
       },
       {
-       "en": "The weak point: the cold, Bureau, at night.",
-       "fr": "Le point faible : le froid, Bureau, la nuit."
+       "en": "The weak point: the cold, at night.",
+       "fr": "Le point faible : le froid, la nuit."
       }
      ]
     }
@@ -3855,7 +3855,7 @@
      "weak": {
       "cause": "co2",
       "moment": "evening",
-      "room": "Salon"
+      "room": ""
      },
      "words": [
       {
@@ -3863,8 +3863,8 @@
        "fr": "Très bien"
       },
       {
-       "en": "The weak point: stale air, Salon, in the evening.",
-       "fr": "Le point faible : l’air chargé, Salon, le soir."
+       "en": "The weak point: stale air, in the evening.",
+       "fr": "Le point faible : l’air chargé, le soir."
       }
      ]
     }
@@ -4091,7 +4091,7 @@
      "weak": {
       "cause": "co2",
       "moment": "evening",
-      "room": "Salon"
+      "room": ""
      },
      "words": [
       {
@@ -4099,8 +4099,8 @@
        "fr": "Très bien"
       },
       {
-       "en": "The weak point: stale air, Salon, in the evening.",
-       "fr": "Le point faible : l’air chargé, Salon, le soir."
+       "en": "The weak point: stale air, in the evening.",
+       "fr": "Le point faible : l’air chargé, le soir."
       }
      ]
     }
@@ -4266,7 +4266,7 @@
      "weak": {
       "cause": "cold",
       "moment": "night",
-      "room": "Bureau"
+      "room": ""
      },
      "words": [
       {
@@ -4274,8 +4274,8 @@
        "fr": "Bien, dans l’ensemble"
       },
       {
-       "en": "The weak point: the cold, Bureau, at night.",
-       "fr": "Le point faible : le froid, Bureau, la nuit."
+       "en": "The weak point: the cold, at night.",
+       "fr": "Le point faible : le froid, la nuit."
       }
      ]
     }
@@ -4711,7 +4711,7 @@
      "weak": {
       "cause": "cold",
       "moment": "morning",
-      "room": "Chambre bleue"
+      "room": ""
      },
      "words": [
       {
@@ -4719,8 +4719,8 @@
        "fr": "Très bien"
       },
       {
-       "en": "The weak point: the cold, Chambre bleue, in the morning.",
-       "fr": "Le point faible : le froid, Chambre bleue, le matin."
+       "en": "The weak point: the cold, in the morning.",
+       "fr": "Le point faible : le froid, le matin."
       }
      ]
     }
@@ -4976,7 +4976,7 @@
      "weak": {
       "cause": "co2",
       "moment": "night",
-      "room": "Chambre nord"
+      "room": ""
      },
      "words": [
       {
@@ -4984,8 +4984,8 @@
        "fr": "Bien, dans l’ensemble"
       },
       {
-       "en": "The weak point: stale air, Chambre nord, at night.",
-       "fr": "Le point faible : l’air chargé, Chambre nord, la nuit."
+       "en": "The weak point: stale air, at night.",
+       "fr": "Le point faible : l’air chargé, la nuit."
       }
      ]
     }
@@ -5393,7 +5393,7 @@
      "weak": {
       "cause": "co2",
       "moment": "night",
-      "room": "Chambre nord"
+      "room": ""
      },
      "words": [
       {
@@ -5401,8 +5401,8 @@
        "fr": "Bien, dans l’ensemble"
       },
       {
-       "en": "The weak point: stale air, Chambre nord, at night.",
-       "fr": "Le point faible : l’air chargé, Chambre nord, la nuit."
+       "en": "The weak point: stale air, at night.",
+       "fr": "Le point faible : l’air chargé, la nuit."
       }
      ]
     }
@@ -5658,7 +5658,7 @@
      "weak": {
       "cause": "cold",
       "moment": "morning",
-      "room": "Chambre bleue"
+      "room": ""
      },
      "words": [
       {
@@ -5666,8 +5666,8 @@
        "fr": "Très bien"
       },
       {
-       "en": "The weak point: the cold, Chambre bleue, in the morning.",
-       "fr": "Le point faible : le froid, Chambre bleue, le matin."
+       "en": "The weak point: the cold, in the morning.",
+       "fr": "Le point faible : le froid, le matin."
       }
      ]
     }
@@ -5894,7 +5894,7 @@
      "weak": {
       "cause": "co2",
       "moment": "evening",
-      "room": "Salon"
+      "room": ""
      },
      "words": [
       {
@@ -5902,8 +5902,8 @@
        "fr": "Très bien"
       },
       {
-       "en": "The weak point: stale air, Salon, in the evening.",
-       "fr": "Le point faible : l’air chargé, Salon, le soir."
+       "en": "The weak point: stale air, in the evening.",
+       "fr": "Le point faible : l’air chargé, le soir."
       }
      ]
     }
@@ -6193,7 +6193,7 @@
      "weak": {
       "cause": "cold",
       "moment": "morning",
-      "room": "Chambre d’amis"
+      "room": ""
      },
      "words": [
       {
@@ -6201,8 +6201,8 @@
        "fr": "Très bien"
       },
       {
-       "en": "The weak point: the cold, Chambre d’amis, in the morning.",
-       "fr": "Le point faible : le froid, Chambre d’amis, le matin."
+       "en": "The weak point: the cold, in the morning.",
+       "fr": "Le point faible : le froid, le matin."
       }
      ]
     }
@@ -6429,7 +6429,7 @@
      "weak": {
       "cause": "co2",
       "moment": "evening",
-      "room": "Salon"
+      "room": ""
      },
      "words": [
       {
@@ -6437,8 +6437,8 @@
        "fr": "Très bien"
       },
       {
-       "en": "The weak point: stale air, Salon, in the evening.",
-       "fr": "Le point faible : l’air chargé, Salon, le soir."
+       "en": "The weak point: stale air, in the evening.",
+       "fr": "Le point faible : l’air chargé, le soir."
       }
      ]
     }
@@ -6736,7 +6736,7 @@
      "weak": {
       "cause": "cold",
       "moment": "afternoon",
-      "room": "Chambre bleue"
+      "room": ""
      },
      "words": [
       {
@@ -6744,8 +6744,8 @@
        "fr": "Moyen"
       },
       {
-       "en": "The weak point: the cold, Chambre bleue, in the afternoon.",
-       "fr": "Le point faible : le froid, Chambre bleue, l’après-midi."
+       "en": "The weak point: the cold, in the afternoon.",
+       "fr": "Le point faible : le froid, l’après-midi."
       }
      ]
     }
@@ -6901,7 +6901,7 @@
      "weak": {
       "cause": "cold",
       "moment": "night",
-      "room": "Salon"
+      "room": ""
      },
      "words": [
       {
@@ -6909,8 +6909,8 @@
        "fr": "Souvent inconfortable"
       },
       {
-       "en": "The weak point: the cold, Salon, at night.",
-       "fr": "Le point faible : le froid, Salon, la nuit."
+       "en": "The weak point: the cold, at night.",
+       "fr": "Le point faible : le froid, la nuit."
       }
      ]
     }

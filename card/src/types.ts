@@ -52,7 +52,7 @@ export const HOME_SECTIONS=['rooms','nights','week'] as const;
 export const ROOM_SECTIONS=['why','night','today','week','know'] as const;
 export type Section=typeof HOME_SECTIONS[number]|typeof ROOM_SECTIONS[number];
 /** What the complete cards show when nothing is chosen. */
-export const DEFAULT_SECTIONS:Record<'home'|'full',Section[]>={home:['rooms','nights','week'],full:['why','night','today','know']};
+export const DEFAULT_SECTIONS:Record<'home'|'full',Section[]>={home:['rooms','nights','week'],full:['why','night','today','week','know']};
 export const PRESSES=['popup','page','none'] as const;
 export type Press=typeof PRESSES[number];
 

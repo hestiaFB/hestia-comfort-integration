@@ -23,6 +23,9 @@ STRONG, SLIGHT = 0.125, 0.25
 USUAL_DAYS = 3
 # A week's weak point: this many hours of it at least.
 WEAK_SLOTS = 3 * 60 // SLOT
+# How the slots are judged: one more at each change of the limits, and the days still in Home Assistant's history are
+# judged again, so that a strip never mixes two rules (`Journal.judged`).
+RULES = 2
 UNMEASURED, AWAY = "-", "x"
 CAUSES = {"cold": "f", "hot": "c", "co2": "a", "pm25": "p", "voc": "v", "humid": "h", "dry": "s"}
 NAMED = {v: k for k, v in CAUSES.items()}
@@ -46,12 +49,14 @@ class Journal:
         self.until = saved.get("until")
         # The side the humidity has been on for two hours (« humid », « dry »), or None.
         self.lasting = saved.get("lasting")
+        # The rules its slots were judged with (`RoomNights.rules`), None for a new or older journal.
+        self.judged = saved.get("judged")
         # The slot being filled: (day, index, {measure: (weight, sum)}, away).
         self._now = None
 
     def dump(self) -> dict:
         return {"slots": {d: {str(i): v for i, v in s.items()} for d, s in self.slots.items()}, "days": self.days, "voc": self.voc,
-                "nights": self.nights, "until": self.until, "lasting": self.lasting}
+                "nights": self.nights, "until": self.until, "lasting": self.lasting, "judged": self.judged}
 
     def usual_voc(self, before: str) -> float | None:
         found = [v for d, v in self.voc.items() if d < before]
@@ -78,6 +83,24 @@ class Journal:
         day, slot, sums, away = self._now
         self._now = None
         self.put(day, slot, [round(sums[k][1] / sums[k][0], 2) if k in sums else None for k in MEASURES], room, away)
+
+    def replay(self, slots: dict, room: "RoomNights", again: bool):
+        """The slots of the history, {(day, index): measures}; `again`: those already here are judged by the rules of today,
+        the ones of an empty house stay so, and the nights they hold are noted anew."""
+        nights, first = self.nights, min(slots, default=("9999",))[0]
+        if again:
+            self.lasting, self.nights = None, [n for n in nights if n["day"] <= first]
+        for (day, slot), values in sorted(slots.items()):
+            self.put(day, slot, values, room, again and self.days.get(day, [""])[0][slot:slot + 1] == AWAY)
+            if slot == 0:
+                # A day over: its usual VOC counts for the next ones.
+                self.keep_voc(day)
+        for day in sorted(self.slots) if again and room.bedroom else ():
+            self.note(day, room)
+        if again:
+            found = {n["day"] for n in self.nights}
+            self.nights += [n for n in nights if n["day"] not in found]
+            self.judged = room.rules
 
     def put(self, day: str, slot: int, values: list, room: "RoomNights", away: bool = False):
         """A slot known, from the running room or from the history."""
@@ -205,6 +228,7 @@ class RoomNights:
 
     def __init__(self, sleep: Sleep, bedroom: bool, heated: bool):
         self.sleep, self.bedroom, self.heated = sleep, bedroom, heated
+        self.rules = [RULES, heated, bedroom]
 
     def asleep(self, day: str, slot: int) -> bool:
         return self.bedroom and self.sleep.asleep(datetime.fromisoformat(day) + timedelta(minutes=slot * SLOT))
@@ -225,7 +249,7 @@ def _before(day: str) -> str:
 
 def summary(rooms: list[tuple[str, list]]) -> dict | None:
     """The note of several days, for a room or the home: {"letter", "score", "shares", "weak"}; `rooms`: (name, its
-    `lines`). None without anything measured. The weak point: the room, the cause and the time of day that weigh most."""
+    `lines`), without a name when there is only one. None without anything measured. The weak point: the room, the cause and the time of day that weigh most."""
     counts, weight, hours = [0, 0, 0, 0], {}, {}
     for name, lines in rooms:
         for strip, causes in lines:

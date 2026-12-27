@@ -36,9 +36,9 @@ const small=(mood:string,body:unknown)=>html`<ha-card class="carte mini" data-c=
 
 const range=(v:View)=>v.today.low==null||v.today.high==null?'':t('{low} à {high} °C',{low:number(v.today.low),high:number(v.today.high)});
 const temperatureOf=(v:View)=>v.level.parts.temperature?.value??null;
-/** The room's measures on their scales, the one that makes the level first. */
+/** The room's measures on their scales, always in the same order: what is felt, then the air. */
 function why(v:View):Piece {
-  const keys=(['co2','pm25','temperature','humidity','voc'] as const).filter(k=>v.level.parts[k]).sort((a,b)=>v.level.parts[b]!.level-v.level.parts[a]!.level);
+  const keys=(['temperature','humidity','co2','pm25','voc'] as const).filter(k=>v.level.parts[k]);
   // A room that is not heated has no level: no scale to compare it with.
   if(!keys.length||!v.heated)return nothing;
   const several=keys.length>1;
@@ -73,14 +73,17 @@ function know(v:View,now:Date):Piece {
     v.volume.length?line(icon('link'),t('Même air que'),v.volume.map(p=>p.title).join(', ')):nothing].filter((x):x is TemplateResult=>x!==nothing);
   return list.length?section(t('À savoir'),'',lines(list)):nothing;
 }
+/** A note over seven days: the letter, how it went, and what its weak point is. */
+const noteOf=(w:Week):TemplateResult=>html`<div class="avec">${letter(w.letter)}<p><b>${say(w.words[0])}</b>${w.words[1]?html`<small>${say(w.words[1])}</small>`:nothing}</p></div>`;
+const weekNote=(w:Week|null):Piece=>w?section(t('Cette semaine'),'',html`${noteOf(w)}${shares(w.shares)}`):nothing;
 /** The room's last seven days, a strip a day. */
 function weekStrips(v:View):Piece {
   const w=v.week;if(!w?.days)return nothing;
-  return section(t('Cette semaine'),'',html`<div class="avec">${letter(w.letter)}<p><b>${say(w.words[0])}</b>${w.words[1]?html`<small>${say(w.words[1])}</small>`:nothing}</p></div>
+  return section(t('Cette semaine'),'',html`${noteOf(w)}
     <div class="semaine">${w.days.map(d=>html`<span>${weekday(d.day)}</span>${strip(d.strip,weekday(d.day),true)}`)}<span></span>${hours()}</div>`);
 }
 export function room(v:View,title:string,sections:Section[],acts:Acts,now:Date):TemplateResult {
-  const parts:Record<string,()=>Piece>={why:()=>why(v),night:()=>night(v),today:()=>today(v,now),week:()=>weekStrips(v),know:()=>know(v,now)};
+  const parts:Record<string,()=>Piece>={why:()=>why(v),night:()=>night(v),today:()=>today(v,now),week:()=>weekNote(v.week),know:()=>know(v,now)};
   // In the morning, a bedroom's night comes first: that is when it is read.
   const order=v.night&&now.getHours()<12&&sections.includes('night')?(['night',...sections.filter(s=>s!=='night')] as Section[]):sections;
   return card(tone(v.advice),html`${head(title,state(v.level),temperatureOf(v),range(v))}${banner(v.advice,elsewhere(v),acts)}${order.map(s=>parts[s]?.()??nothing)}`);
@@ -127,7 +130,6 @@ function lastNights(rooms:Room[]):Piece {
   const list=alive(rooms).filter(v=>v.night);
   return list.length?section(t('La nuit dernière'),'',lines(list.map(v=>line(letter(v.night!.letter,true),v.title,[say(v.night!.words[0]),v.night!.words[1]&&v.night!.cause?say(v.night!.words[1]):''].filter(Boolean).join('. ').replace('..','.'))))):nothing;
 }
-const homeWeek=(w:Week|null):Piece=>w?section(t('Cette semaine'),'',html`<div class="avec">${letter(w.letter)}<p><b>${say(w.words[0])}</b>${w.words[1]?html`<small>${say(w.words[1])}</small>`:nothing}</p></div>${shares(w.shares)}`):nothing;
 const outdoor=(rooms:Room[])=>alive(rooms).map(v=>v.outdoor).find(x=>x!=null)??null;
 /** How many airs ask for a gesture: one line for the rooms that share one. */
 const asked=(rooms:Room[])=>new Set(alive(rooms).filter(v=>acting(v.advice)).map(v=>v.advice.room??v.unit)).size;
@@ -139,7 +141,7 @@ function top(rooms:Room[],home:Home,title:string,acts:Acts):TemplateResult {
 export function homeCard(rooms:Room[],home:Home,title:string,sections:Section[],acts:Acts):TemplateResult {
   const uncomfortable=alive(rooms).filter(v=>(v.level.level??0)>=2).length;
   const parts:Record<string,()=>Piece>={rooms:()=>section(t('Vos pièces'),uncomfortable?uncomfortable>1?t('{n} inconfortables',{n:uncomfortable}):t('1 inconfortable'):'',rows(rooms,acts)),
-    nights:()=>lastNights(rooms),week:()=>homeWeek(home.week)};
+    nights:()=>lastNights(rooms),week:()=>weekNote(home.week)};
   return card(tone(home.advice),html`${top(rooms,home,title,acts)}${sections.map(s=>parts[s]?.()??nothing)}`);
 }
 export const homeTile=(rooms:Room[],home:Home,title:string,acts:Acts)=>card(tone(home.advice),top(rooms,home,title,acts));

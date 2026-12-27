@@ -62,7 +62,7 @@ Rien n’est enregistré avant **Enregistrer**. [Le guide pas à pas](docs/guide
 
 Une seule carte, **Hestia Confort**, dans plusieurs formats :
 
-- **Grandes cartes** : Mon logement (le conseil du moment, les pièces, la nuit, la semaine) et Pièce complète (le conseil, pourquoi, la journée).
+- **Grandes cartes** : Mon logement (le conseil du moment, les pièces, la nuit, la semaine) et Pièce complète (le conseil, pourquoi, la journée, la note de la semaine).
 - **Cartes de détail** : nuits, semaine d’une pièce, air, température, liste des pièces.
 - **Petites cartes** : tuile, ligne, et alerte, visible seulement s’il y a un geste à faire.
 

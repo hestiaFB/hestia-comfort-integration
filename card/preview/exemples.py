@@ -73,7 +73,7 @@ def journal(room, now, nights):
 
 
 def lived(room, book, now):
-    week = summary([(room.title, book.lines(now.date()))])
+    week = summary([("", book.lines(now.date()))])
     last = book.nights[0] if room.bedroom and book.nights else None
     return {"today": book.today(now), "night": {**last, "words": words.night(last)} if last else None,
             "nights": [{k: n[k] for k in ("day", "letter", "cause", "strong", "temperature", "co2")} for n in book.nights] if room.bedroom else [],

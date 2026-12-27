@@ -60,7 +60,7 @@ test('a card of 3.x keeps its shape, or takes the one that replaces it',()=>{
 test('the settings that no longer exist are dropped, what Home Assistant adds is kept',()=>{
   const c=cleanConfig({type:'custom:hestia-comfort-card',entry_id:'a',format:'full',modules:['air'],show_horizon:true,insight_max:3,sections:['themes','curve'],visibility:[{condition:'user'}],grid_options:{columns:6}});
   assert.deepEqual(c,{type:'custom:hestia-comfort-card',entry_id:'a',format:'full',visibility:[{condition:'user'}],grid_options:{columns:6}});
-  assert.deepEqual(sectionsOf(c),['why','night','today','know']);
+  assert.deepEqual(sectionsOf(c),['why','night','today','week','know']);
   assert.deepEqual(sectionsOf(cleanConfig({format:'home',sections:['rooms','themes','rooms']})),['rooms']);
 });
 test('the old home card is this one, in its home shapes',()=>{
@@ -77,7 +77,7 @@ test('a tap opens the full card, except on a card that already shows everything'
 });
 test('the editor saves only what was chosen',()=>{
   const c=cleanConfig({type:'custom:hestia-comfort-card',format:'full',entry_id:'a'});
-  assert.deepEqual(saved(c,{title:'',sections:['why','night','today','know'],tap_action:'none',hold_action:'none',glass_effect:true,animations:true}),c);
+  assert.deepEqual(saved(c,{title:'',sections:['why','night','today','week','know'],tap_action:'none',hold_action:'none',glass_effect:true,animations:true}),c);
   assert.deepEqual(saved(c,{sections:['know'],glass_effect:false}),{...c,sections:['know'],glass_effect:false});
   assert.deepEqual(roomChoices([{entry_id:'b',title:'Salon'},{entry_id:'a',title:'Bureau'}]).map(x=>x.label),['Bureau','Salon']);
 });
@@ -92,6 +92,10 @@ test('the home says its one advice, then the rooms, the least comfortable first'
 });
 test('« Rien à faire » keeps the measure when a limit is passed',()=>{
   assert.match(words(cards.tile(room('canicule','salon'),'Salon',acts)),/Rien à faire Il fait chaud : 28,6 °C/);
+});
+test('a room’s scales keep their order: what is felt first, then the air',()=>{
+  const said=words(cards.room(room('fumee','cuisine'),'x',['why'],acts,now)),at=['Température','Humidité','CO₂','Particules','Odeurs'].map(x=>said.indexOf(x));
+  assert.ok(at[0]>=0);assert.deepEqual([...at].sort((a,b)=>a-b),at);
 });
 test('an unheated room has neither level nor scale, and says why',()=>{
   const shown=words(cards.room(room('repas','garage'),'Garage',['why','today','know'],acts,now));
