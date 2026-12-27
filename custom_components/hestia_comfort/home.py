@@ -39,6 +39,8 @@ class Home:
         self.shown = set()
         self.rained_at = None
         self._week = None
+        # What the disk has or is about to have, and whether a write is on its way.
+        self._kept, self._writing = None, False
 
     async def async_load(self):
         try:
@@ -46,6 +48,7 @@ class Home:
         except (KeyError, TypeError, ValueError):
             # A memory that cannot be read only starts afresh: at worst one notification said again.
             _LOGGER.warning("Hestia Confort: the home's memory could not be read", exc_info=True)
+        self._kept = self.house.dump()
         self.hass.bus.async_listen("mobile_app_notification_action", self._answered)
 
     @property
@@ -80,8 +83,24 @@ class Home:
         if before is not None and (before["subject"], before["title"]) != (found["subject"], found["title"]):
             for other in rooms[1:]:
                 self.hass.async_create_task(other.async_request_refresh())
-        self.store.async_delay_save(self.house.dump, SAVE_DELAY)
+        self._save()
         return found
+
+    @callback
+    def _save(self):
+        """Written SAVE_DELAY after the first change. Asked again before that, the store starts its wait over: the rooms
+        calculate more often than that, and the memory was never written before a clean stop."""
+        kept = self.house.dump()
+        if kept != self._kept:
+            self._kept = kept
+            if not self._writing:
+                self._writing = True
+                self.store.async_delay_save(self._written, SAVE_DELAY)
+
+    @callback
+    def _written(self):
+        self._writing = False
+        return self.house.dump()
 
     async def respond(self, coordinator, subject: str):
         """« C'est voulu », from the card or the phone: silent about it for the rest of the day."""

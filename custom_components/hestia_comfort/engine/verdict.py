@@ -3,7 +3,7 @@
 from .house import SUBJECTS
 
 LEVEL_RANK = {"calm": 0, "neutral": 1, "benefit": 2, "action": 3, "urgent": 4}
-PILLS = {"calm": "Tout va bien", "benefit": "À saisir", "action": "Geste conseillé", "urgent": "Attention", "neutral": "À vérifier"}
+PILLS = {"calm": "Rien à faire", "benefit": "À saisir", "action": "Geste conseillé", "urgent": "Attention", "neutral": "À vérifier"}
 # « Situation »: every state 3.x could give stays an option, so that an automation or a translation never meets a hole.
 STATES = ("action", "benefit", "best", "calm", "neutral", "optimized", "sensor_silent", "sensors_silent", "starting", "too_cold", "urgent")
 # The card's colours (hestia-charte.css, oklch converted to sRGB): blue all is well, green a benefit, orange a gesture.

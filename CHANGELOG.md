@@ -33,6 +33,7 @@
 ### Corrections
 
 - Un garage ou une pièce non chauffée n'est plus jamais jugé sur son froid (issue 116).
+- Un salon ouvert sur une cuisine sans radiateur compte de nouveau comme chauffé. Dans Ma maison, il prenait le « non chauffé » de la cuisine.
 - La lumière qui suit les conseils ne clignote plus en orange la nuit sans alerte (correction de la 3.5.0b6).
 
 ### Moteur de conseil 4.0.0 — en bêta

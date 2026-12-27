@@ -121,8 +121,8 @@ class Memory:
         iso = lambda v: v.isoformat() if v else None
         return {"opened": {k: {**v, "at": iso(v["at"])} for k, v in self.opened.items()},
                 "air": {**self.air, "at": iso(self.air["at"]), "said": iso(self.air["said"]), "reminded": iso(self.air["reminded"])} if self.air else None,
-                "past": self.past, "closing": iso(self.closing), "wanted": {k: iso(v) for k, v in self.wanted.items()},
-                "notified": {k: iso(v) for k, v in self.notified.items()}, "told": self.told}
+                "past": list(self.past), "closing": iso(self.closing), "wanted": {k: iso(v) for k, v in self.wanted.items()},
+                "notified": {k: iso(v) for k, v in self.notified.items()}, "told": dict(self.told)}
 
     @classmethod
     def load(cls, saved: dict | None) -> "Memory":
