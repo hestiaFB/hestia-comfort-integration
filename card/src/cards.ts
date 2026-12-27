@@ -4,9 +4,10 @@ import {html,nothing,type TemplateResult} from 'lit';
 import {currentLanguage,currentLocale,t} from './i18n';
 import {acting,number,say} from './view';
 import {absent,type Room} from './home-feed';
-import {band,bars,head,hours,letter,line,lines,measure,picture,section,shares,state,strip,type Piece} from './parts';
+import {band,bars,figure,head,hours,letter,line,lines,measure,picture,section,shares,state,strip,type Piece} from './parts';
 import {icon} from './ui/icons';
-import type {Advice,Home,NightLine,Section,View,Week} from './types';
+import type {Look} from './look';
+import type {Advice,Home,NightLine,PartKey,Text,View,Week} from './types';
 
 /** What a card can do besides showing: « C'est voulu », opening a room, unfolding the list. */
 export interface Acts {wanted?:(a:Advice)=>void;noted:string|null;open?:(entry:string)=>void;all:boolean;unfold:()=>void}
@@ -36,28 +37,54 @@ const small=(mood:string,body:unknown)=>html`<ha-card class="carte mini" data-c=
 
 const range=(v:View)=>v.today.low==null||v.today.high==null?'':t('{low} à {high} °C',{low:number(v.today.low),high:number(v.today.high)});
 const temperatureOf=(v:View)=>v.level.parts.temperature?.value??null;
-/** The room's measures on their scales, always in the same order: what is felt, then the air. */
-function why(v:View):Piece {
-  const keys=(['temperature','humidity','co2','pm25','voc'] as const).filter(k=>v.level.parts[k]);
+/** One part of a complete card, also a card of its own: its name, a word beside it, what it holds. */
+interface Block {name:string;aside?:string;body:unknown}
+const inside=(b:Block|null):Piece=>b?section(b.name,b.aside??'',b.body):nothing;
+/** A part alone on its card; `title`: whose it is, in place of the word beside its name. */
+const alone=(b:Block|null,title:string,look:Look,empty:string)=>card('neutral',look.show_title
+  ?section(b?.name??title,b?title:'',b?.body??html`<p class="nw-say">${empty}</p>`):b?html`<div class="nw-panel">${b.body}</div>`:html`<p class="nw-say">${empty}</p>`);
+const pick=(list:string[],parts:Record<string,()=>Piece>)=>list.map(k=>parts[k]?.()??nothing).filter((x):x is TemplateResult=>x!==nothing);
+
+/** The room's measures, always in the order chosen: what is felt, then the air. */
+function measured(v:View,look:Look,keys=look.measures as PartKey[]):TemplateResult|null {
+  const drawn=look.measure_style==='scales'&&v.heated?'scales':'figures',list=keys.map(k=>drawn==='scales'?measure(k,v):figure(k,v)).filter((x):x is TemplateResult=>x!==nothing);
+  return list.length?drawn==='scales'?html`${list}`:lines(list):null;
+}
+function why(v:View,look:Look):Block|null {
   // A room that is not heated has no level: no scale to compare it with.
-  if(!keys.length||!v.heated)return nothing;
-  const several=keys.length>1;
+  const body=v.heated?measured(v,look):null;if(!body)return null;
   const missing=v.level.unmeasured.includes('air')?t('L’air n’est pas mesuré.'):v.level.unmeasured.includes('temperature')?t('La température n’est pas mesurée.'):'';
-  return section(t('Pourquoi'),several?t('la moins bonne compte'):'',html`${keys.map(k=>measure(k,v))}${missing?html`<p class="nw-say">${missing}</p>`:nothing}`);
+  return {name:t('Pourquoi'),aside:Object.keys(v.level.parts).length>1?t('la moins bonne compte'):'',body:html`${body}${missing?html`<p class="nw-say">${missing}</p>`:nothing}`};
 }
-function night(v:View):Piece {
-  const n=v.night;if(!n)return nothing;
+const seven=(l:NightLine[])=>html`<div class="sept">${[...l.slice(0,7)].reverse().map(n=>html`<span>${letter(n.letter)}${weekday(n.day)}</span>`)}</div>`;
+/** A note: its letter, how it went, and what goes with it. */
+const note=(of:string,said:readonly [Text,Text|null]):TemplateResult=>html`<div class="avec">${letter(of)}<p><b>${say(said[0])}</b>${said[1]?html`<small>${say(said[1])}</small>`:nothing}</p></div>`;
+function night(v:View,look:Look):Block|null {
+  const n=v.night;if(!n)return null;
   const at=(x:string)=>{const [h,m]=x.split(':').map(Number);return clock(new Date(2026,0,1,h,m).toISOString()).replace(/ h 00$/,' h');};
-  return section(t('La nuit dernière'),t('{from} à {to}',{from:at(n.from),to:at(n.to)}),html`<div class="avec">${letter(n.letter)}<p><b>${say(n.words[0])}</b>${n.words[1]?html`<small>${say(n.words[1])}</small>`:nothing}</p></div>
-    ${strip(n.strip,say(n.words[0]))}`);
+  return {name:t('La nuit dernière'),aside:t('{from} à {to}',{from:at(n.from),to:at(n.to)}),
+    body:html`<div class="suite">${pick(look.night_parts,{note:()=>note(n.letter,n.words),strip:()=>strip(n.strip,say(n.words[0])),seven:()=>seven(v.nights)})}</div>`};
 }
-function today(v:View,now:Date):Piece {
-  if(!v.heated||!/\d/.test(v.today.strip))return nothing;
-  return section(t('Aujourd’hui'),t('jusqu’à {hour}',{hour:clock(now.toISOString())}),html`${strip(v.today.strip,t('Niveau de confort de la journée'))}${hours()}`);
+/** The share of each level in a strip, in whole percents that add up to a hundred. */
+export function sharesOf(slots:string):number[] {
+  const counts=[0,1,2,3].map(n=>slots.split(String(n)).length-1),total=counts.reduce((a,b)=>a+b,0);if(!total)return [0,0,0,0];
+  const exact=counts.map(n=>100*n/total),whole=exact.map(Math.floor);
+  const order=[0,1,2,3].sort((a,b)=>(exact[b]-whole[b])-(exact[a]-whole[a]));
+  for(let i=0,left=100-whole.reduce((a,b)=>a+b,0);i<left;i++)whole[order[i]]++;
+  return whole;
 }
-function humidity(v:View):Piece {
-  // On its scale in « Pourquoi »; a room without a level has no scale.
-  const h=v.humidity;if(h.value==null||(v.heated&&v.level.parts.humidity))return nothing;
+function today(v:View,look:Look,now:Date):Block|null {
+  if(!v.heated||!/\d/.test(v.today.strip))return null;
+  return {name:t('Aujourd’hui'),aside:t('jusqu’à {hour}',{hour:clock(now.toISOString())}),body:html`<div class="suite">${pick(look.today_parts,{
+    strip:()=>html`<div>${strip(v.today.strip,t('Niveau de confort de la journée'))}${hours()}</div>`,
+    range:()=>range(v)?line(icon('temp'),t('Le plus bas et le plus haut'),'',range(v)):nothing,shares:()=>html`<div>${shares(sharesOf(v.today.strip))}</div>`})}</div>`};
+}
+const weekBlock=(w:Week,look:Look,more:Record<string,()=>Piece>):Block=>({name:t('Cette semaine'),
+  body:html`<div class="suite">${pick(look.week_parts,{note:()=>note(w.letter,w.words),shares:()=>html`<div>${shares(w.shares)}</div>`,...more})}</div>`});
+/** The room's last seven days: the note, the share of each level, a strip a day. */
+const week=(v:View,look:Look):Block|null=>v.week?weekBlock(v.week,look,{days:()=>v.week!.days?html`<div class="semaine">${v.week!.days.map(d=>html`<span>${weekday(d.day)}</span>${strip(d.strip,weekday(d.day),true)}`)}<span></span>${hours()}</div>`:nothing}):null;
+function humidity(v:View,shown:boolean):Piece {
+  const h=v.humidity;if(h.value==null||shown)return nothing;
   const words:Record<string,string>={very_dry:t('air très sec'),dry:t('air sec'),slightly_dry:t('air un peu sec'),normal:t('normale'),slightly_humid:t('un peu élevée'),humid:t('élevée'),very_humid:t('très élevée')};
   return line(icon('drop'),t('Humidité'),(h.label&&words[h.label])||'',number(h.value,0)+' %');
 }
@@ -67,45 +94,58 @@ function windows(v:View,now:Date):Piece {
   const said=open?`${o.open.join(', ')} · ${when}`:o.total>1?t('fermées {since}',{since:when}):t('fermée {since}',{since:when});
   return line(icon('window'),o.total>1?t('Fenêtres'):t('Fenêtre'),said.replace(/ · $/,'').trim(),open?t('{n} sur {total}',{n:open,total:o.total}):'');
 }
-function know(v:View,now:Date):Piece {
-  const list=[humidity(v),windows(v,now),v.outdoor==null?nothing:line(icon('temp'),t('Dehors'),'',number(v.outdoor)+' °C'),
-    v.vmc.slow||v.vmc.fast||v.vmc.running?line(icon('vmc'),t('Ventilation'),v.vmc.running?t('en marche'):v.vmc.fast?t('à faire tourner vite'):t('à faire tourner'),''):nothing,
-    v.volume.length?line(icon('link'),t('Même air que'),v.volume.map(p=>p.title).join(', ')):nothing].filter((x):x is TemplateResult=>x!==nothing);
-  return list.length?section(t('À savoir'),'',lines(list)):nothing;
+/** `beside`: the card already shows its measures, the humidity is not said twice. */
+function know(v:View,look:Look,now:Date,beside=false):Block|null {
+  const list=pick(look.know_parts,{humidity:()=>humidity(v,beside&&v.heated&&!!v.level.parts.humidity),windows:()=>windows(v,now),
+    outdoor:()=>v.outdoor==null?nothing:line(icon('temp'),t('Dehors'),'',number(v.outdoor)+' °C'),
+    vmc:()=>v.vmc.slow||v.vmc.fast||v.vmc.running?line(icon('vmc'),t('Ventilation'),v.vmc.running?t('en marche'):v.vmc.fast?t('à faire tourner vite'):t('à faire tourner'),''):nothing,
+    volume:()=>v.volume.length?line(icon('link'),t('Même air que'),v.volume.map(p=>p.title).join(', ')):nothing});
+  return list.length?{name:t('À savoir'),body:lines(list)}:null;
 }
-/** A note over seven days: the letter, how it went, and what its weak point is. */
-const noteOf=(w:Week):TemplateResult=>html`<div class="avec">${letter(w.letter)}<p><b>${say(w.words[0])}</b>${w.words[1]?html`<small>${say(w.words[1])}</small>`:nothing}</p></div>`;
-const weekNote=(w:Week|null):Piece=>w?section(t('Cette semaine'),'',html`${noteOf(w)}${shares(w.shares)}`):nothing;
-/** The room's last seven days, a strip a day. */
-function weekStrips(v:View):Piece {
-  const w=v.week;if(!w?.days)return nothing;
-  return section(t('Cette semaine'),'',html`${noteOf(w)}
-    <div class="semaine">${w.days.map(d=>html`<span>${weekday(d.day)}</span>${strip(d.strip,weekday(d.day),true)}`)}<span></span>${hours()}</div>`);
-}
-export function room(v:View,title:string,sections:Section[],acts:Acts,now:Date):TemplateResult {
-  const parts:Record<string,()=>Piece>={why:()=>why(v),night:()=>night(v),today:()=>today(v,now),week:()=>weekNote(v.week),know:()=>know(v,now)};
+/** The advice; « Rien à faire » can be left out, a gesture or a problem never. */
+const advised=(a:Advice,where:string|null,look:Look,acts:Acts):Piece=>!look.show_calm&&a.subject==='nothing'&&a.gesture==='none'?nothing:banner(a,where,acts);
+export function room(v:View,title:string,look:Look,acts:Acts,now:Date):TemplateResult {
+  const shown=look.sections,parts:Record<string,()=>Block|null>={why:()=>why(v,look),night:()=>night(v,look),today:()=>today(v,look,now),week:()=>week(v,look),
+    know:()=>know(v,look,now,shown.includes('why')&&look.measures.includes('humidity'))};
   // In the morning, a bedroom's night comes first: that is when it is read.
-  const order=v.night&&now.getHours()<12&&sections.includes('night')?(['night',...sections.filter(s=>s!=='night')] as Section[]):sections;
-  return card(tone(v.advice),html`${head(title,state(v.level),temperatureOf(v),range(v))}${banner(v.advice,elsewhere(v),acts)}${order.map(s=>parts[s]?.()??nothing)}`);
+  const order=look.night_first&&v.night&&now.getHours()<12&&shown.includes('night')?['night',...shown.filter(s=>s!=='night')]:shown;
+  return card(tone(v.advice),html`${roomTop(v,title,look,range(v))}${advised(v.advice,elsewhere(v),look,acts)}${order.map(s=>inside(parts[s]?.()??null))}`);
 }
+const roomTop=(v:View,title:string,look:Look,under:string)=>head(title,look.show_level?state(v.level):nothing,look.show_temperature?temperatureOf(v):null,look.show_range?under:'');
 /** The one line under a room's name: the gesture when there is one, else its state. */
 const saidOf=(v:View)=>acting(v.advice)&&(!v.advice.room||v.advice.room===v.entry_id)?`${say(v.advice.title)} · ${say(v.level.state)}`:say(v.level.state);
-export const tile=(v:View,title:string,acts:Acts)=>card(tone(v.advice),html`${head(title,state(v.level),temperatureOf(v),v.level.cause&&!['cold','hot'].includes(v.level.cause)?say(v.level.measure):range(v))}${banner(v.advice,elsewhere(v),acts)}`);
-export const mini=(v:View,title:string)=>small(tone(v.advice),html`${bars(v.level.level)}<p><b>${title}</b><small>${saidOf(v)}</small></p><span class="val">${temperatureOf(v)==null?'':number(temperatureOf(v)!)+' °C'}</span>`);
+export const tile=(v:View,title:string,look:Look,acts:Acts)=>card(tone(v.advice),html`${roomTop(v,title,look,v.level.cause&&!['cold','hot'].includes(v.level.cause)?say(v.level.measure):range(v))}${advised(v.advice,elsewhere(v),look,acts)}`);
+/** One line: the bars, the words, then the figures chosen, the first one large. */
+const single=(mood:string,level:number|null,title:string,said:string,values:TemplateResult[],look:Look)=>small(mood,html`${look.show_level?bars(level):nothing}<p><b>${title}</b>${look.mini_words?html`<small>${said}</small>`:nothing}</p>${values.length?html`<span class="vals">${values}</span>`:nothing}`);
+const val=(x:string)=>html`<span class="val">${x}</span>`;
+const graded=(of:string|undefined,when:string):Piece=>of?html`<span class="note">${letter(of,true)}<small>${when}</small></span>`:nothing;
+export function mini(v:View,title:string,look:Look):TemplateResult {
+  const p=v.level.parts,degrees=temperatureOf(v);
+  return single(tone(v.advice),v.level.level,title,saidOf(v),pick(look.mini_values,{temperature:()=>degrees==null?nothing:val(number(degrees)+' °C'),humidity:()=>v.humidity.value==null?nothing:val(number(v.humidity.value,0)+' %'),
+    co2:()=>p.co2?val(number(Math.round(p.co2.value/10)*10)+' ppm'):nothing,week:()=>graded(v.week?.letter,t('semaine')),night:()=>graded(v.night?.letter,t('nuit'))}),look);
+}
 const warning=(a:Advice,where:string)=>small(tone(a),html`${icon(picture(a),'grand')}<p><b>${say(a.title)}</b><small>${where} · ${say(a.line)}</small></p>`);
 export const alert=(v:View,title:string)=>acting(v.advice)?warning(v.advice,title):null;
-/** The measures of the air, or the temperature, alone. */
-export function measures(v:View,title:string,which:'air'|'temperature'):TemplateResult {
-  const list=(which==='air'?(['co2','pm25','voc'] as const):(['temperature'] as const)).map(k=>measure(k,v)).filter(x=>x!==nothing);
-  return card('neutral',section(which==='air'?t('Air'):t('Température'),title,list.length?list:html`<p class="nw-say">${which==='air'?t('L’air n’est pas mesuré.'):t('La température n’est pas mesurée.')}</p>`));
+/** One part of a room, alone on its card. */
+export function piece(v:View,title:string,format:'measures'|'temperature'|'humidity'|'air'|'today'|'night'|'week'|'know',look:Look,now:Date):TemplateResult {
+  const cold=v.heated?'':t('Une pièce non chauffée n’a pas de niveau de confort.');
+  const some=(name:string,keys:PartKey[]|undefined,empty:string)=>{const body=measured(v,look,keys);return alone(body&&{name,body},title,look,empty);};
+  switch(format){
+    case 'measures':return some(t('Mesures'),undefined,t('Pas encore de mesures.'));
+    case 'temperature':return some(t('Température'),['temperature'],t('La température n’est pas mesurée.'));
+    case 'humidity':return some(t('Humidité'),['humidity'],t('L’humidité n’est pas mesurée.'));
+    case 'air':return some(t('Air'),undefined,t('L’air n’est pas mesuré.'));
+    case 'today':return alone(today(v,look,now),title,look,cold||t('Pas encore de mesures.'));
+    case 'night':return alone(night(v,look),title,look,v.bedroom?t('Pas encore de nuit mesurée.'):t('Cette pièce n’est pas une chambre : elle n’a pas de note de la nuit.'));
+    case 'week':return alone(week(v,look),title,look,cold||t('Pas encore de mesures.'));
+    case 'know':return alone(know(v,look,now),title,look,t('Rien à signaler.'));
+  }
 }
-export const week=(v:View,title:string)=>card('neutral',html`<h2 class="nw-title">${title}</h2>${v.week?weekStrips(v):html`<p class="nw-say">${t('Pas encore assez de mesures.')}</p>`}`);
+const sevenNights=(rooms:View[])=>rooms.map(v=>html`<div class="chambre"><p><b>${v.title}</b></p>${seven(v.nights)}</div>`);
 /** The nights of one or several bedrooms, seven letters each. */
-export function nights(rooms:View[]):TemplateResult {
+export function nights(rooms:View[],look:Look):TemplateResult {
   const list=rooms.filter(v=>v.nights.length);
-  const seven=(l:NightLine[])=>[...l.slice(0,7)].reverse();
-  return card('neutral',section(t('Nuits'),t('cette semaine'),list.length?list.map(v=>html`<div class="chambre"><p><b>${v.title}</b></p><div class="sept">${seven(v.nights).map(n=>html`<span>${letter(n.letter)}${weekday(n.day)}</span>`)}</div></div>`)
-    :html`<p class="nw-say">${t('Pas encore de nuit mesurée dans une chambre.')}</p>`));
+  return alone(list.length?{name:t('Nuits'),body:html`${sevenNights(list)}`}:null,t('cette semaine'),look,t('Pas encore de nuit mesurée dans une chambre.'));
 }
 
 // ---- The home ----
@@ -116,39 +156,61 @@ const sorted=(rooms:Room[])=>[...rooms].sort((a,b)=>weight(b)-weight(a)||a.title
 /** A room where nobody is comes after the others of the same level. */
 const weight=(r:Room)=>absent(r)?-2:(acting(r.advice)&&r.advice.room===r.entry_id?10:0)+(r.level.level??-1)-(r.level.nobody?.5:0);
 const SHOWN=3;
-function row(r:Room,acts:Acts):TemplateResult {
-  const body=absent(r)?line(bars(null),r.title,t('ne répond pas')):line(bars(r.level.level),r.title,saidOf(r),say(r.level.measure));
+/** The rooms this card lists, in the order chosen. */
+const listed=(rooms:Room[],look:Look)=>{
+  const list=rooms.filter(r=>!look.rooms_hidden.includes(r.entry_id));
+  return look.rooms_order==='name'?list.sort((a,b)=>a.title.localeCompare(b.title)):sorted(list);
+};
+const valueOf=(v:View,look:Look):unknown=>{
+  const degrees=temperatureOf(v);
+  return look.room_value==='week'?v.week?letter(v.week.letter,true):'':look.room_value==='temperature'?degrees==null?'':number(degrees)+' °C':say(v.level.measure);
+};
+function row(r:Room,look:Look,acts:Acts):TemplateResult {
+  const body=absent(r)?line(bars(null),r.title,t('ne répond pas')):line(bars(r.level.level),r.title,saidOf(r),valueOf(r,look));
   return absent(r)||!acts.open?body:html`<button type="button" class="piece" @click=${()=>acts.open!(r.entry_id)}>${body}</button>`;
 }
-/** Every room that is not comfortable, and three at least; the comfortable ones left over behind one line. */
-function rows(rooms:Room[],acts:Acts):Piece {
-  const list=sorted(rooms),kept=acts.all?list.length:Math.max(SHOWN,list.filter(r=>!absent(r)&&weight(r)>0).length);
-  const quiet=list.slice(kept).filter(r=>!absent(r)&&r.level.level===0),shown=quiet.length>1?list.filter(r=>!quiet.includes(r)):list;
-  return html`${lines(shown.map(r=>row(r,acts)))}${quiet.length>1?html`<button type="button" class="reste" @click=${acts.unfold}>${t('Et {n} pièces confortables',{n:quiet.length})}${icon('chevron')}</button>`:nothing}`;
+/** « auto »: every room that is not comfortable, and three at least; the comfortable ones left over behind one line. */
+function rows(rooms:Room[],look:Look,acts:Acts):Piece {
+  const list=listed(rooms,look),asks=(r:Room)=>absent(r)||weight(r)>0;
+  if(look.rooms_shown==='uncomfortable'&&!acts.all){const some=list.filter(asks);return some.length?lines(some.map(r=>row(r,look,acts))):html`<p class="nw-say">${t('Toutes ces pièces sont confortables.')}</p>`;}
+  const first=new Set(sorted(list).slice(0,look.rooms_shown==='all'||acts.all?list.length:Math.max(SHOWN,list.filter(r=>!absent(r)&&weight(r)>0).length)));
+  const quiet=list.filter(r=>!first.has(r)&&!absent(r)&&r.level.level===0),shown=quiet.length>1?list.filter(r=>!quiet.includes(r)):list;
+  return html`${lines(shown.map(r=>row(r,look,acts)))}${quiet.length>1?html`<button type="button" class="reste" @click=${acts.unfold}>${t('Et {n} pièces confortables',{n:quiet.length})}${icon('chevron')}</button>`:nothing}`;
 }
-function lastNights(rooms:Room[]):Piece {
-  const list=alive(rooms).filter(v=>v.night);
-  return list.length?section(t('La nuit dernière'),'',lines(list.map(v=>line(letter(v.night!.letter,true),v.title,[say(v.night!.words[0]),v.night!.words[1]&&v.night!.cause?say(v.night!.words[1]):''].filter(Boolean).join('. ').replace('..','.'))))):nothing;
+function roomsBlock(rooms:Room[],look:Look,acts:Acts,name=t('Vos pièces')):Block {
+  const n=alive(listed(rooms,look)).filter(v=>(v.level.level??0)>=2).length;
+  return {name,aside:n?n>1?t('{n} inconfortables',{n}):t('1 inconfortable'):'',body:rows(rooms,look,acts)};
 }
+function lastNights(rooms:Room[],look:Look):Block|null {
+  const list=alive(rooms).filter(v=>v.night);if(!list.length)return null;
+  if(look.nights_style==='seven')return {name:t('Nuits'),aside:t('cette semaine'),body:html`${sevenNights(list)}`};
+  return {name:t('La nuit dernière'),body:lines(list.map(v=>line(letter(v.night!.letter,true),v.title,[say(v.night!.words[0]),v.night!.words[1]&&v.night!.cause?say(v.night!.words[1]):''].filter(Boolean).join('. ').replace('..','.'))))};
+}
+/** The home's week; « rooms »: the note of each, the lowest first. */
+const homeWeekBlock=(rooms:Room[],home:Home,look:Look):Block|null=>home.week?weekBlock(home.week,look,{rooms:()=>{
+  const list=alive(rooms).filter(v=>v.week).sort((a,b)=>a.week!.score-b.week!.score);
+  return list.length?lines(list.map(v=>line(letter(v.week!.letter,true),v.title,say(v.week!.words[1]??v.week!.words[0])))):nothing;}}):null;
 const outdoor=(rooms:Room[])=>alive(rooms).map(v=>v.outdoor).find(x=>x!=null)??null;
 /** How many airs ask for a gesture: one line for the rooms that share one. */
 const asked=(rooms:Room[])=>new Set(alive(rooms).filter(v=>acting(v.advice)).map(v=>v.advice.room??v.unit)).size;
-function top(rooms:Room[],home:Home,title:string,acts:Acts):TemplateResult {
+function top(rooms:Room[],home:Home,title:string,look:Look,acts:Acts):TemplateResult {
   const n=asked(rooms),a=home.advice;
-  return html`${head(title,n?html`<span class="nw-chip geste">${n>1?t('{n} gestes',{n}):t('1 geste')}</span>`:nothing,outdoor(rooms),t('dehors'))}
-    ${a?banner(a,a.place??null,acts):html`<p class="nw-say">${t('Aucune pièce ne répond.')}</p>`}`;
+  return html`${head(title,n?html`<span class="nw-chip geste">${n>1?t('{n} gestes',{n}):t('1 geste')}</span>`:nothing,look.show_outdoor?outdoor(rooms):null,look.show_outdoor?t('dehors'):'')}
+    ${a?advised(a,a.place??null,look,acts):html`<p class="nw-say">${t('Aucune pièce ne répond.')}</p>`}`;
 }
-export function homeCard(rooms:Room[],home:Home,title:string,sections:Section[],acts:Acts):TemplateResult {
-  const uncomfortable=alive(rooms).filter(v=>(v.level.level??0)>=2).length;
-  const parts:Record<string,()=>Piece>={rooms:()=>section(t('Vos pièces'),uncomfortable?uncomfortable>1?t('{n} inconfortables',{n:uncomfortable}):t('1 inconfortable'):'',rows(rooms,acts)),
-    nights:()=>lastNights(rooms),week:()=>weekNote(home.week)};
-  return card(tone(home.advice),html`${top(rooms,home,title,acts)}${sections.map(s=>parts[s]?.()??nothing)}`);
+export function homeCard(rooms:Room[],home:Home,title:string,look:Look,acts:Acts):TemplateResult {
+  const parts:Record<string,()=>Block|null>={rooms:()=>roomsBlock(rooms,look,acts),nights:()=>lastNights(rooms,look),week:()=>homeWeekBlock(rooms,home,look)};
+  return card(tone(home.advice),html`${top(rooms,home,title,look,acts)}${look.sections.map(s=>inside(parts[s]?.()??null))}`);
 }
-export const homeTile=(rooms:Room[],home:Home,title:string,acts:Acts)=>card(tone(home.advice),top(rooms,home,title,acts));
-export const homeList=(rooms:Room[],title:string,acts:Acts)=>card('neutral',section(title,'',lines(sorted(rooms).map(r=>row(r,acts))),false));
-export function homeMini(rooms:Room[],home:Home,title:string):TemplateResult {
+export const homeTile=(rooms:Room[],home:Home,title:string,look:Look,acts:Acts)=>card(tone(home.advice),top(rooms,home,title,look,acts));
+export function homeList(rooms:Room[],title:string,look:Look,acts:Acts):TemplateResult {
+  const b=roomsBlock(rooms,look,acts,title);
+  return card('neutral',look.show_title?section(b.name,b.aside??'',b.body,false):b.body);
+}
+export const homeWeek=(rooms:Room[],home:Home,title:string,look:Look)=>alone(homeWeekBlock(rooms,home,look),title,look,t('Pas encore de mesures.'));
+export function homeMini(rooms:Room[],home:Home,title:string,look:Look):TemplateResult {
   const a=home.advice,out=outdoor(rooms),worst=alive(rooms).reduce<number|null>((m,v)=>v.level.level==null?m:Math.max(m??0,v.level.level),null);
   const said=!a?t('Aucune pièce ne répond.'):acting(a)?[a.place,say(a.title)].filter(Boolean).join(' · '):say(a.line);
-  return small(tone(a),html`${bars(worst)}<p><b>${title}</b><small>${said}</small></p><span class="val">${out==null?'':number(out)+' °C'}</span>`);
+  return single(tone(a),worst,title,said,pick(look.mini_values,{outdoor:()=>out==null?nothing:val(number(out)+' °C'),week:()=>graded(home.week?.letter,t('semaine'))}),look);
 }
 export const homeAlert=(home:Home)=>acting(home.advice)?warning(home.advice!,home.advice!.place??''):null;

@@ -201,19 +201,23 @@ La carte dit « Laissez ouvert » tant que le CO₂ baisse, puis « Vous pouvez 
 
 ### Choisir un format
 
-| Format | Ce qu’il montre |
-| --- | --- |
-| Mon logement | le conseil du moment, les pièces, la nuit, la semaine |
-| Pièce complète | une pièce : le conseil, pourquoi, la journée, la note de la semaine |
-| Tuile du logement, Tuile d’une pièce | le conseil du moment |
-| Liste des pièces | la moins confortable en premier |
-| Nuits | la note de chaque chambre, sur sept nuits |
-| Semaine d’une pièce | quand elle est agréable, et quand elle ne l’est pas |
-| Air, Température d’une pièce | la mesure sur son échelle |
-| Ligne du logement, d’une pièce | une ligne |
-| Alerte du logement, d’une pièce | visible seulement s’il y a un geste à faire |
+L’éditeur range les cartes en trois familles. On choisit la famille, puis la carte.
 
-Sur les deux grandes cartes, l’éditeur choisit les sections et leur ordre. Un appui et un appui long ouvrent la carte complète, une page de votre choix, ou rien.
+| Famille | Cartes |
+| --- | --- |
+| Grandes cartes | Mon logement, Pièce complète, Tuile du logement, Tuile d’une pièce |
+| À la carte | Mesures, Température, Humidité, Air, Aujourd’hui, La nuit dernière, Semaine d’une pièce, À savoir, Vos pièces, Nuits, Semaine du logement |
+| Petites cartes | Ligne et Alerte, pour une pièce ou pour le logement. Une alerte se montre seulement s’il y a un geste à faire |
+
+Sous les cartes, des groupes repliables règlent chaque partie :
+
+- **Contenu** : les parties à montrer, et leur ordre.
+- **Haut de la carte** : le niveau, la température, « Rien à faire ». Un geste à faire reste toujours visible.
+- **Un groupe par partie** : par exemple les mesures de « Pourquoi », sur leur échelle ou en chiffres, ou les pièces de la liste, leur ordre et ce qui s’affiche à droite.
+- **Fonctionnalités** : un appui et un appui long ouvrent la carte complète, une page de votre choix, ou rien.
+- **Visuel et performance** : l’effet verre dépoli et les animations.
+
+Sans réglage, une carte montre tout ce qui est utile.
 
 La carte **Hestia Confort · bilan** montre le bilan du logement, résumé ou complet.
 

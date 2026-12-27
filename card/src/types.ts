@@ -1,4 +1,5 @@
 import {fr,t} from './i18n';
+import {cleanLook,type Look} from './look';
 
 /** A sentence as the engine writes it, in every language (engine/words.py `both`). */
 export type Text={fr:string;en:string};
@@ -36,33 +37,28 @@ export interface HomeAssistant {
 export interface Entry {entry_id:string;title:string;area_id:string|null;volume?:string[];volume_name?:string|null}
 
 /** One card, one setting for its shape. The names of 3.x are kept, so that no dashboard moves. */
-export const FORMATS=['home','full','home_tile','tile','home_list','nights','week','air','temperature','mini','alert','home_mini','home_alert'] as const;
+export const FORMATS=['home','full','home_tile','tile','measures','temperature','humidity','air','today','night','week','know','home_list','nights','home_week','mini','alert','home_mini','home_alert'] as const;
 export type Format=typeof FORMATS[number];
-export type Kind='large'|'detail'|'small';
-export const KINDS:Record<Kind,Format[]>={large:['home','full','home_tile','tile','home_list'],detail:['nights','week','air','temperature'],small:['mini','alert','home_mini','home_alert']};
+export type Kind='large'|'piece'|'small';
+export const KINDS:Record<Kind,Format[]>={large:['home','full','home_tile','tile'],piece:['measures','temperature','humidity','air','today','night','week','know','home_list','nights','home_week'],small:['mini','alert','home_mini','home_alert']};
 export const kindOf=(f:Format):Kind=>(Object.keys(KINDS) as Kind[]).find(k=>KINDS[k].includes(f))!;
 /** The formats fed by the whole home: no room to choose. « Nuits » shows every bedroom unless one is chosen. */
 export const isHome=(f:Format,entry?:string)=>f.startsWith('home')||(f==='nights'&&!entry);
 /** The 3.x formats that are gone, and what stands in their place. */
-const REPLACED:Record<string,Format>={intermediate:'tile',feel:'temperature',humidity:'tile',openings:'tile',heating:'tile',devices:'tile',measures:'full',horizon:'tile'};
+const REPLACED:Record<string,Format>={intermediate:'tile',feel:'temperature',openings:'know',heating:'tile',devices:'know',horizon:'tile'};
 /** The home card's own names (hestia-comfort-home-card, no longer offered). */
 const HOME_NAMES:Record<string,Format>={full:'home',tile:'home_tile',list:'home_list',mini:'home_mini',alert:'home_alert'};
 
-export const HOME_SECTIONS=['rooms','nights','week'] as const;
-export const ROOM_SECTIONS=['why','night','today','week','know'] as const;
-export type Section=typeof HOME_SECTIONS[number]|typeof ROOM_SECTIONS[number];
-/** What the complete cards show when nothing is chosen. */
-export const DEFAULT_SECTIONS:Record<'home'|'full',Section[]>={home:['rooms','nights','week'],full:['why','night','today','week','know']};
 export const PRESSES=['popup','page','none'] as const;
 export type Press=typeof PRESSES[number];
 
-export interface Config {
+export interface Config extends Partial<Look> {
   type:string;entry_id?:string;title?:string;format:Format;theme?:'auto'|'light'|'dark';
-  sections?:Section[];tap_action?:Press;hold_action?:Press;hold_path?:string;glass_effect?:boolean;animations?:boolean;
+  tap_action?:Press;hold_action?:Press;hold_path?:string;glass_effect?:boolean;animations?:boolean;
 }
-export type Input=Omit<Partial<Config>,'format'|'sections'>&{format?:string;sections?:string[]};
+export type Input=Omit<Partial<Config>,'format'>&{format?:string};
 /** The settings of 3.x that no longer mean anything: dropped, so that a card saved again stays short. */
-const GONE=['conseil','modules','show_scale','show_measures','show_details','measures_open','details_open','rotate','banner_blocks','scale_marks','tile_chips','tile_blocks','mini_values',
+const GONE=['conseil','modules','show_scale','show_measures','show_details','measures_open','details_open','rotate','banner_blocks','scale_marks','tile_chips','tile_blocks',
   'now_blocks','show_horizon','horizon_mode','horizon_subjects','show_insights','insight_topics','insight_groups','insight_max','detail_rows','piece_style','rooms_open','show_rooms',
   'more_open','list_order','folded','period','hero_temperature'];
 
@@ -71,16 +67,13 @@ export function cleanConfig(input:Input|undefined,home=false):Config {
   for(const key of ['entry_id','title','hold_path'] as const)if(input[key]!==undefined&&typeof input[key]!=='string')throw new Error(t('Réglage « {name} » invalide.',{name:key}));
   const asked=input.format??(home?'full':'home'),named=(home&&HOME_NAMES[asked])||REPLACED[asked]||asked;
   if(!FORMATS.includes(named as Format))throw new Error(t('Format de carte inconnu.'));
-  const format=named as Format,known:readonly string[]=format==='home'?HOME_SECTIONS:ROOM_SECTIONS;
+  const format=named as Format;
   const next:Record<string,unknown>={...input,type:'custom:hestia-comfort-card',format};
   for(const key of GONE)delete next[key];
   for(const key of ['tap_action','hold_action'] as const)if(!PRESSES.includes(input[key] as Press))delete next[key];
-  // The sections of 3.x had other names: a list that holds none of today's is dropped.
-  const kept=Array.isArray(input.sections)?[...new Set(input.sections)].filter(s=>known.includes(s)):[];
-  if(kept.length)next.sections=kept;else delete next.sections;
+  cleanLook(next,format);
   return next as unknown as Config;
 }
-export const sectionsOf=(c:Config):Section[]=>c.sections??DEFAULT_SECTIONS[c.format==='home'?'home':'full'];
 /** What a tap and a long press do. The complete cards already show everything: nothing by default. */
 export function pressOf(c:Config,press:'tap'|'hold'):Press {
   const set=press==='tap'?c.tap_action:c.hold_action,complete=c.format==='home'||c.format==='full';

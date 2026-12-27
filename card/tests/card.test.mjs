@@ -6,17 +6,18 @@ import {join} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const root=new URL('../',import.meta.url),temp=await mkdtemp(join(tmpdir(),'hestia-comfort-card-'));
-await build({entryPoints:['src/types.ts','src/view.ts','src/live.ts','src/home-feed.ts','src/parts.ts','src/cards.ts','src/editor.ts','src/hass-change.ts'].map(p=>fileURLToPath(new URL(p,root))),outdir:temp,
+await build({entryPoints:['src/types.ts','src/look.ts','src/view.ts','src/live.ts','src/home-feed.ts','src/parts.ts','src/cards.ts','src/editor.ts','src/hass-change.ts'].map(p=>fileURLToPath(new URL(p,root))),outdir:temp,
   bundle:true,platform:'node',format:'esm',outExtension:{'.js':'.mjs'},logLevel:'silent'});
 // The editor registers its element: nothing to register here.
 globalThis.customElements??={get:()=>class{}};
 const load=name=>import(pathToFileURL(join(temp,name+'.mjs')));
-const {cleanConfig,cleanReviewConfig,isHome,pressOf,sectionsOf,FORMATS,KINDS}=await load('types');
+const {cleanConfig,cleanReviewConfig,isHome,pressOf,FORMATS,KINDS}=await load('types');
+const {lookOf,plain,known,placed,LISTS,CHOICES,TOGGLES}=await load('look');
 const {isView,isHomeSynthesis,acting}=await load('view');
 const {LiveView}=await load('live');
 const {followHome}=await load('home-feed');
 const parts=await load('parts'),cards=await load('cards');
-const {saved,roomChoices}=await load('editor');
+const {saved,fromForm,roomChoices}=await load('editor');
 const {hassMatters}=await load('hass-change');
 // The invented rooms, as the real engine describes them (card/preview/exemples.py).
 const examples=JSON.parse(await readFile(new URL('../preview/exemples.json',import.meta.url),'utf8'));
@@ -27,6 +28,10 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const flat=x=>x==null||typeof x==='symbol'||typeof x==='function'?'':Array.isArray(x)?x.map(flat).join(''):typeof x==='object'?x.strings?x.strings.map((s,i)=>s+(i<x.values.length?flat(x.values[i]):'')).join(''):'':String(x);
 const words=x=>flat(x).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
 const acts={noted:null,all:false,unfold(){},wanted(){},open(){}},now=new Date(2026,11,20,13,20);
+/** A shape's settings: its usual ones with some changed; and « both », the usual ones, then everything else chosen. */
+const full=change=>({...plain('full'),...change});
+const both=format=>[plain(format),{...plain(format),...Object.fromEntries(LISTS.map(k=>[k,[...known(format,k)].reverse()])),...Object.fromEntries(Object.entries(CHOICES).map(([k,v])=>[k,v.at(-1)])),
+  ...Object.fromEntries(TOGGLES.map(k=>[k,false]))}];
 after(()=>rm(temp,{recursive:true,force:true}));
 
 test('every invented room and home is one this card can show',()=>{
@@ -52,16 +57,16 @@ test('what asks for a gesture is the same as in the engine (engine/verdict.py)',
 
 test('a card of 3.x keeps its shape, or takes the one that replaces it',()=>{
   const of=format=>cleanConfig({type:'custom:hestia-comfort-card',entry_id:'a',format}).format;
-  for(const f of ['home','full','tile','home_list','mini','alert','home_mini','home_alert','home_tile','air','temperature'])assert.equal(of(f),f);
-  assert.equal(of('measures'),'full');assert.equal(of('feel'),'temperature');
-  for(const f of ['intermediate','humidity','openings','heating','devices','horizon'])assert.equal(of(f),'tile');
+  for(const f of ['home','full','tile','home_list','mini','alert','home_mini','home_alert','home_tile','air','temperature','humidity','measures'])assert.equal(of(f),f);
+  assert.equal(of('feel'),'temperature');assert.equal(of('openings'),'know');
+  for(const f of ['intermediate','heating','horizon'])assert.equal(of(f),'tile');
   assert.throws(()=>of('bad'));
 });
 test('the settings that no longer exist are dropped, what Home Assistant adds is kept',()=>{
   const c=cleanConfig({type:'custom:hestia-comfort-card',entry_id:'a',format:'full',modules:['air'],show_horizon:true,insight_max:3,sections:['themes','curve'],visibility:[{condition:'user'}],grid_options:{columns:6}});
   assert.deepEqual(c,{type:'custom:hestia-comfort-card',entry_id:'a',format:'full',visibility:[{condition:'user'}],grid_options:{columns:6}});
-  assert.deepEqual(sectionsOf(c),['why','night','today','week','know']);
-  assert.deepEqual(sectionsOf(cleanConfig({format:'home',sections:['rooms','themes','rooms']})),['rooms']);
+  assert.deepEqual(lookOf(c).sections,['why','night','today','week','know']);
+  assert.deepEqual(lookOf(cleanConfig({format:'home',sections:['rooms','themes','rooms']})).sections,['rooms']);
 });
 test('the old home card is this one, in its home shapes',()=>{
   const of=format=>cleanConfig({type:'custom:hestia-comfort-home-card',format},true).format;
@@ -82,42 +87,79 @@ test('the editor saves only what was chosen',()=>{
   assert.deepEqual(roomChoices([{entry_id:'b',title:'Salon'},{entry_id:'a',title:'Bureau'}]).map(x=>x.label),['Bureau','Salon']);
 });
 
+test('a setting that does not exist is dropped, one that is only the default is not saved',()=>{
+  const base={type:'custom:hestia-comfort-card',format:'full',entry_id:'a'};
+  assert.deepEqual(cleanConfig({...base,measures:['co2','x','co2'],week_parts:['rooms'],measure_style:'bad',show_level:'no',rooms_hidden:[],mini_values:['conseil']}),{...base,measures:['co2']});
+  for(const f of FORMATS){const c=cleanConfig({...base,format:f});assert.deepEqual(saved(c,plain(f)),c,f);}
+  // A line can do without any figure; a list elsewhere cannot be empty.
+  assert.deepEqual(lookOf(cleanConfig({...base,format:'mini',mini_values:[]})).mini_values,[]);
+  assert.deepEqual(lookOf(cleanConfig({...base,know_parts:[]})).know_parts,plain('full').know_parts);
+});
+test('the form keeps the order, and saves the rooms left out, not those kept',()=>{
+  const c=cleanConfig({type:'custom:hestia-comfort-card',format:'home',rooms_hidden:['gone','b']}),look=lookOf(c);
+  assert.deepEqual(fromForm(c,{...look,kind:'large',rooms:['b','c']},['a','b','c']).rooms_hidden,['gone','a']);
+  assert.deepEqual(placed(['co2','temperature'],['co2','temperature','humidity'],['temperature','humidity','co2']),['co2','temperature','humidity']);
+  assert.deepEqual(placed(['temperature','co2'],['temperature','co2','humidity'],['temperature','humidity','co2']),['temperature','humidity','co2']);
+});
+
 // ---- What the cards say ----
 
 test('the home says its one advice, then the rooms, the least comfortable first',()=>{
-  const {rooms,home}=examples.repas,shown=words(cards.homeCard(rooms,home,'Mon logement',['rooms','nights','week'],acts));
+  const {rooms,home}=examples.repas,shown=words(cards.homeCard(rooms,home,'Mon logement',plain('home'),acts));
   assert.match(shown,/1 geste .*Salon Aérez L’air est chargé : 1 620 ppm/);
   assert.match(shown,/Salon Aérez · inconfortable, air chargé .* Bureau acceptable, un peu frais .* Garage non chauffé, sans niveau .* Et 2 pièces confortables/);
   assert.match(shown,/Chambre nord Air renfermé les trois quarts de la nuit/);
 });
 test('« Rien à faire » keeps the measure when a limit is passed',()=>{
-  assert.match(words(cards.tile(room('canicule','salon'),'Salon',acts)),/Rien à faire Il fait chaud : 28,6 °C/);
+  assert.match(words(cards.tile(room('canicule','salon'),'Salon',plain('tile'),acts)),/Rien à faire Il fait chaud : 28,6 °C/);
 });
 test('a room’s scales keep their order: what is felt first, then the air',()=>{
-  const said=words(cards.room(room('fumee','cuisine'),'x',['why'],acts,now)),at=['Température','Humidité','CO₂','Particules','Odeurs'].map(x=>said.indexOf(x));
+  const said=words(cards.room(room('fumee','cuisine'),'x',full({sections:['why']}),acts,now)),at=['Température','Humidité','CO₂','Particules','Odeurs'].map(x=>said.indexOf(x));
   assert.ok(at[0]>=0);assert.deepEqual([...at].sort((a,b)=>a-b),at);
 });
 test('an unheated room has neither level nor scale, and says why',()=>{
-  const shown=words(cards.room(room('repas','garage'),'Garage',['why','today','know'],acts,now));
+  const shown=words(cards.room(room('repas','garage'),'Garage',full({sections:['why','today','know']}),acts,now));
   assert.match(shown,/non chauffée n’a pas de niveau/);assert.doesNotMatch(shown,/Pourquoi|Aujourd’hui/);
 });
-test('what is not measured is said',()=>{assert.match(words(cards.room(room('thermometre','amis'),'x',['why'],acts,now)),/L’air n’est pas mesuré/);});
+test('what is not measured is said',()=>{assert.match(words(cards.room(room('thermometre','amis'),'x',full({sections:['why']}),acts,now)),/L’air n’est pas mesuré/);});
 test('a room sharing the air of another names the one the advice is about',()=>{
-  assert.match(words(cards.tile(room('partage','cuisine'),'Cuisine',acts)),/Confortable .* Salon Aérez/);
+  assert.match(words(cards.tile(room('partage','cuisine'),'Cuisine',plain('tile'),acts)),/Confortable .* Salon Aérez/);
+});
+test('« Rien à faire » can be left out, a gesture never',()=>{
+  const quiet={show_calm:false},of=(v)=>words(cards.tile(v,'x',{...plain('tile'),...quiet},acts));
+  assert.doesNotMatch(of(room('calme','bureau')),/Rien à faire/);assert.match(of(room('repas','salon')),/Aérez/);assert.match(of(room('muets','salon')),/Mesures en attente/);
+  assert.match(words(cards.homeCard(examples.repas.rooms,examples.repas.home,'x',{...plain('home'),...quiet,rooms_hidden:['salon']},acts)),/Aérez/);
+});
+test('the rooms are chosen, sorted and valued as asked',()=>{
+  const {rooms,home}=examples.repas,of=change=>words(cards.homeCard(rooms,home,'x',{...plain('home'),sections:['rooms'],...change},acts)),at=(s,...names)=>names.map(n=>s.lastIndexOf(n));
+  assert.doesNotMatch(of({rooms_shown:'all'}),/Et 2 pièces/);
+  assert.doesNotMatch(of({rooms_shown:'uncomfortable'}),/Garage|Chambre/);
+  assert.doesNotMatch(of({rooms_hidden:['bureau']}),/Bureau/);
+  const names=at(of({rooms_shown:'all',rooms_order:'name'}),'Bureau','Chambre bleue','Garage','Salon');assert.deepEqual([...names].sort((a,b)=>a-b),names);
+  assert.doesNotMatch(of({room_value:'temperature'}),/Vos pièces.*1 620 ppm/);
+});
+test('the humidity is said once, wherever it is chosen',()=>{
+  const v=room('repas','salon'),count=l=>words(cards.room(v,'x',full(l),acts,now)).split('Humidité').length-1;
+  assert.equal(count({}),1);assert.equal(count({measures:['temperature']}),1);assert.equal(count({sections:['know']}),1);assert.equal(count({sections:['why']}),1);
+});
+test('the shares of a day add up to a hundred',()=>{
+  assert.deepEqual(cards.sharesOf('000111222--x'),[34,33,33,0]);assert.deepEqual(cards.sharesOf('---'),[0,0,0,0]);
 });
 test('an alert card shows only a gesture to make',()=>{
   assert.ok(cards.alert(room('pluie','sud'),'x'));assert.equal(cards.alert(room('pluie','bureau'),'x'),null);
   assert.ok(cards.homeAlert(examples.pluie.home));assert.equal(cards.homeAlert(examples.calme.home),null);
 });
 test('a bedroom’s night comes first in the morning only',()=>{
-  const v=room('reveil','nord'),at=h=>words(cards.room(v,'x',['why','night'],acts,new Date(2026,11,20,h)));
+  const v=room('reveil','nord'),at=h=>words(cards.room(v,'x',full({sections:['why','night']}),acts,new Date(2026,11,20,h)));
   assert.ok(at(8).indexOf('La nuit dernière')<at(8).indexOf('Pourquoi'));assert.ok(at(15).indexOf('La nuit dernière')>at(15).indexOf('Pourquoi'));
 });
 test('every card of every invented home can be drawn',()=>{
   for(const {rooms,home} of Object.values(examples)){
     const all=[...rooms,{version:2,entry_id:'z',title:'Muette',unavailable:true}];
-    for(const card of [cards.homeCard(all,home,'x',['rooms','nights','week'],acts),cards.homeTile(all,home,'x',acts),cards.homeList(all,'x',acts),cards.homeMini(all,home,'x'),cards.nights(rooms),
-      ...rooms.flatMap(v=>[cards.room(v,'x',['why','night','today','week','know'],acts,now),cards.tile(v,'x',acts),cards.mini(v,'x'),cards.week(v,'x'),cards.measures(v,'x','air'),cards.measures(v,'x','temperature')])])
+    for(const card of [...both('home').map(l=>cards.homeCard(all,home,'x',l,acts)),...both('home_tile').map(l=>cards.homeTile(all,home,'x',l,acts)),...both('home_list').map(l=>cards.homeList(all,'x',l,acts)),
+      ...both('home_mini').map(l=>cards.homeMini(all,home,'x',l)),...both('nights').map(l=>cards.nights(rooms,l)),...both('home_week').map(l=>cards.homeWeek(all,home,'x',l)),
+      ...rooms.flatMap(v=>[...both('full').map(l=>cards.room(v,'x',l,acts,now)),...both('tile').map(l=>cards.tile(v,'x',l,acts)),...both('mini').map(l=>cards.mini(v,'x',l)),
+        ...KINDS.piece.filter(f=>!isHome(f,'a')&&f!=='nights').flatMap(f=>both(f).map(l=>cards.piece(v,'x',f,l,now)))])])
       assert.doesNotMatch(words(card),/undefined|NaN|null|\[object/);
   }
 });

@@ -7,7 +7,8 @@ import {LiveView} from './live';
 import {followHome,absent,type Room} from './home-feed';
 import {hassMatters} from './hass-change';
 import {setLanguage,guessLanguage,t,fr} from './i18n';
-import {cleanConfig,isHome,pressOf,sectionsOf,DEFAULT_SECTIONS,PROBLEMS,type Advice,type Config,type Home,type HomeAssistant,type Input,type View} from './types';
+import {cleanConfig,isHome,pressOf,PROBLEMS,type Advice,type Config,type Home,type HomeAssistant,type Input,type View} from './types';
+import {lookOf,plain} from './look';
 import * as cards from './cards';
 import './editor';
 import './review-card';
@@ -52,7 +53,7 @@ export class HestiaComfortCard extends LitElement {
   private feed=(c:Config)=>isHome(c.format,c.entry_id)?'home':'room:'+(c.entry_id??'');
   static getConfigElement(){return document.createElement('hestia-comfort-card-editor');}
   static getStubConfig(){return {type:'custom:hestia-comfort-card',format:'home'};}
-  getCardSize(){return ({home:9,full:10,home_tile:4,tile:4,home_list:1+this.rooms.length,nights:4,week:5,air:3,temperature:3,mini:1,alert:1,home_mini:1,home_alert:1} as Record<string,number>)[this.config?.format??'home'];}
+  getCardSize(){return ({home:9,full:10,home_tile:4,tile:4,home_list:1+this.rooms.length,nights:4,week:5,home_week:4,measures:6,today:3,night:3,know:4,air:3,temperature:3,humidity:3,mini:1,alert:1,home_mini:1,home_alert:1} as Record<string,number>)[this.config?.format??'home'];}
   getGridOptions(){return {columns:12,rows:'auto',min_columns:6};}
   connectedCallback(){super.connectedCallback();this.connect();}
   disconnectedCallback(){super.disconnectedCallback();clearTimeout(this.timer);this.stop();this.close();}
@@ -99,28 +100,28 @@ export class HestiaComfortCard extends LitElement {
     if(!(e.target as HTMLElement).closest('button,a'))this.press('tap');
   };
   private draw(now:Date):TemplateResult|null {
-    const c=this.config!,acts=this.acts(),v=this.view!;
+    const c=this.config!,acts=this.acts(),v=this.view!,look=lookOf(c);
     const title=c.title||(isHome(c.format,c.entry_id)?t('Mon logement'):v.title);
     switch(c.format){
-      case 'home':return cards.homeCard(this.rooms,this.home!,title,sectionsOf(c),acts);
-      case 'home_tile':return cards.homeTile(this.rooms,this.home!,title,acts);
-      case 'home_list':return cards.homeList(this.rooms,c.title||t('Vos pièces'),acts);
-      case 'home_mini':return cards.homeMini(this.rooms,this.home!,title);
+      case 'home':return cards.homeCard(this.rooms,this.home!,title,look,acts);
+      case 'home_tile':return cards.homeTile(this.rooms,this.home!,title,look,acts);
+      case 'home_list':return cards.homeList(this.rooms,c.title||t('Vos pièces'),look,acts);
+      case 'home_mini':return cards.homeMini(this.rooms,this.home!,title,look);
       case 'home_alert':return cards.homeAlert(this.home!);
-      case 'nights':return cards.nights(c.entry_id?[v]:this.rooms.filter((r):r is View=>!absent(r)));
-      case 'full':return cards.room(v,title,sectionsOf(c),acts,now);
-      case 'tile':return cards.tile(v,title,acts);
-      case 'week':return cards.week(v,title);
-      case 'air':case 'temperature':return cards.measures(v,title,c.format);
-      case 'mini':return cards.mini(v,title);
+      case 'home_week':return cards.homeWeek(this.rooms,this.home!,title,look);
+      case 'nights':return cards.nights(c.entry_id?[v]:this.rooms.filter((r):r is View=>!absent(r)),look);
+      case 'full':return cards.room(v,title,look,acts,now);
+      case 'tile':return cards.tile(v,title,look,acts);
+      case 'mini':return cards.mini(v,title,look);
       case 'alert':return cards.alert(v,title);
+      default:return cards.piece(v,title,c.format,look,now);
     }
   }
   private over(now:Date){
     if(!this.shown)return nothing;
     const acts=this.acts(true),room=this.shown==='room'?this.view:this.rooms.find((r):r is View=>r.entry_id===this.shown&&!absent(r));
-    return this.shown==='home'?this.home?cards.homeCard(this.rooms,this.home,this.config!.title||t('Mon logement'),DEFAULT_SECTIONS.home,{...acts,open:entry=>{this.shown=entry;}}):nothing
-      :room?cards.room(room,room.title,DEFAULT_SECTIONS.full,acts,now):nothing;
+    return this.shown==='home'?this.home?cards.homeCard(this.rooms,this.home,this.config!.title||t('Mon logement'),plain('home'),{...acts,open:entry=>{this.shown=entry;}}):nothing
+      :room?cards.room(room,room.title,plain('full'),acts,now):nothing;
   }
   protected render(){
     const c=this.config;if(!c)return nothing;

@@ -23,6 +23,7 @@
 - **Vous pouvez refermer** : fenêtre ouverte, Confort suit le CO₂ et dit quand l'air est renouvelé.
 - **Qui est prévenu** : Confort écrit lui-même sur les téléphones choisis. Une notification s'efface seule quand elle ne sert plus.
 - **C'est voulu**, sur la carte et sur la notification : Confort n'en parle plus de la journée.
+- **Le panneau de réglages des cartes** est rangé en trois familles : grandes, à la carte, petites. Chaque partie d'une carte a son groupe : ce qu'elle montre, dans quel ordre et sous quelle forme.
 - Deux entités par pièce : « Niveau de confort » et « Note de la nuit ».
 
 ### Ce qui change
@@ -30,7 +31,7 @@
 - Un air vraiment chargé est toujours dit. L'ancienne règle pouvait taire une alerte tant que Confort n'avait pas « prouvé » qu'aérer marche dans la pièce.
 - Un seul conseil à la fois, le premier qui compte : la pluie, les rafales, une fenêtre oubliée au froid, un air très chargé, de la fumée, puis refermer. Sinon « Rien à faire », avec la mesure.
 - Les notifications sont rares. Rien quand la maison est vide. Rien pour le CO₂ d'une chambre qui dort. Un problème qui revient chaque jour à la même heure reste sur la carte sans notifier de nouveau, sauf s'il est pire que d'habitude.
-- Les cartes sont refaites. Les grandes : Mon logement et Pièce complète. Les détails : nuits, semaine, air, température. Les petites : tuile, ligne, alerte. Les cartes déjà posées prennent le format le plus proche.
+- Les cartes sont refaites. Les grandes : Mon logement et Pièce complète. À la carte : mesures, température, humidité, air, aujourd'hui, nuit, semaine, à savoir, vos pièces. Les petites : tuile, ligne, alerte. Les cartes déjà posées prennent le format le plus proche.
 - Les réglages sont bien plus courts. Les limites sont les mêmes pour toutes les maisons, il n'y a plus de seuil à régler pièce par pièce.
 - L'apprentissage, les prévisions, « À essayer », les conseils par créneau et les alertes d'humidité et de COV sont retirés.
 

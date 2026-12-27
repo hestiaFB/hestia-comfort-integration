@@ -42,8 +42,8 @@ export function band(a:Advice,where:string|null,wanted?:()=>void,noted=false):Te
 }
 export const section=(title:string,aside:string,body:unknown,panel=true)=>html`<section class="sec"><div class="t"><h3>${title}</h3><span>${aside}</span></div>${panel?html`<div class="nw-panel">${body}</div>`:body}</section>`;
 
-/** A measure on its scale: the limits, the level of each stretch between two of them, the value in its bubble. */
-/** `words`: what each stretch is called, written in it; the stretch of the pin has its word on the right. */
+/** A measure on its scale: the limits, the level of each stretch between two of them, the value in its bubble.
+ *  `words`: what each stretch is called, written in it; the stretch of the pin has its word on the right. */
 function scale(name:string,word:string,limits:number[],tones:(number|string)[],value:number,bubble:string,unit:string,words:string[]=[]):TemplateResult {
   const low=limits[0],high=limits[limits.length-1],at=(v:number)=>100*(v-low)/(high-low),x=Math.max(2,Math.min(98,at(value)));
   let stretch=tones.length-1;while(stretch>0&&value<limits[stretch])stretch--;
@@ -55,21 +55,35 @@ function scale(name:string,word:string,limits:number[],tones:(number|string)[],v
     </div></div>`;
 }
 const word=(p:Part)=>t(WORDS[p.level]).toLowerCase();
+const humid=(v:number)=>HUMID[HUMIDITY.filter(x=>v>=x).length];
+/** A measure in words: its name, how it is, its value. */
+function told(key:PartKey,p:Part):{name:string;said:string;value:string} {
+  const said=word(p);
+  switch(key){
+    case 'temperature':return {name:t('Température'),said,value:number(p.value)+' °C'};
+    case 'humidity':return {name:t('Humidité'),said:[t(humid(p.value)).toLowerCase(),p.level?said:''].filter(Boolean).join(', '),value:number(p.value,0)+' %'};
+    case 'co2':return {name:'CO₂',said,value:number(Math.round(p.value/10)*10)+' ppm'};
+    case 'pm25':return {name:t('Particules'),said,value:number(p.value,0)+' µg/m³'};
+    case 'voc':return {name:t('Odeurs (COV)'),said,value:p.level?t('plus que d’habitude'):t('comme d’habitude')};
+  }
+}
 /** One of a room's measures, on its own scale. */
 export function measure(key:PartKey,v:View):Piece {
   const p=v.level.parts[key];if(!p)return nothing;
-  const said=word(p);
-  if(key==='temperature'){
-    const when=v.asleep?'asleep':'awake',cold=[...COLD[when]].reverse(),hot=HOT[when],limits=[cold[0]-2,...cold,...hot,hot[2]+2];
-    return scale(t('Température'),said,limits,[3,2,1,0,1,2,3],p.value,number(p.value)+' °C','°C');
+  const {name,said,value}=told(key,p),on=(limits:number[],tones:(number|string)[],unit:string,at=p.value,words:string[]=[])=>scale(name,said,limits,tones,at,value,unit,words);
+  switch(key){
+    case 'temperature':{const when=v.asleep?'asleep':'awake',cold=[...COLD[when]].reverse(),hot=HOT[when];return on([cold[0]-2,...cold,...hot,hot[2]+2],[3,2,1,0,1,2,3],'°C');}
+    case 'humidity':return on([15,...HUMIDITY,95],['h0','h1','h2','h3'],'%',p.value,HUMID.map(w=>t(w)));
+    case 'co2':return on([400,...CO2,2600],[0,1,2,3],'ppm');
+    case 'pm25':return on([0,...PM25,100],[0,1,2,3],'µg/m³');
+    case 'voc':return on([0,VOC,3],[0,1],'',p.value/(p.usual||1));
   }
-  if(key==='co2')return scale('CO₂',said,[400,...CO2,2600],[0,1,2,3],p.value,number(Math.round(p.value/10)*10)+' ppm','ppm');
-  if(key==='pm25')return scale(t('Particules'),said,[0,...PM25,100],[0,1,2,3],p.value,number(p.value,0)+' µg/m³','µg/m³');
-  if(key==='humidity'){
-    const words=HUMID.map(w=>t(w)),n=HUMIDITY.filter(x=>p.value>=x).length;
-    return scale(t('Humidité'),p.level?`${words[n].toLowerCase()}, ${said}`:words[n].toLowerCase(),[15,...HUMIDITY,95],['h0','h1','h2','h3'],p.value,number(p.value,0)+' %','%',words);
-  }
-  return scale(t('Odeurs (COV)'),said,[0,VOC,3],[0,1],p.value/(p.usual||1),p.level?t('plus que d’habitude'):t('comme d’habitude'),'');
+}
+/** The same in one line. A room without a level has its figures, and no judgement. */
+export function figure(key:PartKey,v:View):Piece {
+  const p=v.level.parts[key];if(!p)return nothing;
+  const {name,said,value}=told(key,p);
+  return v.heated?line(bars(p.level),name,said,value):line(icon(({temperature:'temp',humidity:'drop',co2:'air',pm25:'pm',voc:'air'} as const)[key]),name,'',value);
 }
 
 const HOURS=['0 h','6 h','12 h','18 h','24 h'];
@@ -83,5 +97,5 @@ export function strip(slots:string,label:string,thin=false):TemplateResult {
 /** The share of each level, and its legend. */
 export const shares=(parts:number[])=>html`<div class="parts" aria-hidden="true">${parts.map((p,i)=>p?html`<i data-tone=${i} style="flex:${p}"></i>`:nothing)}</div>
   <div class="leg">${parts.map((p,i)=>html`<span data-tone=${i}><i></i>${t(WORDS[i])}<b>${p} %</b></span>`)}</div>`;
-export const line=(mark:Piece,name:string,said:string,value='',under='')=>html`<div class="ligne">${mark}<div><b>${name}</b>${said?html`<small>${said}</small>`:nothing}</div><div class="v">${value}${under?html`<small>${under}</small>`:nothing}</div></div>`;
+export const line=(mark:Piece,name:string,said:string,value:unknown='',under='')=>html`<div class="ligne">${mark}<div><b>${name}</b>${said?html`<small>${said}</small>`:nothing}</div><div class="v">${value}${under?html`<small>${under}</small>`:nothing}</div></div>`;
 export const lines=(list:Piece[])=>html`<div class="lignes">${list}</div>`;
