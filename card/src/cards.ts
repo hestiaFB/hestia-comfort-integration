@@ -4,7 +4,7 @@ import {html,nothing,type TemplateResult} from 'lit';
 import {currentLanguage,currentLocale,t} from './i18n';
 import {acting,number,say} from './view';
 import {absent,type Room} from './home-feed';
-import {band,bars,figure,head,hours,letter,line,lines,measure,picture,section,shares,state,strip,type Piece} from './parts';
+import {band,bars,figure,head,hours,letter,line,lines,measure,nightMarks,picture,section,shares,state,strip,type Piece} from './parts';
 import {icon} from './ui/icons';
 import type {Look} from './look';
 import type {Advice,Home,NightLine,PartKey,Text,View,Week} from './types';
@@ -70,7 +70,7 @@ function night(v:View,look:Look):Block|null {
   const n=v.night;if(!n)return null;
   const at=(x:string)=>{const [h,m]=x.split(':').map(Number);return clock(new Date(2026,0,1,h,m).toISOString()).replace(/ h 00$/,' h');};
   return {name:t('La nuit dernière'),brief:`${n.letter} · ${say(n.words[0])}`,aside:t('{from} à {to}',{from:at(n.from),to:at(n.to)}),
-    body:html`<div class="suite">${pick(look.night_parts,{note:()=>note(n.letter,n.words),strip:()=>strip(n.strip,say(n.words[0])),seven:()=>seven(v.nights)})}</div>`};
+    body:html`<div class="suite">${pick(look.night_parts,{note:()=>note(n.letter,n.words),strip:()=>html`<div>${strip(n.strip,say(n.words[0]))}${hours(nightMarks(n.from,n.to,at))}</div>`,seven:()=>seven(v.nights)})}</div>`};
 }
 /** The share of each level in a strip, in whole percents that add up to a hundred. */
 export function sharesOf(slots:string):number[] {

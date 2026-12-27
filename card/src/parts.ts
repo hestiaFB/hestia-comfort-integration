@@ -43,51 +43,65 @@ export function band(a:Advice,where:string|null,wanted?:()=>void,noted=false):Te
 export const section=(title:string,aside:string,body:unknown,panel=true)=>html`<section class="sec"><div class="t"><h3>${title}</h3><span>${aside}</span></div>${panel?html`<div class="nw-panel">${body}</div>`:body}</section>`;
 
 /** A measure on its scale: the limits, the level of each stretch between two of them, the value in its bubble.
- *  `words`: what each stretch is called, written in it; the stretch of the pin has its word on the right. */
-function scale(name:string,word:string,limits:number[],tones:(number|string)[],value:number,bubble:string,unit:string,words:string[]=[]):TemplateResult {
+ *  `words`: what each stretch is called, written in it; the stretch of the pin has its word on the right.
+ *  `marks`: what is written under it, the limits themselves by default. */
+function scale(name:string,word:string,limits:number[],tones:(number|string)[],value:number,bubble:string,unit:string,words:string[]=[],
+    marks=limits.slice(1,-1).map((v,i,all):[number,string]=>[v,number(v)+(i===all.length-1?' '+unit:'')])):TemplateResult {
   const low=limits[0],high=limits[limits.length-1],at=(v:number)=>100*(v-low)/(high-low),x=Math.max(2,Math.min(98,at(value)));
   let stretch=tones.length-1;while(stretch>0&&value<limits[stretch])stretch--;
   return html`<div class="mesure"><div class="q"><b>${name}</b><span>${word}</span></div>
     <div class="nw-scale" role="img" aria-label="${name} : ${bubble}, ${word}" data-tone=${tones[stretch]}>
       <div class="nw-scale-lane">${tones.map((tone,i)=>html`<i class="nw-scale-part" data-tone=${tone} style="flex:${limits[i+1]-limits[i]}">${words[i]&&i!==stretch?html`<span>${words[i]}</span>`:nothing}</i>`)}</div>
       <span class="nw-scale-pin ${x<14?'edge-l':x>86?'edge-r':''}" style="left:${x}%">${bubble}</span><span class="nw-scale-stem" style="left:${x}%"></span><span class="nw-dot" style="left:${x}%"></span>
-      ${unit?limits.slice(1,-1).map((v,i,all)=>html`<span class="nw-scale-lb" style="left:${at(v)}%">${number(v)}${i===all.length-1?' '+unit:''}</span>`):nothing}
+      ${marks.map(([v,said])=>html`<span class="nw-scale-lb" style="left:${at(v)}%">${said}</span>`)}
     </div></div>`;
 }
 const word=(p:Part)=>t(WORDS[p.level]).toLowerCase();
 const humid=(v:number)=>HUMID[HUMIDITY.filter(x=>v>=x).length];
+/** A sensor's own figure of VOC: an index has no unit, a small one (mg/m³) keeps its decimals. */
+const vocs=(v:number)=>number(v,v<10?2:0);
+const vocUnit=(v:View)=>{const unit=v.observations?.voc?.unit??'';return /^([µμm]g\/m³|pp[bm])$/.test(unit)?' '+unit:'';};
 /** A measure in words: its name, how it is, its value. */
-function told(key:PartKey,p:Part):{name:string;said:string;value:string} {
+function told(key:PartKey,p:Part,v:View):{name:string;said:string;value:string} {
   const said=word(p);
   switch(key){
     case 'temperature':return {name:t('Température'),said,value:number(p.value)+' °C'};
     case 'humidity':return {name:t('Humidité'),said:[t(humid(p.value)).toLowerCase(),p.level?said:''].filter(Boolean).join(', '),value:number(p.value,0)+' %'};
     case 'co2':return {name:'CO₂',said,value:number(Math.round(p.value/10)*10)+' ppm'};
     case 'pm25':return {name:t('Particules'),said,value:number(p.value,0)+' µg/m³'};
-    case 'voc':return {name:t('Odeurs (COV)'),said,value:p.level?t('plus que d’habitude'):t('comme d’habitude')};
+    case 'voc':return {name:t('Odeurs (COV)'),said:[p.value>=VOC*(p.usual||1)?t('plus que d’habitude'):t('comme d’habitude'),p.level?said:''].filter(Boolean).join(', '),value:vocs(p.value)+vocUnit(v)};
   }
 }
 /** One of a room's measures, on its own scale. */
 export function measure(key:PartKey,v:View):Piece {
   const p=v.level.parts[key];if(!p)return nothing;
-  const {name,said,value}=told(key,p),on=(limits:number[],tones:(number|string)[],unit:string,at=p.value,words:string[]=[])=>scale(name,said,limits,tones,at,value,unit,words);
+  const {name,said,value}=told(key,p,v),on=(limits:number[],tones:(number|string)[],unit:string,at=p.value,words:string[]=[])=>scale(name,said,limits,tones,at,value,unit,words);
   switch(key){
     case 'temperature':{const when=v.asleep?'asleep':'awake',cold=[...COLD[when]].reverse(),hot=HOT[when];return on([cold[0]-2,...cold,...hot,hot[2]+2],[3,2,1,0,1,2,3],'°C');}
     case 'humidity':return on([15,...HUMIDITY,95],['h0','h1','h2','h3'],'%',p.value,HUMID.map(w=>t(w)));
     case 'co2':return on([400,...CO2,2600],[0,1,2,3],'ppm');
     case 'pm25':return on([0,...PM25,100],[0,1,2,3],'µg/m³');
-    case 'voc':return on([0,VOC,3],[0,1],'',p.value/(p.usual||1));
+    // Each sensor has its own figures: the room's usual one and the limit are both written.
+    case 'voc':{const usual=p.usual||1;return scale(name,said,[0,VOC*usual,2*usual],[0,1],p.value,value,'',[],[[usual,t('{n} d’habitude',{n:vocs(usual)})],[VOC*usual,vocs(VOC*usual)]]);}
   }
 }
 /** The same in one line. A room without a level has its figures, and no judgement. */
 export function figure(key:PartKey,v:View):Piece {
   const p=v.level.parts[key];if(!p)return nothing;
-  const {name,said,value}=told(key,p);
+  const {name,said,value}=told(key,p,v);
   return v.heated?line(bars(p.level),name,said,value):line(icon(({temperature:'temp',humidity:'drop',co2:'air',pm25:'pm',voc:'air'} as const)[key]),name,'',value);
 }
 
-const HOURS=['0 h','6 h','12 h','18 h','24 h'];
-export const hours=(marks:string[]=HOURS)=>html`<div class="heures" aria-hidden="true">${marks.map(h=>html`<span>${h}</span>`)}</div>`;
+/** The hours under a strip, each at its own place: [where it falls from 0 to 1, what is written]. The first and the last keep inside. */
+const DAY:[number,string][]=[0,6,12,18,24].map(h=>[h/24,`${h} h`]);
+export const hours=(marks=DAY)=>html`<div class="heures" aria-hidden="true">${marks.map(([x,h])=>html`<span style="left:${+(x*100).toFixed(2)}%">${h}</span>`)}</div>`;
+/** The marks of a night: when it starts, when it ends ("22:00"), and every three hours between them where there is room to read. */
+export function nightMarks(from:string,to:string,written:(x:string)=>string):[number,string][] {
+  const minutes=(x:string)=>{const [h,m]=x.split(':').map(Number);return h*60+m;},start=minutes(from),length=(minutes(to)-start+1440)%1440||1440;
+  const inside:[number,string][]=[];
+  for(let m=Math.ceil(start/180)*180;m<start+length;m+=180){const x=(m-start)/length;if(x>=.16&&x<=.84)inside.push([x,`${m/60%24} h`]);}
+  return [[0,written(from)],...inside,[1,written(to)]];
+}
 /** A strip of ten-minute slots (engine/journal.py): the same levels in a row make one bar. */
 export function strip(slots:string,label:string,thin=false):TemplateResult {
   const runs:[string,number][]=[];

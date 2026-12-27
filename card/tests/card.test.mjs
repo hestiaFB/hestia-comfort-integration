@@ -244,3 +244,16 @@ test('a new hass from an unrelated state change does not redraw the cards',()=>{
   assert.equal(hassMatters(changed(undefined),hass),true);
   assert.equal(hassMatters(new Map([['hass',hass],['config',{}]]),hass),true);
 });
+test('the night has its hours, each at its own place, whatever the hours of sleep',()=>{
+  const of=(from,to)=>parts.nightMarks(from,to,x=>x).map(([x,h])=>`${Math.round(x*100)} ${h}`);
+  assert.deepEqual(of('22:00','09:00'),['0 22:00','18 0 h','45 3 h','73 6 h','100 09:00']);
+  assert.deepEqual(of('22:30','07:00'),['0 22:30','18 0 h','53 3 h','100 07:00']);
+  assert.deepEqual(of('08:00','16:00'),['0 08:00','50 12 h','100 16:00']);
+  assert.match(words(cards.piece(room('reveil','nord'),'','night',plain('night'),new Date())),/22 h 0 h 3 h 7 h/);
+});
+test('VOC say the sensor’s figure, the room’s usual one and the limit',()=>{
+  const kitchen=room('fumee','cuisine'),of=change=>words(parts.measure('voc',{...kitchen,level:{...kitchen.level,parts:{voc:{level:0,value:111,usual:107,...change}}},...(change.unit?{observations:{voc:{unit:change.unit}}}:{})}));
+  assert.match(of({}),/Odeurs \(COV\) comme d’habitude .*111 .*107 d’habitude 161/);
+  assert.match(of({value:.42,usual:.2,level:1,unit:'mg/m³'}),/plus que d’habitude, acceptable .*0,42 mg\/m³ .*0,2 d’habitude 0,3/);
+  assert.doesNotMatch(of({unit:'VOC index'}),/index/);
+});

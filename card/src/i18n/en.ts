@@ -96,6 +96,7 @@ export const EN:Record<string,string>={
  'Odeurs (COV)':'Odours (VOC)',
  'plus que d’habitude':'more than usual',
  'comme d’habitude':'as usual',
+ '{n} d’habitude':'{n} as usual',
  'Bilan du logement':'Home review',
  'Toute la maison':'The whole house',
  'Résumé : la note, les thèmes et le conseil le plus important ; un appui ouvre le bilan complet':'Summary: the grade, the themes and the main piece of advice; a tap opens the full review',

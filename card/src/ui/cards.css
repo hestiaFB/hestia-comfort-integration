@@ -33,7 +33,8 @@ button.piece:focus-visible,button.reste:focus-visible,.prise:focus-visible{outli
 @media (hover:hover){button.piece:hover b{text-decoration:underline;text-decoration-color:var(--nw-line);text-underline-offset:3px}button.reste:hover{color:var(--nw-fg)}}
 .mesure{display:grid;gap:2px}.mesure+.mesure{margin-top:16px}.mesure+.nw-say{margin-top:12px}.mesure .q{display:flex;justify-content:space-between;gap:8px;font-size:var(--nw-fs-small);color:var(--nw-fg2)}.mesure .q b{font-size:var(--nw-fs-text);color:var(--nw-fg);font-weight:650}
 .ruban{display:flex;gap:2px;height:26px}.ruban i{border-radius:4px;background:var(--t,var(--vide));min-width:1px}.ruban.fin{height:16px}
-.heures{display:flex;justify-content:space-between;font-size:var(--nw-fs-label);color:var(--nw-fg2);margin-top:4px;font-variant-numeric:tabular-nums}
+.heures{position:relative;height:1.35em;line-height:1.35;white-space:nowrap;font-size:var(--nw-fs-label);color:var(--nw-fg2);margin-top:4px;font-variant-numeric:tabular-nums}
+.heures span{position:absolute;translate:-50% 0}.heures span:first-child{translate:none}.heures span:last-child{translate:-100% 0}
 .semaine{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 10px;align-items:center;font-size:var(--nw-fs-small);color:var(--nw-fg2)}
 .lettre{display:grid;place-items:center;flex:none;width:52px;height:60px;border-radius:12px;font-size:var(--nw-fs-value);font-weight:650;background:color-mix(in oklab,var(--t) 48%,var(--nw-bg));color:var(--nw-fg)}.lettre.p{width:32px;height:32px;border-radius:9px;font-size:var(--nw-fs-text)}
 .suite{display:grid;gap:14px}.suite>.ligne{padding:0}.avec{display:flex;gap:14px;align-items:center}.avec b{font-weight:650}.avec small{display:block;font-size:var(--nw-fs-small);color:var(--nw-fg2)}

@@ -18,7 +18,7 @@ Une pièce prend le **pire** de ses niveaux, jamais leur moyenne.
 - Le niveau dit toujours le **confort lui-même**. Ni le thermostat ni la présence ne le changent : 17 °C en journée est inconfortable, voulu ou non.
 - « **Personne** » s’affiche à côté d’un niveau qui n’est pas confortable si la maison est vide, ou si les capteurs de présence de la pièce n’ont vu personne depuis 30 minutes. Le mode du chauffage (éco, hors gel) reste dans Hestia Chauffage.
 - Une pièce **non chauffée** (un garage) n’a pas de niveau.
-- L’indice COV dépend du capteur : il se compare seulement à l’habitude de la pièce, la médiane de ses 14 derniers jours.
+- L’indice COV dépend du capteur : il se compare seulement à l’habitude de la pièce, la médiane de ses 14 derniers jours. La carte montre la mesure du capteur, l’habitude de la pièce et la limite.
 - Pour ne pas clignoter sur une limite, un niveau ne redescend qu’une fois la mesure nettement repassée : 0,3 °C, 50 ppm, 3 µg/m³.
 
 ## Quand Confort parle
