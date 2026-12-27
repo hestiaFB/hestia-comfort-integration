@@ -7,6 +7,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "hestia_comfort"))
 from engine import words  # noqa: E402
 from engine.level import Memory, co2_level, judge, letter, score, temperature_level  # noqa: E402
+from engine.thermostat import lowered  # noqa: E402
 
 NOW = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
 
@@ -19,6 +20,23 @@ class Level(unittest.TestCase):
                 self.assertEqual(temperature_level(value, asleep)[0], wanted, (value, asleep))
         self.assertEqual(temperature_level(17, False), (2, "cold"))
         self.assertEqual(temperature_level(29, False), (2, "hot"))
+
+    def test_a_bedroom_kept_low_on_purpose_has_the_nights_cold_limits_only(self):
+        for value, wanted in ((17.0, 0), (16.9, 1), (15, 1), (14.9, 2), (24.5, 0), (26.1, 1)):
+            self.assertEqual(temperature_level(value, False, eased=True)[0], wanted, value)
+        self.assertEqual(judge(Memory(), NOW, temperature=17.1, co2=600)["cause"], "cold")
+        self.assertEqual(judge(Memory(), NOW, temperature=17.1, co2=600, eased=True)["level"], 0)
+
+    def test_what_says_that_the_heating_is_low_on_purpose(self):
+        for mode, attributes, wanted in (
+                ("heat", {"preset_mode": "eco", "temperature": 19}, True), ("heat", {"preset_mode": "eco_away"}, True),
+                ("heat", {"preset_mode": "Frost Guard"}, True), ("heat", {"preset_mode": "comfort", "temperature": 20}, False),
+                ("heat", {"preset_mode": "recovery", "temperature": 21}, False), ("heat", {"temperature": 18}, True),
+                ("heat", {"temperature": 18.5}, False), ("heat", {"temperature": None}, False), ("off", {"preset_mode": "eco"}, False),
+                ("cool", {"preset_mode": "eco"}, False), ("unavailable", {}, False), (None, {}, False)):
+            self.assertEqual(lowered(mode, attributes), wanted, (mode, attributes))
+        self.assertTrue(lowered("heat", {"temperature": 63}, fahrenheit=True))
+        self.assertFalse(lowered("heat", {"temperature": 68}, fahrenheit=True))
 
     def test_co2_limits_and_their_margin_on_the_way_down(self):
         self.assertEqual([co2_level(v) for v in (999, 1000, 1499, 1500, 2000)], [0, 1, 1, 2, 3])

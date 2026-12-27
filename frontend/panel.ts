@@ -559,7 +559,7 @@ export class ComfortSetup extends LitElement {
  private measuresTab(){const st=this.draft!.settings,label=t('Humidité au-dessus de');
   return html`${listSection(t('Capteurs'),['indoor_temperature','indoor_humidity','co2','pm25','voc','presence'].flatMap(key=>this.sensorRows(key)))}
   ${listSection(t('Le niveau de confort'),[
-   listRow({label:t('Température'),sub:t('Confortable entre 20 et 26 °C ; entre 17 et 24 °C dans une chambre qui dort. Une pièce non chauffée n’est pas jugée.')}),
+   listRow({label:t('Température'),sub:t('Confortable entre 20 et 26 °C ; entre 17 et 24 °C dans une chambre qui dort, et dès 17 °C le jour si son chauffage est en éco. Une pièce non chauffée n’est pas jugée.')}),
    listRow({label:t('CO₂'),sub:t('Confortable sous 1 000 ppm, inconfortable dès 1 500, très inconfortable dès 2 000.')}),
    listRow({label:t('Particules fines'),sub:t('Confortable sous 15 µg/m³, inconfortable dès 35, très inconfortable dès 75, si cela dure 20 minutes.')}),
    listRow({label:t('COV'),sub:t('Au pire « acceptable », quand l’indice dépasse nettement l’habitude de la pièce.')})],

@@ -51,6 +51,13 @@ class Nights(unittest.TestCase):
 
 
 class Days(unittest.TestCase):
+    def test_a_bedroom_kept_low_by_day_keeps_it_slot_by_slot(self):
+        journal, at = Journal(), datetime(2026, 12, 20, 14, 0)
+        for n in range(21):
+            journal.add(at + timedelta(minutes=n), {"temperature": 17.1, "co2": 600.0}, False, BEDROOM, n < 10)
+        slot = 14 * 6
+        self.assertEqual(journal.days["2026-12-20"][0][slot:slot + 2], "02")
+
     def test_kept_through_a_restart(self):
         journal = night()
         again = Journal(json.loads(json.dumps(journal.dump())))

@@ -12,7 +12,7 @@ Un nouveau moteur, écrit de zéro. L'ancien apprenait, prévoyait et demandait 
 
 ### Nouveautés
 
-- Le niveau de confort de chaque pièce : le pire de la température et de l'air. Les mêmes limites partout, rien à apprendre.
+- Le niveau de confort de chaque pièce : le pire de la température et de l'air. Les mêmes limites partout, rien à apprendre. Une chambre dont le chauffage est en éco garde le jour les limites de froid de la nuit.
 - La note de chaque nuit, dans chaque chambre, et la note de la semaine.
 - Pendant une aération, le CO₂ dit quand refermer. Sans contact de fenêtre, une aération se voit à la baisse du CO₂.
 

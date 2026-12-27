@@ -149,6 +149,8 @@ EN: dict[str, str] = {
     "Les capteurs de la pièce ne répondent pas.": "The room’s sensors are not answering.",
     "Une pièce non chauffée n’a pas de niveau de confort.": "An unheated room has no comfort level.",
     "La température et l’air sont bons.": "The temperature and the air are good.",
+    "{t} °C, normal pour une chambre en éco. L’air est bon.": "{t} °C, normal for a bedroom in eco mode. The air is good.",
+    "{t} °C, normal pour une chambre en éco. L’air n’est pas mesuré.": "{t} °C, normal for a bedroom in eco mode. The air is not measured.",
     "La température est bonne. L’air n’est pas mesuré.": "The temperature is good. The air is not measured.",
     "L’air est bon. La température n’est pas mesurée.": "The air is good. The temperature is not measured.",
     "Il fait un peu frais : {t} °C.": "It is a little cool: {t} °C.", "Il fait froid : {t} °C.": "It is cold: {t} °C.",

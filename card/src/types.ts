@@ -15,7 +15,7 @@ export interface Week {letter:string;score:number;shares:number[];hours:number;w
 /** A room as its coordinator describes it (coordinator.py), version 2. */
 export interface View {
   version:2;entry_id:string;title:string;computed_at:string;area_id:string|null;volume:{entry_id:string;title:string}[];volume_name:string|null;unit:string;
-  bedroom:boolean;heated:boolean;asleep:boolean;level:Level;advice:Advice;today:{strip:string;low:number|null;high:number|null};
+  bedroom:boolean;heated:boolean;asleep:boolean;eased:boolean;level:Level;advice:Advice;today:{strip:string;low:number|null;high:number|null};
   night:Night|null;nights:NightLine[];week:Week|null;humidity:{value:number|null;label:string|null};
   openings:{total:number;open:string[];since:string|null};outdoor:number|null;missing:string[];starting:boolean;vmc:{slow:boolean;fast:boolean};
   floor?:{floor_id:string|null;name:string;level:number|null}|null;

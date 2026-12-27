@@ -32,6 +32,7 @@
 
 ### Corrections
 
+- Une chambre laissée en éco le jour n'est pas « inconfortable » à 17 °C : son thermostat dit que c'est voulu. En mode Confort, la limite reste 20 °C.
 - Un garage ou une pièce non chauffée n'est plus jamais jugé sur son froid (issue 116).
 - Un salon ouvert sur une cuisine sans radiateur compte de nouveau comme chauffé. Dans Ma maison, il prenait le « non chauffé » de la cuisine.
 - La lumière qui suit les conseils ne clignote plus en orange la nuit sans alerte (correction de la 3.5.0b6).

@@ -114,7 +114,7 @@ def home(rooms, *, now=NOON, outdoor=6.0, raining=False, gust=None, unit=None, p
         views.append({
             "version": VIEW_VERSION, "entry_id": r.id, "area_id": r.id, "title": r.title, "computed_at": now.isoformat(),
             "volume": [{"entry_id": x.id, "title": x.title} for x in partners], "volume_name": unit[0] if partners else None, "unit": r.id, "inherited": {},
-            "bedroom": r.bedroom, "heated": r.heated, "asleep": asleep,
+            "bedroom": r.bedroom, "heated": r.heated, "asleep": asleep, "eased": False,
             "level": {**judged, "state": words.state(judged), "measure": words.measure(judged)}, "advice": found[r.id],
             **lived(r, books[r.id], now), "humidity": {"value": r.humidity, "label": label(r.humidity)},
             "openings": {"total": len(r.windows), "open": list(r.windows[:r.open]),

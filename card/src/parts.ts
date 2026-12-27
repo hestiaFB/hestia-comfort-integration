@@ -54,7 +54,7 @@ export function measure(key:PartKey,v:View):Piece {
   const p=v.level.parts[key];if(!p)return nothing;
   const said=word(p);
   if(key==='temperature'){
-    const when=v.asleep?'asleep':'awake',cold=[...COLD[when]].reverse(),hot=HOT[when],limits=[cold[0]-2,...cold,...hot,hot[2]+2];
+    const cold=[...COLD[v.asleep||v.eased?'asleep':'awake']].reverse(),hot=HOT[v.asleep?'asleep':'awake'],limits=[cold[0]-2,...cold,...hot,hot[2]+2];
     return scale(t('Température'),said,limits,[3,2,1,0,1,2,3],p.value,number(p.value)+' °C','°C');
   }
   if(key==='co2')return scale('CO₂',said,[400,...CO2,2600],[0,1,2,3],p.value,number(Math.round(p.value/10)*10)+' ppm','ppm');

@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from .i18n import N_
+from .level import COLD
 from .weather import GUSTS, STORM, rained_on
 from .words import CAUSES, both, ppm, upper
 
@@ -76,6 +77,7 @@ class Room:
     bedroom: bool = False
     kitchen: bool = False
     asleep: bool = False
+    eased: bool = False                  # a bedroom whose heating is turned down on purpose (engine/level.py)
     purifier: bool | None = None         # on, off, or None without one
     silent: tuple = ()                   # its sensors that stopped answering
     windows: list = field(default_factory=list)
@@ -461,10 +463,17 @@ def nothing(unit: Unit, out: Outside, m: Memory | None = None) -> dict:
     level = room.level
     parts = level["parts"]
     if not level["level"]:
-        if "air" in level["unmeasured"]:
+        # Under the day's limit, and still fine: the sentence says why.
+        t = parts["temperature"]["value"] if "temperature" in parts else None
+        low = float(round(t, 1)) if room.eased and t is not None and t < COLD[False][0] else None
+        if low and "air" in level["unmeasured"]:
+            line = both(N_("{t} °C, normal pour une chambre en éco. L’air n’est pas mesuré."), t=low)
+        elif "air" in level["unmeasured"]:
             line = both(N_("La température est bonne. L’air n’est pas mesuré."))
         elif "temperature" in level["unmeasured"]:
             line = both(N_("L’air est bon. La température n’est pas mesurée."))
+        elif low:
+            line = both(N_("{t} °C, normal pour une chambre en éco. L’air est bon."), t=low)
         else:
             line = both(N_("La température et l’air sont bons."))
         return advice(9, "nothing", "none", "calm", title, line, room=room.id)
