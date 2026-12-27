@@ -7,15 +7,17 @@ export type Subject='nothing'|'rain'|'gust'|'forgotten'|'air'|'smoke'|'airing';
 /** The one advice of a room or of the home (engine/house.py `advice`). `place` is the home's only: the air it is about. */
 export interface Advice {rank:number;subject:Subject;gesture:string;mood:Mood;title:Text;line:Text;room:string|null;kicker:Text;note:Text|null;wanted:boolean;place?:string|null}
 export interface Part {level:number;value:number;side?:'cold'|'hot'|null;usual?:number}
+/** What explains the level, beside it: the heating kept low, nobody there (engine/marks.py). */
+export interface Mark {key:'heating'|'nobody';text:Text}
 export type PartKey='temperature'|'co2'|'pm25'|'voc';
-export interface Level {level:number|null;word:string|null;cause:string|null;parts:Partial<Record<PartKey,Part>>;unmeasured:string[];why:string|null;state:Text;measure:Text|null}
+export interface Level {level:number|null;word:string|null;cause:string|null;parts:Partial<Record<PartKey,Part>>;unmeasured:string[];why:string|null;marks:Mark[];state:Text;measure:Text|null}
 export interface NightLine {day:string;letter:string;cause:string|null;strong:boolean;temperature:number|null;co2:number|null}
 export interface Night extends NightLine {strip:string;from:string;to:string;words:[Text,Text|null]}
 export interface Week {letter:string;score:number;shares:number[];hours:number;words:[Text,Text|null];days?:{day:string;strip:string}[]}
 /** A room as its coordinator describes it (coordinator.py), version 2. */
 export interface View {
   version:2;entry_id:string;title:string;computed_at:string;area_id:string|null;volume:{entry_id:string;title:string}[];volume_name:string|null;unit:string;
-  bedroom:boolean;heated:boolean;asleep:boolean;eased:boolean;level:Level;advice:Advice;today:{strip:string;low:number|null;high:number|null};
+  bedroom:boolean;heated:boolean;asleep:boolean;level:Level;advice:Advice;today:{strip:string;low:number|null;high:number|null};
   night:Night|null;nights:NightLine[];week:Week|null;humidity:{value:number|null;label:string|null};
   openings:{total:number;open:string[];since:string|null};outdoor:number|null;missing:string[];starting:boolean;vmc:{slow:boolean;fast:boolean};
   floor?:{floor_id:string|null;name:string;level:number|null}|null;

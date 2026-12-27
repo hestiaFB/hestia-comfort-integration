@@ -91,7 +91,8 @@ class ComfortSensor(VerdictEntity, SensorEntity):
             return {"missing": data["missing"]}
         if key == "level":
             level = data["level"]
-            return {"cause": level["cause"], "mesures": {k: p["value"] for k, p in level["parts"].items()}, "non_mesure": level["unmeasured"]}
+            return {"cause": level["cause"], "mesures": {k: p["value"] for k, p in level["parts"].items()}, "non_mesure": level["unmeasured"],
+                    "indicateurs": [m["text"][self.coordinator.home.language] for m in level["marks"]]}
         if key == "night":
             return {k: data["night"][k] for k in ("day", "temperature", "co2", "humidity")} if data["night"] else None
         if key not in ("advice", "colour"):

@@ -14,7 +14,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "custom_components" / "hestia_comfort"))
 
-from engine import level as levels, words  # noqa: E402
+from engine import level as levels, marks, words  # noqa: E402
 from engine.house import House, Outside, Room, Unit, Window, home_advice  # noqa: E402
 from engine.household import Sleep  # noqa: E402
 from engine.journal import MEASURES, PER_DAY, SLOT, Journal, RoomNights, summary  # noqa: E402
@@ -37,6 +37,7 @@ class Example:
     kitchen: bool = False
     heated: bool = True
     heating: bool | None = None
+    low: dict | None = None             # its thermostat's attributes, when it is kept low (engine/marks.py)
     windows: tuple = ()                 # names; the first `open` ones are open
     open: int = 0
     opened_since: int = 0               # minutes
@@ -84,13 +85,13 @@ def label(humidity):
     return None if humidity is None else "dry" if humidity < 40 else "humid" if humidity > 60 else "normal"
 
 
-def home(rooms, *, now=NOON, outdoor=6.0, raining=False, gust=None, unit=None, passed=60):
+def home(rooms, *, now=NOON, outdoor=6.0, empty=False, raining=False, gust=None, unit=None, passed=60):
     """The home's feed: every room's view, and the synthesis. `passed`: minutes the engine lived before `now`."""
     house, nights = House(), {r.id: RoomNights(Sleep(), r.bedroom, r.heated) for r in rooms}
     memories, books, views, found = {r.id: levels.Memory() for r in rooms}, {r.id: journal(r, now, nights[r.id]) for r in rooms}, [], {}
     for back in range(passed, -1, -1):
         at = now - timedelta(minutes=back)
-        facts, out = {}, Outside(at, at, temperature=outdoor, raining=raining, gust=gust)
+        facts, out = {}, Outside(at, at, temperature=outdoor, raining=raining, gust=gust, empty=empty)
         for r in rooms:
             seen = {k: getattr(r, k) for k in ("temperature", "co2", "pm25", "voc")}
             opened = r.open if back <= r.opened_since else 0
@@ -100,6 +101,7 @@ def home(rooms, *, now=NOON, outdoor=6.0, raining=False, gust=None, unit=None, p
                 seen.update({k: v + (getattr(r, k) - v) * part for k, v in r.before.items()})
             asleep = nights[r.id].asleep(at.date().isoformat(), (at.hour * 60 + at.minute) // SLOT)
             judged = levels.judge(memories[r.id], at, **seen, voc_usual=books[r.id].usual_voc(at.date().isoformat()), asleep=asleep, heated=r.heated)
+            judged["marks"] = marks.marks(judged, r.low and marks.heating("heat", r.low, asleep), empty)
             facts[r.id] = (judged, seen, asleep, Room(
                 r.id, r.title, judged, temperature=seen["temperature"], co2=seen["co2"], pm25=seen["pm25"], heated=r.heated, heating=r.heating, bedroom=r.bedroom,
                 kitchen=r.kitchen, asleep=asleep, windows=[Window(f"binary_sensor.{r.id}_{n}", name, n < opened) for n, name in enumerate(r.windows)]))
@@ -114,7 +116,7 @@ def home(rooms, *, now=NOON, outdoor=6.0, raining=False, gust=None, unit=None, p
         views.append({
             "version": VIEW_VERSION, "entry_id": r.id, "area_id": r.id, "title": r.title, "computed_at": now.isoformat(),
             "volume": [{"entry_id": x.id, "title": x.title} for x in partners], "volume_name": unit[0] if partners else None, "unit": r.id, "inherited": {},
-            "bedroom": r.bedroom, "heated": r.heated, "asleep": asleep, "eased": False,
+            "bedroom": r.bedroom, "heated": r.heated, "asleep": asleep,
             "level": {**judged, "state": words.state(judged), "measure": words.measure(judged)}, "advice": found[r.id],
             **lived(r, books[r.id], now), "humidity": {"value": r.humidity, "label": label(r.humidity)},
             "openings": {"total": len(r.windows), "open": list(r.windows[:r.open]),
@@ -148,6 +150,9 @@ def all_examples():
         "pluie": home([Example("sud", "Chambre sud", temperature=20.4, co2=600, bedroom=True, open=1, opened_since=4, windows=("Fenêtre sud",)), others[0]], raining=True, outdoor=12.0),
         "thermometre": home([Example("amis", "Chambre d’amis", temperature=20.4, bedroom=True)], outdoor=8.0),
         "canicule": home([Example("salon", "Salon", temperature=28.6, co2=700, humidity=45)], now=NOON.replace(month=7), outdoor=33.0),
+        "eco": home([Example("bleue", "Chambre bleue", temperature=17.1, co2=620, bedroom=True, humidity=55, low={"preset_mode": "eco", "temperature": 17}, windows=("Fenêtre de la chambre",)),
+                     Example("nord", "Chambre nord", temperature=18.6, co2=640, bedroom=True, humidity=54, low={"temperature": 18}), others[0]]),
+        "vide": home([Example("bleue", "Chambre bleue", temperature=17.1, co2=620, bedroom=True, low={"preset_mode": "eco"}), Example("salon", "Salon", **{**salon, "temperature": 17.8})], empty=True),
         "partage": home([Example("salon", "Salon", co2=1620, **salon), others[1]], unit=("Salon · Cuisine", ("salon", "cuisine"))),
         "muets": home([Example("salon", "Salon")]),
     }

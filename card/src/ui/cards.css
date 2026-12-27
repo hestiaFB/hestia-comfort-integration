@@ -10,7 +10,7 @@
 .carte::before{content:'';position:absolute;inset:0 0 auto;height:300px;background:radial-gradient(110% 100% at 100% 0,color-mix(in oklab,var(--c) 34%,transparent),transparent 72%);pointer-events:none}
 .carte>*{position:relative}
 .carte[data-c=benefit]{--c:var(--nw-benefit)}.carte[data-c=action]{--c:var(--nw-act)}.carte[data-c=urgent]{--c:var(--nw-alert)}.carte[data-c=neutral]{--c:transparent}
-.haut{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:0 4px}.haut .nw-chip{margin-top:10px}.haut .geste{--c:var(--nw-act)}
+.haut{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:0 4px}.haut>div>.nw-chip,.etat{margin-top:10px}.etat{display:flex;flex-wrap:wrap;gap:6px}.repere{background:transparent;border-color:var(--nw-line);color:var(--nw-fg2)}.haut .geste{--c:var(--nw-act)}
 .haut .nw-title{overflow-wrap:anywhere}
 .nw-temp{display:inline-block}.nw-temp sup{white-space:nowrap}.sous{font-size:var(--nw-fs-small);color:var(--nw-fg2);text-align:right;white-space:nowrap}
 .nw-band-title{font-size:min(var(--nw-fs-value),9cqi)}.nw-band-row{align-items:flex-start}.nw-band-pic.box{width:52px;height:60px}.nw-band-pic.box svg{width:30px;height:30px}.nw-band-line{color:var(--nw-fg)}

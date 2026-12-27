@@ -2,8 +2,7 @@
 
 The worst of the temperature and the air, never their mean: a mean hid more than half of the uncomfortable moments of
 the simulated homes. The air is the CO₂, plus the fine particles and the VOC when the room measures them. The same
-limits in every home: nothing here is learned nor set room by room. A bedroom whose heating is turned down on purpose
-keeps the night's cold limits by day (`eased`). The humidity has its own line, not here.
+limits in every home: nothing here is learned nor set room by room. The humidity has its own line, not here.
 """
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -41,11 +40,11 @@ def _held(value_level, held_level, before):
     return value_level if before is None or value_level >= before else min(before, held_level)
 
 
-def temperature_level(value: float, asleep: bool, before: int | None = None, eased: bool = False) -> tuple[int, str | None]:
-    """(level, « cold », « hot » or None). `eased`: the night's limits for the cold only."""
+def temperature_level(value: float, asleep: bool, before: int | None = None) -> tuple[int, str | None]:
+    """(level, « cold », « hot » or None)."""
     value = round(value, 1)
     def side(margin):
-        cold = sum(value < limit + margin for limit in COLD[asleep or eased])
+        cold = sum(value < limit + margin for limit in COLD[asleep])
         hot = sum(value > limit - margin for limit in HOT[asleep])
         return max(cold, hot), "cold" if cold > hot else "hot" if hot else None
     level, which = side(0)
@@ -79,12 +78,12 @@ def _lasting(memory, part, value, limits, margin, now):
 
 def judge(memory: Memory, now: datetime, *, temperature: float | None = None, co2: float | None = None,
           pm25: float | None = None, voc: float | None = None, voc_usual: float | None = None,
-          asleep: bool = False, heated: bool = True, eased: bool = False) -> dict:
+          asleep: bool = False, heated: bool = True) -> dict:
     """The room's level now, its cause and each part's own level. A room that is not heated has none; a measure that is
     not there is said (`unmeasured`), never guessed."""
     parts = {}
     if temperature is not None:
-        level, side = temperature_level(temperature, asleep, memory.levels.get("temperature"), eased)
+        level, side = temperature_level(temperature, asleep, memory.levels.get("temperature"))
         parts["temperature"] = {"level": level, "side": side, "value": temperature}
     if co2 is not None:
         parts["co2"] = {"level": co2_level(co2, memory.levels.get("co2")), "value": co2}

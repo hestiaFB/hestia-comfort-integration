@@ -1,4 +1,5 @@
 """Who is at home: the alarm, the phones, presence sensors, and the extensions turned off."""
+from datetime import timedelta
 import time
 
 from homeassistant.helpers import entity_registry as er
@@ -9,6 +10,8 @@ from ..engine import people
 # Alarmo's panel, found in the entity registry once every ten minutes (PLAN-OPTIMISATION.md, point 9): each room's
 # calculation asked for it twice, through every entity of the home. A panel added or turned off is seen within ten minutes.
 ALARMO, ALARMO_KEPT = "hestia_comfort_alarmo", 600
+# A motion sensor no longer sees someone who reads: the room is empty once its sensors saw nobody for this long.
+VACANT_AFTER = timedelta(minutes=30)
 
 
 def alarmo(hass):
@@ -50,6 +53,11 @@ class PresenceMixin:
     def someone_seen(self):
         """A presence sensor of the room sees someone now, whatever the phones say (a guest, a phone left off)."""
         return any((s := self.hass.states.get(e)) is not None and s.state == "on" for e in self.config.get("presence", []))
+
+    def room_vacant(self, now):
+        """Every presence sensor of the room has seen nobody for a while. False without one, or with a silent one."""
+        states = [self.hass.states.get(e) for e in self.config.get("presence", [])]
+        return bool(states) and all(s is not None and s.state == "off" and now - s.last_changed >= VACANT_AFTER for s in states)
 
     def home_empty(self):
         """Nobody at home: the alarm armed for an absence, else every person away. Unknown is not empty."""

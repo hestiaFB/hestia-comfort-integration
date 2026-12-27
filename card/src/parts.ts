@@ -3,7 +3,7 @@ import {html,nothing,type TemplateResult} from 'lit';
 import {icon} from './ui/icons';
 import {fr,t} from './i18n';
 import {number,say} from './view';
-import type {Advice,Part,PartKey,View} from './types';
+import type {Advice,Level,Part,PartKey,View} from './types';
 
 export type Piece=TemplateResult|typeof nothing;
 /** The limits of each level (engine/level.py); card/tests/card.test.mjs checks that both say the same. */
@@ -14,6 +14,9 @@ const LETTER_TONE:Record<string,number>={A:0,B:0,C:1,D:2,E:3};
 /** Four bars, filled up to the level; empty without one. Always beside its word, so silent for a screen reader. */
 export const bars=(level:number|null)=>html`<span class="niv" data-tone=${level??''} aria-hidden="true">${[0,1,2,3].map(i=>html`<i class=${level!=null&&i<=level?'o':''}></i>`)}</span>`;
 export const chip=(level:number|null):Piece=>level==null?nothing:html`<span class="nw-chip niveau" data-tone=${level}>${bars(level)}${t(WORDS[level])}</span>`;
+/** The room's level, and what explains it (engine/marks.py): said beside it, the level itself never changes for it. */
+export const state=(l:Level):Piece=>l.level==null?nothing:html`<div class="etat">${chip(l.level)}${(l.marks??[]).map(m=>html`<span class="nw-chip repere">${upper(say(m.text))}</span>`)}</div>`;
+const upper=(s:string)=>s.charAt(0).toUpperCase()+s.slice(1);
 export const letter=(l:string,small=false)=>html`<span class="lettre ${small?'p':''}" data-tone=${LETTER_TONE[l]??3}>${l}</span>`;
 
 /** A card's top line: its name, its level, the big temperature. */
@@ -54,7 +57,7 @@ export function measure(key:PartKey,v:View):Piece {
   const p=v.level.parts[key];if(!p)return nothing;
   const said=word(p);
   if(key==='temperature'){
-    const cold=[...COLD[v.asleep||v.eased?'asleep':'awake']].reverse(),hot=HOT[v.asleep?'asleep':'awake'],limits=[cold[0]-2,...cold,...hot,hot[2]+2];
+    const when=v.asleep?'asleep':'awake',cold=[...COLD[when]].reverse(),hot=HOT[when],limits=[cold[0]-2,...cold,...hot,hot[2]+2];
     return scale(t('Température'),said,limits,[3,2,1,0,1,2,3],p.value,number(p.value)+' °C','°C');
   }
   if(key==='co2')return scale('CO₂',said,[400,...CO2,2600],[0,1,2,3],p.value,number(Math.round(p.value/10)*10)+' ppm','ppm');

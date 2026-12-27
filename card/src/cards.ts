@@ -4,7 +4,7 @@ import {html,nothing,type TemplateResult} from 'lit';
 import {currentLanguage,currentLocale,t} from './i18n';
 import {acting,number,say} from './view';
 import {absent,type Room} from './home-feed';
-import {band,bars,chip,head,hours,letter,line,lines,measure,picture,section,shares,strip,type Piece} from './parts';
+import {band,bars,head,hours,letter,line,lines,measure,picture,section,shares,state,strip,type Piece} from './parts';
 import {icon} from './ui/icons';
 import type {Advice,Home,NightLine,Section,View,Week} from './types';
 
@@ -82,11 +82,11 @@ export function room(v:View,title:string,sections:Section[],acts:Acts,now:Date):
   const parts:Record<string,()=>Piece>={why:()=>why(v),night:()=>night(v),today:()=>today(v,now),week:()=>weekStrips(v),know:()=>know(v,now)};
   // In the morning, a bedroom's night comes first: that is when it is read.
   const order=v.night&&now.getHours()<12&&sections.includes('night')?(['night',...sections.filter(s=>s!=='night')] as Section[]):sections;
-  return card(tone(v.advice),html`${head(title,chip(v.level.level),temperatureOf(v),range(v))}${banner(v.advice,elsewhere(v),acts)}${order.map(s=>parts[s]?.()??nothing)}`);
+  return card(tone(v.advice),html`${head(title,state(v.level),temperatureOf(v),range(v))}${banner(v.advice,elsewhere(v),acts)}${order.map(s=>parts[s]?.()??nothing)}`);
 }
 /** The one line under a room's name: the gesture when there is one, else its state. */
 const saidOf=(v:View)=>acting(v.advice)&&(!v.advice.room||v.advice.room===v.entry_id)?`${say(v.advice.title)} · ${say(v.level.state)}`:say(v.level.state);
-export const tile=(v:View,title:string,acts:Acts)=>card(tone(v.advice),html`${head(title,chip(v.level.level),temperatureOf(v),v.level.cause&&!['cold','hot'].includes(v.level.cause)?say(v.level.measure):range(v))}${banner(v.advice,elsewhere(v),acts)}`);
+export const tile=(v:View,title:string,acts:Acts)=>card(tone(v.advice),html`${head(title,state(v.level),temperatureOf(v),v.level.cause&&!['cold','hot'].includes(v.level.cause)?say(v.level.measure):range(v))}${banner(v.advice,elsewhere(v),acts)}`);
 export const mini=(v:View,title:string)=>small(tone(v.advice),html`${bars(v.level.level)}<p><b>${title}</b><small>${saidOf(v)}</small></p><span class="val">${temperatureOf(v)==null?'':number(temperatureOf(v)!)+' °C'}</span>`);
 const warning=(a:Advice,where:string)=>small(tone(a),html`${icon(picture(a),'grand')}<p><b>${say(a.title)}</b><small>${where} · ${say(a.line)}</small></p>`);
 export const alert=(v:View,title:string)=>acting(v.advice)?warning(v.advice,title):null;
@@ -109,7 +109,8 @@ export function nights(rooms:View[]):TemplateResult {
 const alive=(rooms:Room[])=>rooms.filter((r):r is View=>!absent(r));
 /** The least comfortable first; the rooms without a level last. */
 const sorted=(rooms:Room[])=>[...rooms].sort((a,b)=>weight(b)-weight(a)||a.title.localeCompare(b.title));
-const weight=(r:Room)=>absent(r)?-2:(acting(r.advice)&&r.advice.room===r.entry_id?10:0)+(r.level.level??-1);
+/** A room whose mark explains its level comes after the others of the same level. */
+const weight=(r:Room)=>absent(r)?-2:(acting(r.advice)&&r.advice.room===r.entry_id?10:0)+(r.level.level??-1)-(r.level.marks?.length?.5:0);
 const SHOWN=3;
 function row(r:Room,acts:Acts):TemplateResult {
   const body=absent(r)?line(bars(null),r.title,t('ne répond pas')):line(bars(r.level.level),r.title,saidOf(r),say(r.level.measure));

@@ -93,30 +93,25 @@ class AdapterTests(AdapterFixture):
         self.assertIn("night", room_keys(coordinator)["sensor"])
         self.assertIsNone(ComfortSensor(coordinator, self.entry, "night").native_value)
 
-    async def test_a_bedroom_in_eco_by_day_is_not_uncomfortable(self):
-        noon = dt_util.now().replace(hour=14, minute=0, second=0, microsecond=0)
+    async def test_a_room_kept_low_keeps_its_level_and_says_why(self):
         self.hass.states.async_set("sensor.inside", "17.1", {"unit_of_measurement": "°C", "device_class": "temperature"})
         self.hass.states.async_set("sensor.co2", "600", {"unit_of_measurement": "ppm"})
+        self.hass.states.async_set("climate.test", "heat", {"hvac_action": "idle", "preset_mode": "eco", "temperature": 17})
+        self.hass.states.async_set("binary_sensor.seen", "off")
         self.hass.config_entries._entries[self.entry.entry_id] = self.entry
+        self.hass.config_entries.async_update_entry(self.entry, options={"presence": ["binary_sensor.seen"]})
 
-        async def seen(name, preset):
-            self.hass.states.async_set("climate.test", "heat", {"hvac_action": "idle", "preset_mode": preset})
-            self.hass.config_entries.async_update_entry(self.entry, options={"name": name})
-            with patch("custom_components.hestia_comfort.coordinator.dt_util.utcnow", return_value=dt_util.as_utc(noon)):
-                data = await self.view(ComfortCoordinator(self.hass, self.entry))
-            return data["level"]["level"], data["eased"], data["advice"]["line"]["fr"]
-        self.assertEqual(await seen("Chambre bleue", "eco"), (0, True, "17,1 °C, normal pour une chambre gardée fraîche. L’air est bon."))
-        self.assertEqual((await seen("Chambre bleue", "comfort"))[:2], (2, False))
-        self.assertEqual((await seen("Salon", "eco"))[:2], (2, False))
-
-    async def test_the_history_says_when_the_thermostat_was_low(self):
-        from custom_components.hestia_comfort import coordinator as module, recorder_history
-        start = dt_util.utcnow().replace(microsecond=0)
-        rows = [recorder_history.Row(start, start + timedelta(hours=n), mode, {"preset_mode": preset})
-                for n, (mode, preset) in enumerate((("heat", "comfort"), ("heat", "eco"), ("off", "eco"), ("heat", "eco")))]
-        with patch.object(recorder_history, "read", return_value={"climate.test": rows}):
-            found = module.history_low(self.hass, start, start + timedelta(hours=5), "climate.test", "preset_mode", False)
-        self.assertEqual([((a - start).seconds // 3600, (b - start).seconds // 3600) for a, b in found], [(1, 2), (3, 5)])
+        async def seen(at):
+            with patch("custom_components.hestia_comfort.coordinator.dt_util.utcnow", return_value=at):
+                level = (await self.view(ComfortCoordinator(self.hass, self.entry)))["level"]
+            return level["level"], level["state"]["fr"]
+        now = dt_util.utcnow()
+        self.hass.states.get("binary_sensor.seen").last_changed = now - timedelta(minutes=29)
+        self.assertEqual(await seen(now), (2, "inconfortable, froid (éco)"))
+        self.assertEqual(await seen(now + timedelta(minutes=1)), (2, "inconfortable, froid (éco, personne)"))
+        self.hass.states.async_set("climate.test", "heat", {"hvac_action": "heating", "preset_mode": "comfort", "temperature": 20})
+        self.hass.states.async_set("binary_sensor.seen", "on")
+        self.assertEqual(await seen(dt_util.utcnow()), (2, "inconfortable, froid"))
 
     async def test_a_heating_indicator_says_when_a_silent_thermostat_runs(self):
         # Issue #12: a MOES thermostat in « heat » without hvac_action, its valve open from 03:15 to 08:46.

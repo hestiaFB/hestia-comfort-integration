@@ -14,7 +14,7 @@ from homeassistant.util import dt as dt_util
 from . import cover_link, weather_link
 from .configuration import DATA_CONFIG
 from .const import DOMAIN, OPEN_DEBOUNCE_SECONDS, SOURCES, STARTUP_GRACE_SECONDS, VIEW_VERSION
-from .engine import level as levels, shower, thermostat, ventilation, words
+from .engine import level as levels, marks, shower, ventilation, words
 from .engine.household import Sleep, use_of
 from .engine.journal import MEASURES as JOURNAL, SLOT, Journal, RoomNights, from_history, summary
 from .engine.settings import Opening, Settings, absolute_humidity, humidity_label
@@ -215,21 +215,21 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         alarm = self._alarm()
         night = nights.sleep.asleep(local) or bool(alarm and alarm["night"])
         asleep = nights.bedroom and night
-        eased = nights.bedroom and self._lowered()
         level = levels.judge(self.level_memory, now, temperature=number("indoor_temperature"), co2=number("co2"), pm25=number("pm25"), voc=number("voc"),
-                             voc_usual=self.journal.usual_voc(local.date().isoformat()), asleep=asleep, heated=self.heated, eased=eased)
-        self.facts = room_facts(self, readings, level, asleep, eased)
+                             voc_usual=self.journal.usual_voc(local.date().isoformat()), asleep=asleep, heated=self.heated)
         outside = self.home.outside(self, readings, now)
+        level["marks"] = marks.marks(level, self._heating_low(asleep), outside.empty or (not asleep and self.room_vacant(now)))
+        self.facts = room_facts(self, readings, level, asleep)
         advice = self.home.step(self, outside)
         self._keep_humidity(now, number("indoor_humidity"))
         measured = {key: number(source) for key, source in JOURNAL_SOURCES.items()}
-        if self.journal.add(local, measured, outside.empty, nights, eased):
+        if self.journal.add(local, measured, outside.empty, nights):
             self._tidy(local.date(), nights)
         missing = [k for k, r in readings.items() if not r.usable and k != "pollution"]
         view = {"version": VIEW_VERSION, "entry_id": self.entry_id, "area_id": self.config.get("area_id"), "title": self.title,
                 "computed_at": now.isoformat(), "volume": [{"entry_id": p["entry_id"], "title": p["title"]} for p in self.partners],
                 "volume_name": self.volume_name, "unit": self.unit_id, "inherited": self.inherited(),
-                "bedroom": nights.bedroom, "heated": self.heated, "asleep": asleep, "eased": eased,
+                "bedroom": nights.bedroom, "heated": self.heated, "asleep": asleep,
                 "level": {**level, "state": words.state(level), "measure": words.measure(level)},
                 "advice": advice, **self._lived(local, nights),
                 "humidity": {"value": number("indoor_humidity"), "label": humidity_label(number("indoor_humidity"), self.settings)},
@@ -302,24 +302,20 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         wanted = {key: entity for key, source in JOURNAL_SOURCES.items() if (entity := self.sources.get(source))}
         if start >= end or not wanted:
             return
-        nights = self.nights()
         try:
             from homeassistant.components.recorder import get_instance
-            read = get_instance(self.hass).async_add_executor_job
-            slots = await read(partial(history_slots, self.hass, start, end, wanted, tz))
-            low = await read(partial(history_low, self.hass, start, end, self.sources["heating"], self._low_attribute(), self._fahrenheit())) if (
-                nights.bedroom and self.sources.get("heating")) else []
+            slots = await get_instance(self.hass).async_add_executor_job(partial(history_slots, self.hass, start, end, wanted, tz))
         except Exception:  # noqa: BLE001 - no recorder, or a failed read: the journal simply starts now
             _LOGGER.debug("Recorder history unavailable for the journal", exc_info=True)
             return
+        nights = self.nights()
         units = {k: self.hass.states.get(e).attributes.get("unit_of_measurement") if self.hass.states.get(e) else None for k, e in wanted.items()}
         for (day, slot), values in sorted(slots.items()):
             if units.get("temperature") == "°F" and values[0] is not None:
                 values[0] = round((values[0] - 32) * 5 / 9, 2)
             if units.get("pm25") == "mg/m³" and values[2] is not None:
                 values[2] = round(values[2] * 1000, 2)
-            at = dt_util.parse_datetime(f"{day}T00:00:00").replace(tzinfo=tz) + timedelta(minutes=slot * SLOT)
-            self.journal.put(day, slot, values, nights, eased=any(a <= at < b for a, b in low))
+            self.journal.put(day, slot, values, nights)
             if slot == 0:
                 # A day over: its usual VOC counts for the next ones.
                 self.journal.keep_voc(day)
@@ -328,18 +324,10 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
 
     # ---- Small helpers ----
 
-    def _fahrenheit(self):
-        return self.hass.config.units.temperature_unit == "°F"
-
-    def _lowered(self):
-        """The room's thermostat is kept low on purpose (eco, away, frost protection, or 18 °C and less)."""
+    def _heating_low(self, asleep):
+        """The mark of a thermostat that asks for less than a comfortable temperature, or None."""
         state = self.hass.states.get(self.sources["heating"]) if self.sources.get("heating") else None
-        return state is not None and thermostat.lowered(state.state, state.attributes, self._fahrenheit())
-
-    def _low_attribute(self):
-        """What the history is read for: the preset of a thermostat that has some, else its set point."""
-        state = self.hass.states.get(self.sources["heating"])
-        return "preset_mode" if state is not None and state.attributes.get("preset_mode") else "temperature"
+        return marks.heating(state.state, state.attributes, asleep, self.hass.config.units.temperature_unit == "°F") if state else None
 
     def _vmc_running(self):
         """(slow speed on, fast speed on) as their entities say, None when unknown: a VMC stopped by hand is seen."""
@@ -371,12 +359,3 @@ def history_slots(hass, start, end, wanted, tz):
             return None
     rows = recorder_history.read(hass, start, end, set(wanted.values()))
     return from_history({key: [(r.last_changed, number(r.state)) for r in rows.get(entity, [])] for key, entity in wanted.items()}, start, end, tz)
-
-
-def history_low(hass, start, end, entity, attribute, fahrenheit):
-    """[(from, to)] when the thermostat was kept low on purpose (blocking, like history_slots)."""
-    from . import recorder_history
-
-    rows = recorder_history.read(hass, start, end, {entity}, attribute).get(entity, [])
-    return [(r.last_updated, following) for r, following in zip(rows, [*(r.last_updated for r in rows[1:]), end])
-            if thermostat.lowered(r.state, r.attributes, fahrenheit)]

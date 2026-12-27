@@ -184,7 +184,7 @@ class Home:
             self.hass.async_create_task(self.respond(coordinator, parts[2]))
 
 
-def room_facts(coordinator, readings, level, asleep, eased=False) -> Room:
+def room_facts(coordinator, readings, level, asleep) -> Room:
     """What the unit's advice reads of one room."""
     def value(key):
         reading = readings.get(key)
@@ -197,7 +197,7 @@ def room_facts(coordinator, readings, level, asleep, eased=False) -> Room:
                 co2=value("co2") if coordinator.owns("co2") else None, pm25=value("pm25") if coordinator.owns("pm25") else None,
                 heated=coordinator.heated, heating=None if heating is None else heating == "heating", bedroom=use == "bedroom",
                 kitchen=use == "kitchen" or bool({"hob", "oven", "hood"} & set(coordinator.config.get("equipment") or ())),
-                asleep=asleep, eased=eased, purifier=purifier if isinstance(purifier, bool) else None,
+                asleep=asleep, purifier=purifier if isinstance(purifier, bool) else None,
                 windows=[Window(e, coordinator.window_name(e), coordinator.is_open(e, readings), o.facing, o.sheltered)
                          for e, o in coordinator.openings.items()])
 

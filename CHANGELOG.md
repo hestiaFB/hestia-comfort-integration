@@ -15,6 +15,7 @@
 ### Nouveautés
 
 - **Le niveau de confort** : confortable, acceptable, inconfortable ou très inconfortable. C'est le pire de la température et de l'air, jamais une moyenne qui cacherait un problème. L'air compte le CO₂, les particules et les odeurs (COV) si la pièce les mesure.
+- **Un repère à côté du niveau** quand Confort sait pourquoi la pièce est ainsi : « Éco » si son chauffage est baissé, « Personne » si elle est vide. Le niveau, lui, dit toujours le vrai confort.
 - **La note de la nuit**, de A à E, pour chaque chambre, avec sa cause : « Air renfermé les trois quarts de la nuit ».
 - **Vous pouvez refermer** : fenêtre ouverte, Confort suit le CO₂ et dit quand l'air est renouvelé.
 - **Qui est prévenu** : Confort écrit lui-même sur les téléphones choisis. Une notification s'efface seule quand elle ne sert plus.
@@ -32,7 +33,6 @@
 
 ### Corrections
 
-- Une chambre laissée en éco le jour n'est pas « inconfortable » à 17 °C : son thermostat dit que c'est voulu. Pour un thermostat réglé à plus de 18 °C en mode Confort, la limite reste 20 °C.
 - Un garage ou une pièce non chauffée n'est plus jamais jugé sur son froid (issue 116).
 - Un salon ouvert sur une cuisine sans radiateur compte de nouveau comme chauffé. Dans Ma maison, il prenait le « non chauffé » de la cuisine.
 - La lumière qui suit les conseils ne clignote plus en orange la nuit sans alerte (correction de la 3.5.0b6).

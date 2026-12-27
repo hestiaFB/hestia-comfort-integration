@@ -44,7 +44,7 @@ class Journal:
         self.voc = dict(saved.get("voc") or {})
         self.nights = list(saved.get("nights") or [])
         self.until = saved.get("until")
-        # The slot being filled: (day, index, {measure: (weight, sum)}, away, eased).
+        # The slot being filled: (day, index, {measure: (weight, sum)}, away).
         self._now = None
 
     def dump(self) -> dict:
@@ -57,14 +57,14 @@ class Journal:
 
     # ---- Filling ----
 
-    def add(self, local: datetime, values: dict, away: bool, room: "RoomNights", eased: bool = False) -> bool:
-        """One reading of the running room; True when a slot was just completed. `eased`: see engine/level.py."""
+    def add(self, local: datetime, values: dict, away: bool, room: "RoomNights") -> bool:
+        """One reading of the running room; True when a slot was just completed."""
         day, slot, done = local.date().isoformat(), index(local), False
         if self._now is not None and self._now[:2] != (day, slot):
             self._close(room)
             done = True
         if self._now is None:
-            self._now = (day, slot, {}, away, eased)
+            self._now = (day, slot, {}, away)
         sums = self._now[2]
         for key, value in values.items():
             if value is not None:
@@ -73,20 +73,20 @@ class Journal:
         return done
 
     def _close(self, room):
-        day, slot, sums, away, eased = self._now
+        day, slot, sums, away = self._now
         self._now = None
-        self.put(day, slot, [round(sums[k][1] / sums[k][0], 2) if k in sums else None for k in MEASURES], room, away, eased)
+        self.put(day, slot, [round(sums[k][1] / sums[k][0], 2) if k in sums else None for k in MEASURES], room, away)
 
-    def put(self, day: str, slot: int, values: list, room: "RoomNights", away: bool = False, eased: bool = False):
+    def put(self, day: str, slot: int, values: list, room: "RoomNights", away: bool = False):
         """A slot known, from the running room or from the history."""
         self.slots.setdefault(day, {})[slot] = values
-        level, cause = (AWAY, ".") if away else self._judge(day, slot, values, room, eased)
+        level, cause = (AWAY, ".") if away else self._judge(day, slot, values, room)
         line = self.days.setdefault(day, [UNMEASURED * PER_DAY, "." * PER_DAY])
         for n, letter in enumerate((level, cause)):
             line[n] = line[n][:slot] + letter + line[n][slot + 1:]
         self.until = max(self.until or "", f"{day} {slot:03d}")
 
-    def _judge(self, day, slot, values, room, eased):
+    def _judge(self, day, slot, values, room):
         temperature, co2, pm25, voc, _ = values
         if not room.heated:
             return UNMEASURED, "."
@@ -94,7 +94,7 @@ class Journal:
         before = self.slots[day].get(slot - 1) if slot else self.slots.get(_before(day), {}).get(PER_DAY - 1)
         parts = {}
         if temperature is not None:
-            parts["temperature"] = levels.temperature_level(temperature, room.asleep(day, slot), eased=eased)
+            parts["temperature"] = levels.temperature_level(temperature, room.asleep(day, slot))
         if co2 is not None:
             parts["co2"] = (levels.co2_level(co2), "co2")
         if pm25 is not None and before and before[2] is not None:

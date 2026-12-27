@@ -135,7 +135,7 @@ Pas de contact dans une pièce ? Avec un capteur de CO₂, Confort voit l’aér
 
 **Pièce chauffée** : éteint, la pièce n’est jamais jugée sur sa température, et une fenêtre ouverte n’y est jamais « oubliée ». C’est le réglage d’un garage.
 
-Le **thermostat** ou la vanne dit si le chauffage tourne. Un thermostat qui ne le dit pas ? Choisissez son **indicateur de chauffe** : une vanne, un relais, un état de marche. Dans une chambre, un thermostat en éco le jour dit aussi que la fraîcheur est voulue : elle est confortable dès 17 °C.
+Le **thermostat** ou la vanne dit si le chauffage tourne. Un thermostat qui ne le dit pas ? Choisissez son **indicateur de chauffe** : une vanne, un relais, un état de marche. Le thermostat donne aussi le repère « Éco » à côté du niveau d’une pièce fraîche. Le niveau, lui, reste celui du confort.
 
 ### Équipements
 

@@ -380,7 +380,7 @@ export const PANEL_EN:Record<string,string>={
  "Conseillée d’abord quand la cuisine fume.":"Advised first when the kitchen smokes.",
  "Sa buée lance la vitesse rapide de la VMC dans « VMC conseillée ».":"Its steam asks for the fast ventilation in “Ventilation advised”.",
  "Le niveau de confort":"The comfort level",
- "Confortable entre 20 et 26 °C ; entre 17 et 24 °C dans une chambre qui dort, et dès 17 °C le jour si son chauffage est en éco. Une pièce non chauffée n’est pas jugée.":"Comfortable between 20 and 26 °C; between 17 and 24 °C in a bedroom asleep, and from 17 °C by day if its heating is in eco mode. An unheated room is not judged.",
+ "Confortable entre 20 et 26 °C ; entre 17 et 24 °C dans une chambre qui dort. Une pièce non chauffée n’est pas jugée.":"Comfortable between 20 and 26 °C; between 17 and 24 °C in a bedroom asleep. An unheated room is not judged.",
  "Confortable sous 1 000 ppm, inconfortable dès 1 500, très inconfortable dès 2 000.":"Comfortable under 1,000 ppm, uncomfortable from 1,500, very uncomfortable from 2,000.",
  "Confortable sous 15 µg/m³, inconfortable dès 35, très inconfortable dès 75, si cela dure 20 minutes.":"Comfortable under 15 µg/m³, uncomfortable from 35, very uncomfortable from 75, when it lasts 20 minutes.",
  "Au pire « acceptable », quand l’indice dépasse nettement l’habitude de la pièce.":"“Acceptable” at worst, when the index is clearly above the room’s habit.",
