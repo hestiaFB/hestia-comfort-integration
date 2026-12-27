@@ -467,13 +467,13 @@ def nothing(unit: Unit, out: Outside, m: Memory | None = None) -> dict:
         t = parts["temperature"]["value"] if "temperature" in parts else None
         low = float(round(t, 1)) if room.eased and t is not None and t < COLD[False][0] else None
         if low and "air" in level["unmeasured"]:
-            line = both(N_("{t} °C, normal pour une chambre en éco. L’air n’est pas mesuré."), t=low)
+            line = both(N_("{t} °C, normal pour une chambre gardée fraîche. L’air n’est pas mesuré."), t=low)
         elif "air" in level["unmeasured"]:
             line = both(N_("La température est bonne. L’air n’est pas mesuré."))
         elif "temperature" in level["unmeasured"]:
             line = both(N_("L’air est bon. La température n’est pas mesurée."))
         elif low:
-            line = both(N_("{t} °C, normal pour une chambre en éco. L’air est bon."), t=low)
+            line = both(N_("{t} °C, normal pour une chambre gardée fraîche. L’air est bon."), t=low)
         else:
             line = both(N_("La température et l’air sont bons."))
         return advice(9, "nothing", "none", "calm", title, line, room=room.id)

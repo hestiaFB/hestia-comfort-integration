@@ -14,7 +14,7 @@ Une pièce prend le **pire** de ses niveaux, jamais leur moyenne.
 | Particules PM2.5, pendant 20 minutes | sous 15 µg/m³ | dès 15 | dès 35 | dès 75 |
 | Odeurs (COV), pendant 20 minutes | comme d’habitude | 1,5 fois l’habitude de la pièce | jamais | jamais |
 
-- Une **chambre en éco** le jour garde les limites de froid de la nuit : confortable dès 17 °C, acceptable dès 15 °C. Le chaud garde celles du jour. « En éco » veut dire que son thermostat chauffe en mode Éco, Absent, Hors gel ou Nuit, ou que sa consigne est de 18 °C ou moins. Repassé en Confort, la limite revient à 20 °C.
+- Une **chambre en éco** le jour garde les limites de froid de la nuit : confortable dès 17 °C, acceptable dès 15 °C. Le chaud garde celles du jour. « En éco » veut dire que son thermostat chauffe en mode Éco, Absent, Hors gel ou Nuit, ou que sa consigne est de 18 °C ou moins. Repassé en Confort à plus de 18 °C, la limite revient à 20 °C.
 - Une pièce **non chauffée** (un garage) n’a pas de niveau.
 - L’**humidité** a sa ligne sur la carte. Elle ne change pas le niveau.
 - L’indice COV dépend du capteur : il se compare seulement à l’habitude de la pièce, la médiane de ses 14 derniers jours.

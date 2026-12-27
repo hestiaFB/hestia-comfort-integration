@@ -105,7 +105,7 @@ class AdapterTests(AdapterFixture):
             with patch("custom_components.hestia_comfort.coordinator.dt_util.utcnow", return_value=dt_util.as_utc(noon)):
                 data = await self.view(ComfortCoordinator(self.hass, self.entry))
             return data["level"]["level"], data["eased"], data["advice"]["line"]["fr"]
-        self.assertEqual(await seen("Chambre bleue", "eco"), (0, True, "17,1 °C, normal pour une chambre en éco. L’air est bon."))
+        self.assertEqual(await seen("Chambre bleue", "eco"), (0, True, "17,1 °C, normal pour une chambre gardée fraîche. L’air est bon."))
         self.assertEqual((await seen("Chambre bleue", "comfort"))[:2], (2, False))
         self.assertEqual((await seen("Salon", "eco"))[:2], (2, False))
 
