@@ -21,7 +21,7 @@ class Home:
 
     def room(self, name="Salon", *, open=None, **values):
         values = {"temperature": 21.0, "heated": True, **values}
-        level = judge(LevelMemory(), self.now, temperature=values["temperature"], co2=values.get("co2"), asleep=values.get("asleep", False),
+        level = judge(LevelMemory(), self.now, temperature=values["temperature"], co2=values.get("co2"), pm25=values.get("pm25"), asleep=values.get("asleep", False),
                       heated=values["heated"])
         windows = [] if open is None else [Window(f"{name}.fenetre", "Fenêtre", open, 180, values.pop("sheltered", False))]
         values.pop("sheltered", None)
