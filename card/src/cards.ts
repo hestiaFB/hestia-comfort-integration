@@ -205,11 +205,25 @@ const homeWeekBlock=(rooms:Room[],home:Home,look:Look):Block|null=>home.week?wee
   const list=alive(rooms).filter(v=>v.week).sort((a,b)=>a.week!.score-b.week!.score);
   return list.length?lines(list.map(v=>line(letter(v.week!.letter,true),v.title,say(v.week!.words[1]??v.week!.words[0])))):nothing;}}):null;
 const outdoor=(rooms:Room[])=>alive(rooms).map(v=>v.outdoor).find(x=>x!=null)??null;
+/** The home's own temperature: the mean of the rooms that measure theirs, all of them or only the heated ones. A room
+ *  taken off the list still counts. */
+const indoor=(rooms:Room[],which:string):number|null=>{
+  const found=alive(rooms).filter(v=>which==='home'||v.heated).map(temperatureOf).filter((x):x is number=>x!==null);
+  return found.length?found.reduce((a,b)=>a+b,0)/found.length:null;
+};
+/** The large temperature of the home's cards, and what it is. */
+function hero(rooms:Room[],look:Look):[number|null,string] {
+  const out=outdoor(rooms),which=look.hero_temperature;
+  if(which==='none')return [null,''];
+  if(which==='outdoor')return [out,t('dehors')];
+  const mean=indoor(rooms,which);
+  return [mean,[mean===null?'':which==='home'?t('toute la maison'):t('pièces chauffées'),out===null?'':t('{v} °C dehors',{v:number(out)})].filter(Boolean).join('\n')];
+}
 /** How many airs ask for a gesture: one line for the rooms that share one. */
 const asked=(rooms:Room[])=>new Set(alive(rooms).filter(v=>acting(v.advice)).map(v=>v.advice.room??v.unit)).size;
 function top(rooms:Room[],home:Home,title:string,look:Look,acts:Acts):TemplateResult {
   const n=asked(rooms),a=home.advice;
-  return html`${head(title,n?html`<span class="nw-chip geste">${n>1?t('{n} gestes',{n}):t('1 geste')}</span>`:nothing,look.show_outdoor?outdoor(rooms):null,look.show_outdoor?t('dehors'):'')}
+  return html`${head(title,n?html`<span class="nw-chip geste">${n>1?t('{n} gestes',{n}):t('1 geste')}</span>`:nothing,...hero(rooms,look))}
     ${a?advised(a,a.place??null,look,acts):html`<p class="nw-say">${t('Aucune pièce ne répond.')}</p>`}`;
 }
 function homeParts(rooms:Room[],home:Home,look:Look,acts:Acts):Piece[] {
@@ -225,7 +239,8 @@ export function homeList(rooms:Room[],title:string,look:Look,acts:Acts):Template
 export const homeWeek=(rooms:Room[],home:Home,title:string,look:Look)=>alone(homeWeekBlock(rooms,home,look),title,look,t('Pas encore de mesures.'));
 export function homeMini(rooms:Room[],home:Home,title:string,look:Look):TemplateResult {
   const a=home.advice,out=outdoor(rooms),worst=alive(rooms).reduce<number|null>((m,v)=>v.level.level==null?m:Math.max(m??0,v.level.level),null);
+  const degrees=(x:number|null)=>x===null?nothing:val(number(x)+' °C');
   const said=!a?t('Aucune pièce ne répond.'):acting(a)?[a.place,say(a.title)].filter(Boolean).join(' · '):say(a.line);
-  return single(tone(a),worst,title,said,pick(look.mini_values,{outdoor:()=>out==null?nothing:val(number(out)+' °C'),week:()=>graded(home.week?.letter,t('semaine'))}),look);
+  return single(tone(a),worst,title,said,pick(look.mini_values,{outdoor:()=>degrees(out),home:()=>degrees(indoor(rooms,'home')),heated:()=>degrees(indoor(rooms,'heated')),week:()=>graded(home.week?.letter,t('semaine'))}),look);
 }
 export const homeAlert=(home:Home)=>acting(home.advice)?warning(home.advice!,home.advice!.place??''):null;

@@ -257,3 +257,13 @@ test('VOC say the sensor’s figure, the room’s usual one and the limit',()=>{
   assert.match(of({value:.42,usual:.2,level:1,unit:'mg/m³'}),/plus que d’habitude, acceptable .*0,42 mg\/m³ .*0,2 d’habitude 0,3/);
   assert.doesNotMatch(of({unit:'VOC index'}),/index/);
 });
+test('the home’s large temperature: outside, the mean of every room, of the heated ones, or none',()=>{
+  const at=(id,value,heated=true)=>{const v=room('repas','salon');return {...v,entry_id:id,heated,outdoor:6,level:{...v.level,parts:value===null?{}:{temperature:{level:0,value}}}};};
+  const rooms=[at('a',21),at('b',20),at('c',10,false),at('d',null)],home=examples.repas.home;
+  const of=change=>words(cards.homeTile(rooms,home,'Chez moi',lookOf(cleanConfig({format:'home_tile',...change})),acts,null)).slice(0,90);
+  assert.match(of({}),/ 6 °C .*dehors/);
+  assert.match(of({hero_temperature:'home'}),/ 17 °C .*toute la maison 6 °C dehors/);
+  assert.match(of({hero_temperature:'heated',rooms_hidden:['a']}),/ 20,5 °C .*pièces chauffées 6 °C dehors/);
+  assert.doesNotMatch(of({hero_temperature:'none'}),/°C|dehors/);
+  assert.match(words(cards.homeMini(rooms,home,'Chez moi',lookOf(cleanConfig({format:'home_mini',mini_values:['heated','home']})))),/20,5 °C .*17 °C/);
+});

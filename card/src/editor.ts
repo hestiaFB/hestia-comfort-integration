@@ -34,12 +34,13 @@ const LABELS:Record<string,string>={kind:fr('Type de carte'),entry_id:fr('Pièce
   hold_path:fr('Page à ouvrir'),glass_effect:fr('Effet verre dépoli'),animations:fr('Animations'),
   folded:fr('Repliées au départ'),measures:fr('Mesures, dans l’ordre'),night_parts:fr('Contenu'),today_parts:fr('Contenu'),week_parts:fr('Contenu'),know_parts:fr('Contenu'),mini_values:fr('Valeurs de la ligne'),
   measure_style:fr('Présentation'),rooms_shown:fr('Pièces affichées'),rooms_order:fr('Ordre'),room_value:fr('À droite de chaque pièce'),nights_style:fr('Présentation'),rooms:fr('Pièces de la liste'),
-  show_level:fr('Niveau de confort'),show_temperature:fr('Température en grand'),show_range:fr('Le petit texte sous la température'),show_outdoor:fr('Température dehors'),show_calm:fr('« Rien à faire »'),
+  show_level:fr('Niveau de confort'),show_temperature:fr('Température en grand'),show_range:fr('Le petit texte sous la température'),hero_temperature:fr('Température en grand'),show_calm:fr('« Rien à faire »'),
   show_title:fr('Titre de la carte'),night_first:fr('En premier le matin'),mini_words:fr('L’état en mots')};
 const HELP:Record<string,string>={folded:fr('Un appui sur le titre d’une partie la replie ou la déplie.'),glass_effect:fr('À couper sur une tablette lente.'),hold_path:fr('Par exemple /lovelace/confort.'),
   sections:fr('Cochez les parties à montrer et faites glisser pour changer l’ordre. Chacune a son groupe en dessous.'),
   show_calm:fr('Décoché, le conseil n’apparaît que s’il y a quelque chose à faire. Un geste à faire reste toujours visible.'),
   show_range:fr('Les extrêmes du jour ou, sur une tuile, la mesure en cause.'),
+  hero_temperature:fr('La moyenne compte les pièces qui mesurent leur température, même décochées dans la liste.'),
   measures:fr('Une mesure décochée compte toujours dans le niveau.'),
   night_first:fr('Jusqu’à midi, la nuit passe avant le reste.'),
   rooms:fr('Une pièce décochée quitte la liste ; un geste à y faire reste annoncé.'),
@@ -53,8 +54,9 @@ const WORDS:Record<Exclude<ListKey,'mini_values'|'sections'|'folded'>,Record<str
   week_parts:{note:fr('La note et le point faible'),shares:fr('La part de chaque niveau'),days:fr('Jour par jour'),rooms:fr('La note de chaque pièce')},
   know_parts:{humidity:fr('Humidité (si elle n’est pas dans « Pourquoi »)'),windows:fr('Fenêtres'),outdoor:fr('Dehors'),vmc:fr('Ventilation'),volume:fr('Pièces ouvertes sur celle-ci')}};
 const SECTION_WORDS:Record<string,string>={rooms:fr('Vos pièces'),nights:fr('La nuit dernière'),night:fr('La nuit dernière (chambres)'),week:fr('Cette semaine'),why:fr('Pourquoi'),today:fr('Aujourd’hui'),know:fr('À savoir')};
-const VALUE_WORDS:Record<string,string>={temperature:fr('Température'),humidity:fr('Humidité'),co2:fr('CO₂'),week:fr('Note de la semaine'),night:fr('Note de la nuit'),outdoor:fr('Température dehors')};
+const VALUE_WORDS:Record<string,string>={temperature:fr('Température'),humidity:fr('Humidité'),co2:fr('CO₂'),week:fr('Note de la semaine'),night:fr('Note de la nuit'),outdoor:fr('Température dehors'),home:fr('Moyenne de toute la maison'),heated:fr('Moyenne des pièces chauffées')};
 const CHOICE_WORDS:Record<ChoiceKey,Record<string,string>>={
+  hero_temperature:{outdoor:fr('Dehors'),home:fr('Moyenne de toute la maison'),heated:fr('Moyenne des pièces chauffées'),none:fr('Aucune')},
   measure_style:{scales:fr('Sur leur échelle'),figures:fr('En chiffres, une ligne chacune')},
   rooms_shown:{auto:fr('Les moins confortables, le reste replié'),all:fr('Toutes'),uncomfortable:fr('Seulement celles qui ne sont pas confortables')},
   rooms_order:{level:fr('La moins confortable en premier'),name:fr('Par nom')},
@@ -131,7 +133,7 @@ export class ComfortEditor extends LitElement {
     if(!['nights','home_alert'].includes(f))form.push({name:'title',selector:{text:{}}});
     if(f==='home'||f==='full'||unfolds(f)){
       form.push(group(unfolds(f)?t('Contenu de la tuile dépliée'):t('Contenu'),'mdi:view-list-outline',fields(['sections','folded']),true),
-        group(t('Haut de la carte'),'mdi:page-layout-header',fields(isHome(f)?['show_outdoor','show_calm']:['show_level','show_temperature','show_range','show_calm'])),
+        group(t('Haut de la carte'),'mdi:page-layout-header',fields(isHome(f)?['hero_temperature','show_calm']:['show_level','show_temperature','show_range','show_calm'])),
         ...look.sections.map(s=>group(t(SECTION_WORDS[s]),PART_GROUPS[s][0],fields(PART_GROUPS[s][1]))));
     }else if(CONTENT[f])form.push(group(t('Contenu'),'mdi:view-list-outline',fields(CONTENT[f]!),true));
     const presses:[string,string][]=[...(unfolds(f)?[['toggle',fr('Déplier ou replier la tuile')] as [string,string]]:[]),...(f==='home'||f==='full'?[]:[['popup',fr('Ouvrir la carte complète')] as [string,string]]),['page',fr('Ouvrir une page')],['none',fr('Rien')]];

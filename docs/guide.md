@@ -219,6 +219,8 @@ Sous les cartes, des groupes repliables règlent chaque partie :
 
 **Parties repliables** : sur les grandes cartes, un appui sur le titre d’une partie la replie ou la déplie. Repliée, elle garde l’essentiel à côté de son titre. Au départ, « Pourquoi » ou « Vos pièces » est ouvert et le reste est replié ; **Repliées au départ** change ce choix. Une tuile se déplie d’un appui, et un appui long ouvre la carte complète.
 
+**Température en grand** : sur les cartes du logement, choisissez dehors, la moyenne de toute la maison, celle des pièces chauffées, ou aucune.
+
 Sans réglage, une carte montre tout ce qui est utile.
 
 La carte **Hestia Confort · bilan** montre le bilan du logement, résumé ou complet.

@@ -62,7 +62,7 @@ export type Input=Omit<Partial<Config>,'format'>&{format?:string};
 /** The settings of 3.x that no longer mean anything: dropped, so that a card saved again stays short. */
 const GONE=['conseil','modules','show_scale','show_measures','show_details','measures_open','details_open','rotate','banner_blocks','scale_marks','tile_chips','tile_blocks',
   'now_blocks','show_horizon','horizon_mode','horizon_subjects','show_insights','insight_topics','insight_groups','insight_max','detail_rows','piece_style','rooms_open','show_rooms',
-  'more_open','list_order','period','hero_temperature'];
+  'more_open','list_order','period'];
 
 export function cleanConfig(input:Input|undefined,home=false):Config {
   if(!input||typeof input!=='object')throw new Error(t('Réglages de la carte invalides.'));

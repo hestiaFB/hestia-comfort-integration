@@ -10,9 +10,9 @@ const AIR=['co2','pm25','voc'];
 /** Lists to tick and to put in order. */
 export const LISTS=['sections','folded','measures','night_parts','today_parts','week_parts','know_parts','mini_values'] as const;
 /** One value among some; the first one is the default. */
-export const CHOICES={measure_style:['scales','figures'],rooms_shown:['auto','all','uncomfortable'],rooms_order:['level','name'],room_value:['measure','temperature','week'],nights_style:['last','seven']} as const;
+export const CHOICES={hero_temperature:['outdoor','home','heated','none'],measure_style:['scales','figures'],rooms_shown:['auto','all','uncomfortable'],rooms_order:['level','name'],room_value:['measure','temperature','week'],nights_style:['last','seven']} as const;
 /** On unless switched off. */
-export const TOGGLES=['show_level','show_temperature','show_range','show_outdoor','show_calm','show_title','night_first','mini_words'] as const;
+export const TOGGLES=['show_level','show_temperature','show_range','show_calm','show_title','night_first','mini_words'] as const;
 export type ListKey=typeof LISTS[number];
 export type ChoiceKey=keyof typeof CHOICES;
 export type ToggleKey=typeof TOGGLES[number];
@@ -29,7 +29,7 @@ export function known(format:Format,key:ListKey):readonly string[] {
     case 'today_parts':return ['strip','range','shares'];
     case 'week_parts':return home?['note','shares','rooms']:['note','shares','days'];
     case 'know_parts':return ['humidity','windows','outdoor','vmc','volume'];
-    case 'mini_values':return home?['outdoor','week']:['temperature','humidity','co2','week','night'];
+    case 'mini_values':return home?['outdoor','home','heated','week']:['temperature','humidity','co2','week','night'];
   }
 }
 function usual(format:Format,key:ListKey):readonly string[] {

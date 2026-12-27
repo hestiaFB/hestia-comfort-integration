@@ -126,7 +126,7 @@ export class HestiaComfortCard extends LitElement {
   private over(now:Date){
     if(!this.shown)return nothing;
     const acts=this.acts(true),room=this.shown==='room'?this.view:this.rooms.find((r):r is View=>r.entry_id===this.shown&&!absent(r));
-    return this.shown==='home'?this.home?cards.homeCard(this.rooms,this.home,this.config!.title||t('Mon logement'),plain('home'),{...acts,open:entry=>{this.shown=entry;}}):nothing
+    return this.shown==='home'?this.home?cards.homeCard(this.rooms,this.home,this.config!.title||t('Mon logement'),{...plain('home'),hero_temperature:lookOf(this.config!).hero_temperature},{...acts,open:entry=>{this.shown=entry;}}):nothing
       :room?cards.room(room,room.title,plain('full'),acts,now):nothing;
   }
   protected render(){
