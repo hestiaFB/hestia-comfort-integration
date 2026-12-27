@@ -50,6 +50,7 @@ async def async_setup_entry(hass, entry):
         return True
     apply_air_references(hass, entry)
     apply_freshness(hass, entry)
+    read = entry.options
     coordinator = ComfortCoordinator(hass, entry)
     await coordinator.async_start()
     entry.runtime_data = coordinator
@@ -57,6 +58,9 @@ async def async_setup_entry(hass, entry):
     async_clean(hass, entry, coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_reload))
+    if entry.options != read:
+        # « Ma maison » changed the room while it was starting, before anybody listened (the lab, 27 December).
+        hass.config_entries.async_schedule_reload(entry.entry_id)
     for kind in OLD_STORES:
         await Store(hass, 1, f"{DOMAIN}.{kind}.{entry.entry_id}").async_remove()
     return True

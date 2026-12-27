@@ -12,7 +12,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .engine import weather, words
-from .engine.house import House, Outside, Room, Unit, Window, home_advice
+from .engine.house import House, Outside, Room, Unit, Window, home_advice, nothing
 from .engine.household import empty_day, use_of
 from .engine.i18n import N_, code
 from .engine.journal import summary
@@ -84,6 +84,9 @@ class Home:
             for other in rooms[1:]:
                 self.hass.async_create_task(other.async_request_refresh())
         self._save()
+        if found["subject"] == "nothing" and len(unit.rooms) > 1 and coordinator.facts is not None and coordinator.facts.level["level"] is not None:
+            # Nothing to do: each room says its own measure, never its neighbour's (« Confortable », then the kitchen's 19 °C).
+            return nothing(Unit(unit.id, unit.name, [coordinator.facts]), outside, self.house.memories[unit.id])
         return found
 
     @callback

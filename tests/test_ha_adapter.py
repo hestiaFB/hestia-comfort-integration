@@ -299,6 +299,46 @@ class AdapterTests(AdapterFixture):
         self.assertEqual(registry.async_get(humidity.entity_id).device_id, shared.id)
         self.assertIsNone(devices.async_get(salon.id))
 
+    async def test_two_rooms_of_one_air_each_say_their_own_measure(self):
+        from custom_components.hestia_comfort.engine import level as levels
+        from custom_components.hestia_comfort.engine.house import House, Outside, Room
+        from custom_components.hestia_comfort.home import Home
+        now = dt_util.utcnow()
+        level = lambda t: levels.judge(levels.Memory(), now, temperature=t, co2=600)
+        rooms = [SimpleNamespace(unit_id="air", volume_name="Salon · Cuisine", title=name, facts=Room(name, name, level(t), temperature=t, co2=600))
+                 for name, t in (("Salon", 21.5), ("Cuisine", 19.1))]
+        for one, other in (rooms, rooms[::-1]):
+            one.partner_coordinators = lambda other=other: [other]
+        home = Home(self.hass)
+        home.house, home._kept = House(), None
+        outside = Outside(now=now, local=dt_util.as_local(now), temperature=8)
+        salon, kitchen = (home.step(room, outside) for room in rooms)
+        self.assertEqual(salon["line"]["fr"], "La température et l’air sont bons.")
+        self.assertEqual(kitchen["line"]["fr"], "Il fait un peu frais : 19,1 °C.")
+
+    async def test_a_room_changed_while_it_starts_is_read_again(self):
+        """« Ma maison » mends a room during the start: it is loaded again, not at the next restart."""
+        import custom_components.hestia_comfort as brick
+        self.hass.config_entries._entries[self.entry.entry_id] = self.entry
+        again = []
+        async def forward(entry, platforms):
+            self.hass.config_entries.async_update_entry(entry, options={**entry.options, "heated": True})
+        class Store:
+            def __init__(self, *_):
+                pass
+            async def async_remove(self):
+                pass
+        async def nothing(*_, **__):
+            return SimpleNamespace(home={})
+        coordinator = SimpleNamespace(async_start=nothing)
+        with (patch.object(self.hass.config_entries, "async_forward_entry_setups", forward),
+              patch.object(self.hass.config_entries, "async_schedule_reload", again.append),
+              patch.object(brick, "get_configuration", nothing), patch.object(brick, "async_setup_panel", nothing),
+              patch.object(brick.home_sheet, "async_follow", nothing), patch.object(brick, "ComfortCoordinator", lambda *_: coordinator),
+              patch.object(brick, "async_clean", lambda *_: None), patch.object(brick, "Store", Store)):
+            await brick.async_setup_entry(self.hass, self.entry)
+        self.assertEqual(again, [self.entry.entry_id])
+
     async def test_options_constructor(self):
         self.assertIsInstance(ComfortOptionsFlow(), ComfortOptionsFlow)
 
