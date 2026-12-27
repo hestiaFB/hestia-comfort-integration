@@ -19,6 +19,7 @@ from .engine.ventilation import DEFAULT_MODE as VENTILATION_DEFAULT, MODES as VE
 from .air_references import AIR_DEFAULTS, AIR_REFERENCE_VERSION
 from .foyer import clean_foyer
 from . import home_sheet
+from .names import shown_name
 
 DATA_CONFIG = DOMAIN + "_configuration"
 
@@ -158,7 +159,7 @@ class Configuration:
         def signal(role):
             state = self.hass.states.get(roles[role]) if roles.get(role) else None
             available = state and state.state not in ("unknown", "unavailable")
-            return {"entity_id": roles[role], "name": state.name, "on": state.state == "on"} if available else None
+            return {"entity_id": roles[role], "name": shown_name(state, roles[role]), "on": state.state == "on"} if available else None
         known = cover_link.facts(self.hass, roles)
         return {"name": roles["name"], "driver": roles.get("driver", "adaptive_cover_pro"), "auto": roles.get("auto"), "override": roles.get("override"),
                 "signals": {role: signal(role) for role in ("enabled", "auto", "tracking", "detection", "override", "sun", "climate")},

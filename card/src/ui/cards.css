@@ -33,6 +33,12 @@ button.piece:focus-visible,button.reste:focus-visible,.prise:focus-visible{outli
 @media (hover:hover){button.piece:hover b{text-decoration:underline;text-decoration-color:var(--nw-line);text-underline-offset:3px}button.reste:hover{color:var(--nw-fg)}}
 .mesure{display:grid;gap:2px}.mesure+.mesure{margin-top:16px}.mesure+.nw-say{margin-top:12px}.mesure .q{display:flex;justify-content:space-between;gap:8px;font-size:var(--nw-fs-small);color:var(--nw-fg2)}.mesure .q b{font-size:var(--nw-fs-text);color:var(--nw-fg);font-weight:650}
 .ruban{display:flex;gap:2px;height:26px}.ruban i{border-radius:4px;background:var(--t,var(--vide));min-width:1px}.ruban.fin{height:16px}
+/* The air in rings: the names end where the rings start, at the top. */
+.mesure .q .tourne{all:unset;cursor:pointer;color:var(--nw-fg2);font-size:var(--nw-fs-small);text-decoration:underline;text-decoration-color:var(--nw-line);text-underline-offset:3px;padding:8px 0 8px 16px;margin:-8px 0;-webkit-tap-highlight-color:transparent}.mesure .q .tourne:hover{color:var(--nw-fg)}.mesure .q .tourne:focus-visible{outline:2px solid var(--nw-accent);outline-offset:-2px;border-radius:8px}
+.anneaux{position:relative;width:232px;margin:4px max(0px,calc(50% - 142px)) 0 auto}.anneaux svg{display:block;width:100%}
+.anneaux path{fill:none;stroke:var(--t)}.anneaux .fond{opacity:.24}.anneaux .plein{stroke-linecap:round}.anneaux circle{fill:var(--nw-bg);stroke:none}
+.anneaux p{position:absolute;right:calc(50% + 13px);height:15px;display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:var(--nw-fs-small);line-height:1;color:var(--nw-fg2)}.anneaux p b{font-size:var(--nw-fs-text);font-weight:700;color:var(--nw-fg);font-variant-numeric:tabular-nums}.anneaux p small{font-size:11px}.anneaux p i{font-style:normal;font-weight:700;color:var(--nw-fg)}
+.centre{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:5px;text-align:center;pointer-events:none}.centre b{max-width:104px;font-weight:700;line-height:1.15}.centre small{font-size:var(--nw-fs-small);color:var(--nw-fg2)}
 .heures{position:relative;height:1.35em;line-height:1.35;white-space:nowrap;font-size:var(--nw-fs-label);color:var(--nw-fg2);margin-top:4px;font-variant-numeric:tabular-nums}
 .heures span{position:absolute;translate:-50% 0}.heures span:first-child{translate:none}.heures span:last-child{translate:-100% 0}
 .semaine{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 10px;align-items:center;font-size:var(--nw-fs-small);color:var(--nw-fg2)}

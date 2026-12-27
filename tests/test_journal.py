@@ -101,6 +101,16 @@ class Days(unittest.TestCase):
         # Alone, a room does not repeat its own name.
         self.assertEqual(words.week(summary([("", journal.lines(date(2026, 12, 20)))]))[1]["fr"].count(","), 1)
 
+    def test_the_air_rises_or_falls_against_half_an_hour_ago(self):
+        journal, at = Journal(), datetime(2026, 12, 20, 0, 15)
+        self.assertIsNone(journal.trend(at, "co2", 900))
+        journal.put("2026-12-19", PER_DAY - 2, [21.0, 700.0, 10.0, 100.0, None], LIVING)
+        self.assertEqual([journal.trend(at, "co2", v) for v in (800, 790, 600)], ["up", None, "down"])
+        self.assertEqual([journal.trend(at, "voc", v, 100) for v in (120, 110, 80)], ["up", None, "down"])
+        parts = {"temperature": {"value": 21}, "pm25": {"value": 16}}
+        journal.trends(at, parts)
+        self.assertEqual((parts["pm25"]["trend"], "trend" in parts["temperature"]), ("up", False))
+
     def test_the_week_names_its_weak_point(self):
         journal = Journal()
         for slot in range(PER_DAY):

@@ -7,10 +7,12 @@ export const ROOM_SECTIONS=['why','night','today','week','know'] as const;
 export const MEASURES=['temperature','humidity','co2','pm25','voc'] as const;
 const AIR=['co2','pm25','voc'];
 
+export const NO_AIR:readonly Format[]=['temperature','humidity'];
+
 /** Lists to tick and to put in order. */
 export const LISTS=['sections','folded','measures','night_parts','today_parts','week_parts','know_parts','mini_values'] as const;
 /** One value among some; the first one is the default. */
-export const CHOICES={hero_temperature:['outdoor','home','heated','none'],measure_style:['scales','figures'],rooms_shown:['auto','all','uncomfortable'],rooms_order:['level','name'],room_value:['measure','temperature','week'],nights_style:['last','seven']} as const;
+export const CHOICES={hero_temperature:['outdoor','home','heated','none'],measure_style:['rings','scales','figures'],rooms_shown:['auto','all','uncomfortable'],rooms_order:['level','name'],room_value:['measure','temperature','week'],nights_style:['last','seven']} as const;
 /** On unless switched off. */
 export const TOGGLES=['show_level','show_temperature','show_range','show_calm','show_title','night_first','mini_words'] as const;
 export type ListKey=typeof LISTS[number];
@@ -50,6 +52,8 @@ export function plain(format:Format):Look {
   for(const key of Object.keys(CHOICES) as ChoiceKey[])look[key]=CHOICES[key][0];
   for(const key of TOGGLES)look[key]=true;
   if(format==='home_list')look.rooms_shown='all';
+  // The rings are for the air only.
+  if(NO_AIR.includes(format))look.measure_style='scales';
   return look as unknown as Look;
 }
 /** A card's settings, the default ones for what it does not say. */

@@ -120,7 +120,7 @@ export class HestiaComfortCard extends LitElement {
       case 'tile':return cards.tile(v,title,look,acts,now,open);
       case 'mini':return cards.mini(v,title,look);
       case 'alert':return cards.alert(v,title);
-      default:return cards.piece(v,title,c.format,look,now);
+      default:return cards.piece(v,title,c.format,look,acts,now);
     }
   }
   private over(now:Date){

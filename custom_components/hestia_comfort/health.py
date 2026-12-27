@@ -15,6 +15,7 @@ from .configuration import get_configuration
 from homeassistant.helpers import entity_registry as er
 
 from .discovery import INDOOR, catalog, effective_area, overview, suggestions
+from .names import shown_name
 
 GONE = ("unavailable", "unknown")
 COLUMNS = (("indoor_temperature", N_("Température")), ("indoor_humidity", N_("Humidité")), ("co2", N_("CO₂")), ("windows", N_("Ouvrants")), ("heating", N_("Chauffage")))
@@ -264,7 +265,7 @@ def _sensor(hass, key, entity_id, now):
     state = hass.states.get(entity_id)
     if state is None:
         return Sensor(key, entity_id, "missing", entity_id=entity_id)
-    name = str(state.attributes.get("friendly_name") or entity_id)
+    name = shown_name(state, entity_id)
     if state.state in GONE:
         return Sensor(key, name, "silent", (now - state.last_changed).total_seconds() / 60, entity_id)
     seen = getattr(state, "last_reported", None) or state.last_updated
@@ -319,7 +320,7 @@ async def facts(hass, version):
                 entity_id = value[0] if isinstance(value, list) and value else value
                 if isinstance(entity_id, str) and not selected.get(key):
                     state = hass.states.get(entity_id)
-                    room.available[key] = str(state.attributes.get("friendly_name") or entity_id) if state else entity_id
+                    room.available[key] = shown_name(state, entity_id)
         # What Home Assistant still shows but the advice cannot use (too old, wrong unit): the same as the room's card says.
         unusable = _unusable(coordinator)
         stale |= unusable

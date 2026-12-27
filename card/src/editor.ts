@@ -2,7 +2,7 @@ import {LitElement,html,css,nothing} from 'lit';
 import {property,state} from 'lit/decorators.js';
 import {t,fr,setLanguage} from './i18n';
 import {cleanConfig,isHome,kindOf,pressOf,unfolds,KINDS,type Config,type Entry,type Format,type HomeAssistant,type Input,type Kind} from './types';
-import {CHOICES,LISTS,LOOK_KEYS,dropPlain,known,lookOf,placed,type ChoiceKey,type ListKey,type ToggleKey} from './look';
+import {CHOICES,NO_AIR,LISTS,LOOK_KEYS,dropPlain,known,lookOf,placed,type ChoiceKey,type ListKey,type ToggleKey} from './look';
 
 /* The editor, laid out as Hestia Weather's: the kind of card, its shape as a tile, then folding groups for what the shape allows. */
 const FORMAT_INFO:Record<Format,[string,string,string]>={
@@ -57,7 +57,7 @@ const SECTION_WORDS:Record<string,string>={rooms:fr('Vos pièces'),nights:fr('La
 const VALUE_WORDS:Record<string,string>={temperature:fr('Température'),humidity:fr('Humidité'),co2:fr('CO₂'),week:fr('Note de la semaine'),night:fr('Note de la nuit'),outdoor:fr('Température dehors'),home:fr('Moyenne de toute la maison'),heated:fr('Moyenne des pièces chauffées')};
 const CHOICE_WORDS:Record<ChoiceKey,Record<string,string>>={
   hero_temperature:{outdoor:fr('Dehors'),home:fr('Moyenne de toute la maison'),heated:fr('Moyenne des pièces chauffées'),none:fr('Aucune')},
-  measure_style:{scales:fr('Sur leur échelle'),figures:fr('En chiffres, une ligne chacune')},
+  measure_style:{rings:fr('L’air en anneaux, le reste sur son échelle'),scales:fr('Sur leur échelle'),figures:fr('En chiffres, une ligne chacune')},
   rooms_shown:{auto:fr('Les moins confortables, le reste replié'),all:fr('Toutes'),uncomfortable:fr('Seulement celles qui ne sont pas confortables')},
   rooms_order:{level:fr('La moins confortable en premier'),name:fr('Par nom')},
   room_value:{measure:fr('La mesure qui décide du niveau'),temperature:fr('La température'),week:fr('La note de la semaine')},
@@ -121,7 +121,7 @@ export class ComfortEditor extends LitElement {
       const key=name as ListKey,words=key==='sections'||key==='folded'?SECTION_WORDS:key==='mini_values'?VALUE_WORDS:WORDS[key];
       return {name,selector:{select:{multiple:true,reorder:key!=='folded',mode:'list',options:options(known(f,key),words)}}};
     }
-    if(name in CHOICES)return {name,required:true,selector:{select:{mode:'dropdown',options:options(CHOICES[name as ChoiceKey],CHOICE_WORDS[name as ChoiceKey])}}};
+    if(name in CHOICES)return {name,required:true,selector:{select:{mode:'dropdown',options:options(CHOICES[name as ChoiceKey].filter(x=>x!=='rings'||!NO_AIR.includes(f)),CHOICE_WORDS[name as ChoiceKey])}}};
     return {name:name as ToggleKey,selector:{boolean:{}}};
   }
   /** The room and the title, then folding groups: what the card shows, its look, what a tap does. */

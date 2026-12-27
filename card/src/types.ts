@@ -7,7 +7,7 @@ export type Mood='calm'|'benefit'|'action'|'urgent'|'neutral';
 export type Subject='nothing'|'rain'|'gust'|'forgotten'|'air'|'smoke'|'airing';
 /** The one advice of a room or of the home (engine/house.py `advice`). `place` is the home's only: the air it is about. */
 export interface Advice {rank:number;subject:Subject;gesture:string;mood:Mood;title:Text;line:Text;room:string|null;kicker:Text;note:Text|null;wanted:boolean;place?:string|null}
-export interface Part {level:number;value:number;side?:'cold'|'hot'|'humid'|'dry'|null;usual?:number}
+export interface Part {level:number;value:number;side?:'cold'|'hot'|'humid'|'dry'|null;usual?:number;trend?:'up'|'down'|null}
 export type PartKey='temperature'|'co2'|'pm25'|'voc'|'humidity';
 export interface Level {level:number|null;word:string|null;cause:string|null;parts:Partial<Record<PartKey,Part>>;unmeasured:string[];why:string|null;nobody?:boolean;state:Text;measure:Text|null}
 export interface NightLine {day:string;letter:string;cause:string|null;strong:boolean;temperature:number|null;co2:number|null}

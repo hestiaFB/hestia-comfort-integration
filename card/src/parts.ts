@@ -1,5 +1,5 @@
 // The small pieces every card is made of: the level's four bars, the advice band, a measure on its scale, a day's strip.
-import {html,nothing,type TemplateResult} from 'lit';
+import {html,nothing,svg,type TemplateResult} from 'lit';
 import {icon} from './ui/icons';
 import {fr,t} from './i18n';
 import {number,say} from './view';
@@ -56,14 +56,20 @@ function scale(name:string,word:string,limits:number[],tones:(number|string)[],v
       ${marks.map(([v,said])=>html`<span class="nw-scale-lb" style="left:${at(v)}%">${said}</span>`)}
     </div></div>`;
 }
-const word=(p:Part)=>t(WORDS[p.level]).toLowerCase();
+/** The level its value would have on its own, from 0; a held or a lasting level (engine/level.py) can still be another. */
+function reached(key:PartKey,p:Part):number {
+  const limits=key==='co2'?CO2:key==='pm25'?PM25:key==='voc'?[VOC*(p.usual||1)]:[];
+  return limits.filter(x=>p.value>=x).length;
+}
+/** How a measure is, in a word; past a limit for less than twenty minutes, it does not count yet and that is said. */
+const word=(key:PartKey,p:Part)=>{const now=reached(key,p);return now>p.level?t('{word} si ça dure',{word:t(WORDS[now]).toLowerCase()}):t(WORDS[p.level]).toLowerCase();};
 const humid=(v:number)=>HUMID[HUMIDITY.filter(x=>v>=x).length];
 /** A sensor's own figure of VOC: an index has no unit, a small one (mg/m³) keeps its decimals. */
 const vocs=(v:number)=>number(v,v<10?2:0);
 const vocUnit=(v:View)=>{const unit=v.observations?.voc?.unit??'';return /^([µμm]g\/m³|pp[bm])$/.test(unit)?' '+unit:'';};
 /** A measure in words: its name, how it is, its value. */
 function told(key:PartKey,p:Part,v:View):{name:string;said:string;value:string} {
-  const said=word(p);
+  const said=word(key,p);
   switch(key){
     case 'temperature':return {name:t('Température'),said,value:number(p.value)+' °C'};
     case 'humidity':return {name:t('Humidité'),said:[t(humid(p.value)).toLowerCase(),p.level?said:''].filter(Boolean).join(', '),value:number(p.value,0)+' %'};
@@ -85,6 +91,36 @@ export function measure(key:PartKey,v:View):Piece {
     case 'voc':{const usual=p.usual||1;return scale(name,said,[0,VOC*usual,2*usual],[0,1],p.value,value,'',[],[[usual,t('{n} d’habitude',{n:vocs(usual)})],[VOC*usual,vocs(VOC*usual)]]);}
   }
 }
+/** The air's measures, the ones the rings can show. */
+export const AIR=['co2','pm25','voc'] as const;
+type AirKey=typeof AIR[number];
+export const isAir=(key:string):key is AirKey=>(AIR as readonly string[]).includes(key);
+/** Where a value falls on its ring, from 0 to 4: a quarter for each level, so the same place means the same thing on every
+ *  ring. VOC never count for more than « acceptable »: their ring stops there. */
+export function placed(key:AirKey,p:Part):number {
+  const usual=p.usual||1,limits=key==='co2'?[400,...CO2,2600]:key==='pm25'?[0,...PM25,100]:[0,VOC*usual,2*VOC*usual];
+  const last=limits.length-1,at=limits.findIndex((x,i)=>i>0&&p.value<x);
+  return at<0?last-.02:Math.max(0,at-1+(p.value-limits[at-1])/(limits[at]-limits[at-1]));
+}
+const RING={size:232,width:15,gap:5,quarter:67.5};
+const spot=(r:number,a:number)=>[RING.size/2+r*Math.sin(a*Math.PI/180),RING.size/2-r*Math.cos(a*Math.PI/180)].map(x=>+x.toFixed(2));
+const arc=(r:number,a:number,b:number)=>`M${spot(r,a)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${spot(r,b)}`;
+/** The air in rings: each measure is written where its ring starts, the least good level is in the middle.
+ *  `turn`: shows the scales with their limits instead. */
+export function rings(keys:AirKey[],v:View,name:string,turn?:()=>void):Piece {
+  const list=keys.flatMap(key=>{const p=v.level.parts[key];return p?[{key,p,...told(key,p,v),tone:Math.max(p.level,reached(key,p))}]:[];});
+  if(!list.length)return nothing;
+  const level=Math.max(...list.map(x=>x.p.level)),soon=Math.max(...list.map(x=>x.tone)),{size,width,gap,quarter}=RING;
+  const label=list.map(x=>`${x.name} : ${x.value}, ${x.said}${x.p.trend?`, ${x.p.trend==='up'?t('monte'):t('baisse')}`:''}`).join(' ; ');
+  return html`<div class="mesure">${airHead(name,turn,t('voir les seuils'))}<div class="anneaux" role="img" aria-label=${label}>
+    <svg viewBox="0 0 ${size} ${size}" aria-hidden="true">${list.map(({key,p,tone},i)=>{
+      const r=size/2-width/2-3-i*(width+gap),end=Math.max(9,placed(key,p)*quarter),[x,y]=spot(r,end);
+      return svg`<g stroke-width=${width}>${[0,1,2,3].slice(0,key==='voc'?2:4).map(n=>svg`<path class="fond" data-tone=${n} d=${arc(r,n*quarter+(n?1.6:0),(n+1)*quarter-1.6)}></path>`)}<path class="plein" data-tone=${tone} d=${arc(r,0,end)}></path><circle cx=${x} cy=${y} r=${width/2-2.2}></circle></g>`;})}</svg>
+    ${list.map(({key,name,value,p},i)=>{const [figure,...unit]=value.split(' ');return html`<p style="top:${3+i*(width+gap)}px">${key==='voc'?t('COV'):name} <b>${figure}</b>${unit.length?html`<small>${unit.join(' ')}</small>`:nothing}${p.trend?html`<i>${p.trend==='up'?'↑':'↓'}</i>`:nothing}</p>`;})}
+    <div class="centre">${bars(soon)}<b>${t(WORDS[soon])}</b>${soon>level?html`<small>${t('si ça dure')}</small>`:nothing}</div></div></div>`;
+}
+/** The line above the air: its name, and what turns the rings into scales or back. */
+export const airHead=(name:string,turn:(()=>void)|undefined,said:string):Piece=>name||turn?html`<div class="q"><b>${name}</b>${turn?html`<button type="button" class="tourne" @click=${turn}>${said}</button>`:nothing}</div>`:nothing;
 /** The same in one line. A room without a level has its figures, and no judgement. */
 export function figure(key:PartKey,v:View):Piece {
   const p=v.level.parts[key];if(!p)return nothing;

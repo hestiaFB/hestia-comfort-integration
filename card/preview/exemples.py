@@ -101,6 +101,7 @@ def home(rooms, *, now=NOON, outdoor=6.0, empty=False, raining=False, gust=None,
             asleep = nights[r.id].asleep(at.date().isoformat(), (at.hour * 60 + at.minute) // SLOT)
             judged = levels.judge(memories[r.id], at, **seen, voc_usual=books[r.id].usual_voc(at.date().isoformat()), asleep=asleep, heated=r.heated,
                                   humidity=r.humidity, humidity_lasts=books[r.id].lasting)
+            books[r.id].trends(at, judged["parts"])
             judged["nobody"] = bool(judged["level"]) and empty
             facts[r.id] = (judged, seen, asleep, Room(
                 r.id, r.title, judged, temperature=seen["temperature"], co2=seen["co2"], pm25=seen["pm25"], heated=r.heated, heating=r.heating, bedroom=r.bedroom,

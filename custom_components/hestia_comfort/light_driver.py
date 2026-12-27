@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from .engine import light_plan
 from .entities import partner_coordinators, units
+from .names import shown_name
 from .websocket import loaded_entries
 
 _LOGGER = logging.getLogger(__name__)
@@ -254,7 +255,7 @@ def _automations(hass, entity_id):
         found = automations_with_entity(hass, entity_id)
     except Exception:  # noqa: BLE001 — no automation integration: nothing to warn about.
         return []
-    return sorted(str(s.attributes.get("friendly_name") or a) for a in found if (s := hass.states.get(a)) is not None and s.state == "on")
+    return sorted(shown_name(s, a) for a in found if (s := hass.states.get(a)) is not None and s.state == "on")
 
 
 def light_info(hass, entity_id):

@@ -102,6 +102,7 @@
      "parts": {
       "co2": {
        "level": 1,
+       "trend": "down",
        "value": 1240.0
       },
       "humidity": {
@@ -334,6 +335,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 690
       },
       "humidity": {
@@ -509,6 +511,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 760
       },
       "humidity": {
@@ -684,6 +687,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 820
       },
       "humidity": {
@@ -693,6 +697,7 @@
       },
       "pm25": {
        "level": 0,
+       "trend": null,
        "value": 6
       },
       "temperature": {
@@ -864,6 +869,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 640
       },
       "humidity": {
@@ -1129,6 +1135,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 690
       },
       "humidity": {
@@ -1449,6 +1456,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 700
       },
       "humidity": {
@@ -1672,6 +1680,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 780
       },
       "humidity": {
@@ -1681,6 +1690,7 @@
       },
       "pm25": {
        "level": 2,
+       "trend": "up",
        "value": 52
       },
       "temperature": {
@@ -1690,6 +1700,7 @@
       },
       "voc": {
        "level": 1,
+       "trend": "up",
        "usual": 100.0,
        "value": 170
       }
@@ -1920,6 +1931,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 690
       },
       "humidity": {
@@ -2185,6 +2197,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 640
       },
       "humidity": {
@@ -2830,6 +2843,7 @@
      "parts": {
       "co2": {
        "level": 2,
+       "trend": null,
        "value": 1620
       },
       "humidity": {
@@ -3013,6 +3027,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 820
       },
       "humidity": {
@@ -3022,6 +3037,7 @@
       },
       "pm25": {
        "level": 0,
+       "trend": null,
        "value": 6
       },
       "temperature": {
@@ -3253,6 +3269,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 600
       },
       "temperature": {
@@ -3507,6 +3524,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 760
       },
       "humidity": {
@@ -3737,6 +3755,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": "down",
        "value": 790.0
       },
       "humidity": {
@@ -3975,6 +3994,7 @@
      "parts": {
       "co2": {
        "level": 2,
+       "trend": null,
        "value": 1620
       },
       "humidity": {
@@ -4150,6 +4170,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 760
       },
       "humidity": {
@@ -4325,6 +4346,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 820
       },
       "humidity": {
@@ -4334,6 +4356,7 @@
       },
       "pm25": {
        "level": 0,
+       "trend": null,
        "value": 6
       },
       "temperature": {
@@ -4505,6 +4528,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 640
       },
       "humidity": {
@@ -4770,6 +4794,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 690
       },
       "humidity": {
@@ -5187,6 +5212,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 690
       },
       "humidity": {
@@ -5452,6 +5478,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 640
       },
       "humidity": {
@@ -5778,6 +5805,7 @@
      "parts": {
       "co2": {
        "level": 2,
+       "trend": null,
        "value": 1620
       },
       "humidity": {
@@ -6313,6 +6341,7 @@
      "parts": {
       "co2": {
        "level": 2,
+       "trend": null,
        "value": 1620
       },
       "humidity": {
@@ -6543,6 +6572,7 @@
      "parts": {
       "co2": {
        "level": 0,
+       "trend": null,
        "value": 620
       },
       "temperature": {

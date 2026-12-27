@@ -29,6 +29,8 @@ RULES = 2
 UNMEASURED, AWAY = "-", "x"
 CAUSES = {"cold": "f", "hot": "c", "co2": "a", "pm25": "p", "voc": "v", "humid": "h", "dry": "s"}
 NAMED = {v: k for k, v in CAUSES.items()}
+# An air that rises or falls: how far it moved in half an hour (the VOC as a share of the room's usual).
+TREND_SLOTS, TRENDS = 30 // SLOT, {"co2": 100, "pm25": 5, "voc": 0.2}
 MOMENTS = ((7, "night"), (12, "morning"), (18, "afternoon"), (22, "evening"), (24, "night"))
 
 
@@ -61,6 +63,24 @@ class Journal:
     def usual_voc(self, before: str) -> float | None:
         found = [v for d, v in self.voc.items() if d < before]
         return median(found) if len(found) >= USUAL_DAYS else None
+
+    def trend(self, local: datetime, part: str, value: float, usual: float | None = None) -> str | None:
+        """« up » or « down » against half an hour ago; None when it holds, or when that slot was not measured."""
+        day, slot = local.date().isoformat(), index(local) - TREND_SLOTS
+        if slot < 0:
+            day, slot = _before(day), slot + PER_DAY
+        cell = self.slots.get(day, {}).get(slot)
+        before = cell[MEASURES.index(part)] if cell else None
+        if before is None:
+            return None
+        far = TRENDS[part] * (usual or 1)
+        return "up" if value - before >= far else "down" if before - value >= far else None
+
+    def trends(self, local: datetime, parts: dict):
+        """Says it on each part of the air (engine/level.py `judge`)."""
+        for key in TRENDS:
+            if key in parts:
+                parts[key]["trend"] = self.trend(local, key, parts[key]["value"], parts[key].get("usual"))
 
     # ---- Filling ----
 

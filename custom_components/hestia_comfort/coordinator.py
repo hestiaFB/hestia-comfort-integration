@@ -22,6 +22,7 @@ from .engine.verdict import verdict
 from .exterior import exterior_reading
 from .foyer import household
 from .home import async_home, room_facts
+from .names import shown_name
 from .room.constants import MEASURE_COOLDOWN, MEASURES, READ
 from .room.presence import PresenceMixin
 from .room.readings import ReadingsMixin
@@ -91,8 +92,7 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         return bool(self.config.get("sources", {}).get(key))
 
     def window_name(self, entity_id):
-        state = self.hass.states.get(entity_id)
-        return state.name if state else entity_id
+        return shown_name(self.hass.states.get(entity_id), entity_id)
 
     def is_open(self, entity_id, readings):
         """Open for the advice: a contact that bounced a few seconds is not an airing."""
@@ -222,6 +222,7 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         level = levels.judge(self.level_memory, now, temperature=number("indoor_temperature"), co2=number("co2"), pm25=number("pm25"), voc=number("voc"),
                              voc_usual=self.journal.usual_voc(local.date().isoformat()), asleep=asleep, heated=self.heated,
                              humidity=number("indoor_humidity"), humidity_lasts=self.journal.lasting)
+        self.journal.trends(local, level["parts"])
         outside = self.home.outside(self, readings, now)
         # Said beside a level that is not comfortable; the level itself never changes for it, nor for the thermostat.
         level["nobody"] = bool(level["level"]) and (outside.empty or (not asleep and self.room_vacant(now)))

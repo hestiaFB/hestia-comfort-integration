@@ -112,6 +112,12 @@ class AdapterTests(AdapterFixture):
             await coordinator._changed(Event("state_changed", {"entity_id": "binary_sensor.window", "old_state": State("binary_sensor.window", old), "new_state": State("binary_sensor.window", new)}))
         self.assertNotIn("binary_sensor.window", coordinator.window_since)
 
+    async def test_a_window_named_like_its_device_is_said_once(self):
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        for name, said in (("Fenêtre sud Fenêtre sud", "Fenêtre sud"), ("Fenêtre Fenêtre sud", "Fenêtre Fenêtre sud"), ("Velux", "Velux")):
+            self.hass.states.async_set("binary_sensor.window", "on", {"friendly_name": name})
+            self.assertEqual(coordinator.window_name("binary_sensor.window"), said)
+
     async def test_a_vmc_that_runs_is_said(self):
         self.hass.config_entries._entries[self.entry.entry_id] = self.entry
         self.hass.config_entries.async_update_entry(self.entry, options={"sources": {**self.entry.data["sources"], "ventilation": "switch.vmc"}})

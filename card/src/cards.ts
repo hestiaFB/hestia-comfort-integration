@@ -4,7 +4,7 @@ import {html,nothing,type TemplateResult} from 'lit';
 import {currentLanguage,currentLocale,t} from './i18n';
 import {acting,number,say} from './view';
 import {absent,type Room} from './home-feed';
-import {band,bars,figure,head,hours,letter,line,lines,measure,nightMarks,picture,section,shares,state,strip,type Piece} from './parts';
+import {airHead,band,bars,figure,head,hours,isAir,letter,line,lines,measure,nightMarks,picture,rings,section,shares,state,strip,type Piece} from './parts';
 import {icon} from './ui/icons';
 import type {Look} from './look';
 import type {Advice,Home,NightLine,PartKey,Text,View,Week} from './types';
@@ -53,13 +53,21 @@ const alone=(b:Block|null,title:string,look:Look,empty:string)=>card('neutral',l
 const pick=(list:string[],parts:Record<string,()=>Piece>)=>list.map(k=>parts[k]?.()??nothing).filter((x):x is TemplateResult=>x!==nothing);
 
 /** The room's measures, always in the order chosen: what is felt, then the air. */
-function measured(v:View,look:Look,keys=look.measures as PartKey[]):TemplateResult|null {
-  const drawn=look.measure_style==='scales'&&v.heated?'scales':'figures',list=keys.map(k=>drawn==='scales'?measure(k,v):figure(k,v)).filter((x):x is TemplateResult=>x!==nothing);
-  return list.length?drawn==='scales'?html`${list}`:lines(list):null;
+function measured(v:View,look:Look,acts:Acts,keys=look.measures as PartKey[],air=t('Air')):TemplateResult|null {
+  const some=(list:Piece[])=>list.filter((x):x is TemplateResult=>x!==nothing);
+  if(look.measure_style==='figures'||!v.heated){const list=some(keys.map(k=>figure(k,v)));return list.length?lines(list):null;}
+  // The air's measures share their rings, where the first of them is; one tap shows their scales, with the limits.
+  const together=look.measure_style==='rings'?keys.filter(isAir).filter(k=>v.level.parts[k]):[],flat=acts.folds.air===true,turn=()=>acts.fold('air',!flat);
+  const list=some(keys.flatMap(k=>{
+    if(!isAir(k)||!together.length)return [measure(k,v)];
+    if(k!==together[0])return [];
+    return flat?[html`<div class="mesure">${airHead(air,turn,t('voir les anneaux'))}</div>`,...together.map(x=>measure(x,v))]:[rings(together,v,air,turn)];
+  }));
+  return list.length?html`${list}`:null;
 }
-function why(v:View,look:Look):Block|null {
+function why(v:View,look:Look,acts:Acts):Block|null {
   // A room that is not heated has no level: no scale to compare it with.
-  const body=v.heated?measured(v,look):null;if(!body)return null;
+  const body=v.heated?measured(v,look,acts):null;if(!body)return null;
   const missing=v.level.unmeasured.includes('air')?t('L’air n’est pas mesuré.'):v.level.unmeasured.includes('temperature')?t('La température n’est pas mesurée.'):'';
   return {name:t('Pourquoi'),brief:say(v.level.state),aside:Object.keys(v.level.parts).length>1?t('la moins bonne compte'):'',body:html`${body}${missing?html`<p class="nw-say">${missing}</p>`:nothing}`};
 }
@@ -112,7 +120,7 @@ function know(v:View,look:Look,now:Date,beside=false):Block|null {
 /** The advice; « Rien à faire » can be left out, a gesture or a problem never. */
 const advised=(a:Advice,where:string|null,look:Look,acts:Acts):Piece=>!look.show_calm&&a.subject==='nothing'&&a.gesture==='none'?nothing:banner(a,where,acts);
 function roomParts(v:View,look:Look,acts:Acts,now:Date):Piece[] {
-  const shown=look.sections,parts:Record<string,()=>Block|null>={why:()=>why(v,look),night:()=>night(v,look),today:()=>today(v,look,now),week:()=>week(v,look),
+  const shown=look.sections,parts:Record<string,()=>Block|null>={why:()=>why(v,look,acts),night:()=>night(v,look),today:()=>today(v,look,now),week:()=>week(v,look),
     know:()=>know(v,look,now,shown.includes('why')&&look.measures.includes('humidity'))};
   // In the morning, a bedroom's night comes first: that is when it is read.
   const order=look.night_first&&v.night&&now.getHours()<12&&shown.includes('night')?['night',...shown.filter(s=>s!=='night')]:shown;
@@ -138,14 +146,14 @@ export function mini(v:View,title:string,look:Look):TemplateResult {
 const warning=(a:Advice,where:string)=>small(tone(a),html`${icon(picture(a),'grand')}<p><b>${say(a.title)}</b><small>${where} · ${say(a.line)}</small></p>`);
 export const alert=(v:View,title:string)=>acting(v.advice)?warning(v.advice,title):null;
 /** One part of a room, alone on its card. */
-export function piece(v:View,title:string,format:'measures'|'temperature'|'humidity'|'air'|'today'|'night'|'week'|'know',look:Look,now:Date):TemplateResult {
+export function piece(v:View,title:string,format:'measures'|'temperature'|'humidity'|'air'|'today'|'night'|'week'|'know',look:Look,acts:Acts,now:Date):TemplateResult {
   const cold=v.heated?'':t('Une pièce non chauffée n’a pas de niveau de confort.');
-  const some=(name:string,keys:PartKey[]|undefined,empty:string)=>{const body=measured(v,look,keys);return alone(body&&{name,body},title,look,empty);};
+  const some=(name:string,keys:PartKey[]|undefined,empty:string,air?:string)=>{const body=measured(v,look,acts,keys,air);return alone(body&&{name,body},title,look,empty);};
   switch(format){
     case 'measures':return some(t('Mesures'),undefined,t('Pas encore de mesures.'));
     case 'temperature':return some(t('Température'),['temperature'],t('La température n’est pas mesurée.'));
     case 'humidity':return some(t('Humidité'),['humidity'],t('L’humidité n’est pas mesurée.'));
-    case 'air':return some(t('Air'),undefined,t('L’air n’est pas mesuré.'));
+    case 'air':return some(t('Air'),undefined,t('L’air n’est pas mesuré.'),'');
     case 'today':return alone(today(v,look,now),title,look,cold||t('Pas encore de mesures.'));
     case 'night':return alone(night(v,look),title,look,v.bedroom?t('Pas encore de nuit mesurée.'):t('Cette pièce n’est pas une chambre : elle n’a pas de note de la nuit.'));
     case 'week':return alone(week(v,look),title,look,cold||t('Pas encore de mesures.'));

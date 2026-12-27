@@ -115,8 +115,10 @@ test('« Rien à faire » keeps the measure when a limit is passed',()=>{
   assert.match(words(cards.tile(room('canicule','salon'),'Salon',plain('tile'),acts,now,false)),/Rien à faire Il fait chaud : 28,6 °C/);
 });
 test('a room’s scales keep their order: what is felt first, then the air',()=>{
-  const said=words(cards.room(room('fumee','cuisine'),'x',full({sections:['why']}),acts,now)),at=['Température','Humidité','CO₂','Particules','Odeurs'].map(x=>said.indexOf(x));
-  assert.ok(at[0]>=0);assert.deepEqual([...at].sort((a,b)=>a-b),at);
+  for(const [style,last] of [['scales','Odeurs'],['rings',' COV ']]){
+    const said=words(cards.room(room('fumee','cuisine'),'x',full({sections:['why'],measure_style:style}),acts,now)).split('Pourquoi')[1],at=['Température','Humidité','CO₂','Particules',last].map(x=>said.indexOf(x));
+    assert.ok(at[0]>=0);assert.deepEqual([...at].sort((a,b)=>a-b),at);
+  }
 });
 test('an unheated room has neither level nor scale, and says why',()=>{
   const shown=words(cards.room(room('repas','garage'),'Garage',full({sections:['why','today','know']}),acts,now));
@@ -170,7 +172,7 @@ test('every card of every invented home can be drawn',()=>{
     for(const card of [...both('home').map(l=>cards.homeCard(all,home,'x',l,every)),...both('home_tile').map(l=>cards.homeTile(all,home,'x',l,every,true)),...both('home_list').map(l=>cards.homeList(all,'x',l,acts)),
       ...both('home_mini').map(l=>cards.homeMini(all,home,'x',l)),...both('nights').map(l=>cards.nights(rooms,l)),...both('home_week').map(l=>cards.homeWeek(all,home,'x',l)),
       ...rooms.flatMap(v=>[...both('full').map(l=>cards.room(v,'x',l,every,now)),...both('tile').map(l=>cards.tile(v,'x',l,every,now,true)),...both('mini').map(l=>cards.mini(v,'x',l)),
-        ...KINDS.piece.filter(f=>!isHome(f,'a')&&f!=='nights').flatMap(f=>both(f).map(l=>cards.piece(v,'x',f,l,now)))])])
+        ...KINDS.piece.filter(f=>!isHome(f,'a')&&f!=='nights').flatMap(f=>both(f).map(l=>cards.piece(v,'x',f,l,acts,now)))])])
       assert.doesNotMatch(words(card),/undefined|NaN|null|\[object/);
   }
 });
@@ -249,7 +251,7 @@ test('the night has its hours, each at its own place, whatever the hours of slee
   assert.deepEqual(of('22:00','09:00'),['0 22:00','18 0 h','45 3 h','73 6 h','100 09:00']);
   assert.deepEqual(of('22:30','07:00'),['0 22:30','18 0 h','53 3 h','100 07:00']);
   assert.deepEqual(of('08:00','16:00'),['0 08:00','50 12 h','100 16:00']);
-  assert.match(words(cards.piece(room('reveil','nord'),'','night',plain('night'),new Date())),/22 h 0 h 3 h 7 h/);
+  assert.match(words(cards.piece(room('reveil','nord'),'','night',plain('night'),acts,new Date())),/22 h 0 h 3 h 7 h/);
 });
 test('VOC say the sensor’s figure, the room’s usual one and the limit',()=>{
   const kitchen=room('fumee','cuisine'),of=change=>words(parts.measure('voc',{...kitchen,level:{...kitchen.level,parts:{voc:{level:0,value:111,usual:107,...change}}},...(change.unit?{observations:{voc:{unit:change.unit}}}:{})}));
@@ -266,4 +268,22 @@ test('the home’s large temperature: outside, the mean of every room, of the he
   assert.match(of({hero_temperature:'heated',rooms_hidden:['a']}),/ 20,5 °C .*pièces chauffées 6 °C dehors/);
   assert.doesNotMatch(of({hero_temperature:'none'}),/°C|dehors/);
   assert.match(words(cards.homeMini(rooms,home,'Chez moi',lookOf(cleanConfig({format:'home_mini',mini_values:['heated','home']})))),/20,5 °C .*17 °C/);
+});
+test('the rings: a quarter for each level on every ring, VOC stop at « acceptable »',()=>{
+  const at=(key,value,usual)=>Math.round(parts.placed(key,{level:0,value,usual})*100)/100;
+  assert.deepEqual([350,400,700,1000,1500,2000,9000].map(x=>at('co2',x)),[0,0,.5,1,2,3,3.98]);
+  assert.deepEqual([0,15,35,75].map(x=>at('pm25',x)),[0,1,2,3]);
+  assert.deepEqual([0,75,150,900].map(x=>at('voc',x,100)),[0,.5,1,1.98]);
+});
+test('the rings say each measure, where it goes and the least good level; one tap shows the scales',()=>{
+  const v=room('fumee','cuisine'),opened=[],of=(air,folds={})=>{const x=structuredClone(v);x.level.parts={...x.level.parts,...air};return words(cards.piece(x,'x','air',plain('air'),{...acts,folds,fold:(...a)=>opened.push(a)},now));};
+  const said=of({co2:{level:0,value:790,trend:'down'},pm25:{level:2,value:52,trend:'up'},voc:{level:1,value:170,usual:100}});
+  assert.match(said,/CO₂ 790 ppm ↓ Particules 52 µg\/m³ ↑ COV 170 .*Inconfortable/);assert.match(said,/voir les seuils/);assert.doesNotMatch(said,/si ça dure/);
+  // Past a limit for a few minutes: shown, and said not to count yet.
+  assert.match(of({co2:{level:0,value:680},pm25:{level:0,value:32},voc:{level:0,value:120,usual:100}}),/Acceptable si ça dure/);
+  assert.match(of({pm25:{level:0,value:32}},{air:true}),/voir les anneaux .*Particules acceptable si ça dure .*35 /);
+  // A room that only measures its CO₂ has one ring; the choice « scales » has none.
+  assert.doesNotMatch(words(parts.rings(['co2'],v,'Air')),/COV|Particules/);
+  assert.doesNotMatch(words(cards.piece(v,'x','air',{...plain('air'),measure_style:'scales'},acts,now)),/voir les/);
+  assert.equal(plain('temperature').measure_style,'scales');
 });

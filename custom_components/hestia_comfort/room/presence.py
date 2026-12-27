@@ -5,6 +5,7 @@ import time
 from homeassistant.helpers import entity_registry as er
 
 from ..engine import people
+from ..names import shown_name
 
 
 # Alarmo's panel, found in the entity registry once every ten minutes (PLAN-OPTIMISATION.md, point 9): each room's
@@ -48,7 +49,7 @@ class PresenceMixin:
         entity_id = self._alarm_entity()
         state = self.hass.states.get(entity_id) if entity_id else None
         found = people.alarm(state.state if state else None)
-        return {**found, "entity_id": entity_id, "name": str(state.attributes.get("friendly_name") or entity_id)} if found else None
+        return {**found, "entity_id": entity_id, "name": shown_name(state, entity_id)} if found else None
 
     def someone_seen(self):
         """A presence sensor of the room sees someone now, whatever the phones say (a guest, a phone left off)."""
