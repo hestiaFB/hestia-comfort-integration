@@ -255,7 +255,7 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         return {"label": humidity_label(humidity, self.settings), "measured": humidity,
                 "inside": absolute_humidity(value("indoor_temperature"), humidity),
                 "outside": absolute_humidity(value("outdoor_temperature"), value("outdoor_humidity")),
-                "co2": value("co2"), "co2_from": self.settings.co2_action, "night": night,
+                "co2": value("co2"), "co2_from": levels.CO2[0], "night": night,
                 "shower": shower.episode(self.humidity_points, now, "shower" in (self.config.get("equipment") or ()))}
 
     def _keep_humidity(self, now, value):

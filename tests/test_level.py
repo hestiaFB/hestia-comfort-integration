@@ -1,0 +1,63 @@
+"""The comfort level (engine/level.py): the worst of the temperature and the air, the same limits in every home."""
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "hestia_comfort"))
+from engine import words  # noqa: E402
+from engine.level import Memory, co2_level, judge, letter, score, temperature_level  # noqa: E402
+
+NOW = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+
+
+class Level(unittest.TestCase):
+    def test_temperature_limits_awake_and_asleep(self):
+        for asleep, cases in ((False, ((15.9, 3), (16, 2), (17.9, 2), (18, 1), (20, 0), (26, 0), (26.1, 1), (28.1, 2), (30.1, 3))),
+                              (True, ((12.9, 3), (13, 2), (15, 1), (17, 0), (24, 0), (24.1, 1), (26.1, 2), (28.1, 3)))):
+            for value, wanted in cases:
+                self.assertEqual(temperature_level(value, asleep)[0], wanted, (value, asleep))
+        self.assertEqual(temperature_level(17, False), (2, "cold"))
+        self.assertEqual(temperature_level(29, False), (2, "hot"))
+
+    def test_co2_limits_and_their_margin_on_the_way_down(self):
+        self.assertEqual([co2_level(v) for v in (999, 1000, 1499, 1500, 2000)], [0, 1, 1, 2, 3])
+        self.assertEqual(co2_level(1470, 2), 2)
+        self.assertEqual(co2_level(1449, 2), 1)
+        self.assertEqual(co2_level(400, 3), 0)
+
+    def test_the_worst_counts_never_the_mean(self):
+        found = judge(Memory(), NOW, temperature=21, co2=2200)
+        self.assertEqual((found["level"], found["cause"]), (3, "co2"))
+        self.assertEqual(words.state(found)["fr"], "très inconfortable, air très chargé")
+        self.assertEqual(words.measure(found)["fr"], "2\u202f200 ppm")
+        self.assertEqual(words.measure(found)["en"], "2,200 ppm")
+
+    def test_particles_and_voc_count_once_they_lasted(self):
+        memory = Memory()
+        self.assertEqual(judge(memory, NOW, temperature=21, pm25=90)["level"], 0)
+        self.assertEqual(judge(memory, NOW + timedelta(minutes=19), temperature=21, pm25=90)["level"], 0)
+        self.assertEqual(judge(memory, NOW + timedelta(minutes=20), temperature=21, pm25=90)["level"], 3)
+        memory = Memory()
+        for minutes in (0, 25):
+            found = judge(memory, NOW + timedelta(minutes=minutes), temperature=21, voc=900, voc_usual=100)
+        # An index nine times its usual is still « acceptable » at most: its scale is its maker's.
+        self.assertEqual((found["level"], found["cause"]), (1, "voc"))
+        self.assertEqual(judge(Memory(), NOW, temperature=21, voc=900)["level"], 0)
+
+    def test_an_unheated_room_has_no_level_and_a_missing_measure_is_said(self):
+        self.assertEqual((judge(Memory(), NOW, temperature=6, heated=False)["level"]), None)
+        silent = judge(Memory(), NOW)
+        self.assertEqual((silent["level"], silent["why"]), (None, "silent"))
+        found = judge(Memory(), NOW, temperature=21)
+        self.assertEqual(found["unmeasured"], ["air"])
+        self.assertEqual(words.state(found)["fr"], "confortable, air non mesuré")
+
+    def test_the_letters(self):
+        self.assertEqual([letter(x) for x in (100, 85, 84, 70, 55, 40, 39, None)], ["A", "A", "B", "B", "C", "D", "E", None])
+        self.assertEqual(score([0, 3]), 55)
+        self.assertIsNone(score([]))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,90 @@
+"""The day's strip, the night's note and the week's (engine/journal.py), on invented days."""
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+import json
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "hestia_comfort"))
+from engine import words  # noqa: E402
+from engine.household import Sleep  # noqa: E402
+from engine.journal import PER_DAY, Journal, RoomNights, from_history, summary  # noqa: E402
+
+BEDROOM = RoomNights(Sleep(), True, True)
+LIVING = RoomNights(Sleep(), False, True)
+
+
+def night(temperature=19.0, co2=800.0, room=BEDROOM, skip=0):
+    """The journal of a bedroom after one night, `skip` slots not measured."""
+    journal = Journal()
+    for n, (day, slot) in enumerate(room.cells("2026-12-20")):
+        journal.put(day, slot, [None if n < skip else temperature, None if n < skip else co2, None, None, 50.0], room)
+    journal.tidy(date(2026, 12, 20), room)
+    return journal
+
+
+class Nights(unittest.TestCase):
+    def test_a_good_night_and_one_with_stale_air(self):
+        good = night().nights[0]
+        self.assertEqual((good["letter"], good["cause"]), ("A", None))
+        self.assertEqual(words.night(good)[0]["fr"], "Air frais, bonne température")
+        stale = night(co2=2100.0).nights[0]
+        self.assertEqual((stale["letter"], stale["cause"], stale["strong"]), ("E", "co2", True))
+        self.assertEqual(words.night(stale)[0]["fr"], "Air renfermé toute la nuit")
+        self.assertEqual(words.night(stale)[0]["en"].count("{"), 0)
+
+    def test_a_night_measured_too_little_has_no_note(self):
+        self.assertEqual(night(skip=30).nights, [])
+
+    def test_a_night_is_noted_once_and_not_before_its_end(self):
+        journal = night()
+        journal.tidy(date(2026, 12, 20), BEDROOM)
+        self.assertEqual(len(journal.nights), 1)
+        early = Journal()
+        for day, slot in BEDROOM.cells("2026-12-20")[:-6]:
+            early.put(day, slot, [19.0, 800.0, None, None, None], BEDROOM)
+        early.tidy(date(2026, 12, 20), BEDROOM)
+        self.assertEqual(early.nights, [])
+
+    def test_only_a_bedroom_has_nights(self):
+        self.assertEqual(night(room=LIVING).nights, [])
+
+
+class Days(unittest.TestCase):
+    def test_kept_through_a_restart(self):
+        journal = night()
+        again = Journal(json.loads(json.dumps(journal.dump())))
+        self.assertEqual(again.dump(), journal.dump())
+
+    def test_the_running_room_fills_ten_minutes_at_a_time(self):
+        journal, at = Journal(), datetime(2026, 12, 20, 9, 0)
+        done = [journal.add(at + timedelta(minutes=n), {"temperature": 21.0, "co2": 1200.0}, False, LIVING) for n in range(12)]
+        self.assertEqual(done.index(True), 10)
+        self.assertEqual(journal.days["2026-12-20"][0][54], "1")
+        self.assertEqual(journal.days["2026-12-20"][1][54], "a")
+
+    def test_an_absence_does_not_count(self):
+        journal = Journal()
+        journal.put("2026-12-20", 60, [14.0, None, None, None, None], LIVING, away=True)
+        self.assertIsNone(summary([("Salon", journal.lines(date(2026, 12, 20)))]))
+
+    def test_the_week_names_its_weak_point(self):
+        journal = Journal()
+        for slot in range(PER_DAY):
+            journal.put("2026-12-20", slot, [21.0, 1700.0 if 114 <= slot < 132 else 700.0, None, None, None], LIVING)
+        note = summary([("Salon", journal.lines(date(2026, 12, 20)))])
+        self.assertEqual(note["weak"], {"room": "Salon", "cause": "co2", "moment": "evening"})
+        self.assertEqual(sum(note["shares"]), 100)
+        self.assertIn("Salon", words.week(note)[1]["fr"])
+
+    def test_the_history_of_a_new_installation(self):
+        start = datetime(2026, 12, 20, 8, 0, tzinfo=timezone.utc)
+        rows = {"temperature": [(start, 20.0), (start + timedelta(minutes=5), 22.0), (start + timedelta(minutes=20), None)]}
+        found = from_history(rows, start, start + timedelta(hours=1), timezone.utc)
+        self.assertEqual(found[("2026-12-20", 48)][0], 21.0)
+        self.assertEqual(found[("2026-12-20", 49)][0], 22.0)
+        self.assertNotIn(("2026-12-20", 50), found)
+
+
+if __name__ == "__main__":
+    unittest.main()

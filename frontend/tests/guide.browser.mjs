@@ -18,7 +18,7 @@ server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http:/
 const out=process.env.HESTIA_HUB_OUTPUT;if(out)mkdirSync(out,{recursive:true});
 let checks=0;
 async function noOverflow(panel){const size=await panel.evaluate(e=>({width:e.clientWidth,scroll:e.scrollWidth}));assert.ok(size.scroll<=size.width+1,JSON.stringify(size));}
-const sent=page=>page.evaluate(()=>calls.map(c=>c.type).filter(x=>/save_config|set_foyer|set_lights|set_pollen_allergy/.test(x)));
+const sent=page=>page.evaluate(()=>calls.map(c=>c.type).filter(x=>/save_config|set_foyer|set_lights|set_notify/.test(x)));
 const heading=panel=>panel.locator('.gd-guide h2').first().textContent();
 /** « Suivant » until the last screen, each screen checked on the way; returns the headings seen. */
 async function walk(panel,shots){const seen=[];
@@ -34,16 +34,16 @@ try{for(const engine of [chromium,firefox]){const browser=await engine.launch();
  await panel.getByRole('button',{name:/Le guide de la maison/}).click();await panel.getByRole('heading',{name:'Installons votre maison',exact:true}).waitFor();
  assert.ok(page.url().endsWith('/hestia/confort/guide'),page.url());checks++;
  const topics=await panel.locator('.gd-topics li span:nth-child(2)').allTextContents();
- assert.deepEqual(topics,['Le dehors','Votre maison','Le sommeil','Vos habitudes','Les conseils','La lumière du conseil']);checks++;
+ assert.deepEqual(topics,['Le dehors','Votre maison','Le sommeil','Qui est prévenu','La lumière du conseil']);checks++;
  await panel.getByRole('button',{name:'Commencer',exact:true}).click();
  const shot=engine===chromium&&out?async h=>{await page.screenshot({path:`${out}/guide-maison-${width}-${h.replace(/[^\p{L}\d]+/gu,'-')}.png`,fullPage:true});}:undefined;
  // An answer on the way: the week-days' question, then the house's draft holds it.
  let houseSeen=[];
  for(let i=0;i<40;i++){const h=await heading(panel);houseSeen.push(h);await noOverflow(panel);if(shot)await shot(h);
-  if(h.startsWith('En semaine'))await panel.getByRole('button',{name:'Souvent vide',exact:true}).click();
-  if(h==='Combien de conseils ?')await panel.getByRole('switch',{name:'Allergie aux pollens'}).or(panel.getByRole('checkbox',{name:'Allergie aux pollens'})).first().click();
+  if(h==='Quand dormez-vous ?')await panel.getByRole('button',{name:'Souvent vide',exact:true}).click();
+  if(h==='Qui prévenir ?')await panel.getByRole('switch',{name:'telephone a',exact:true}).click();
   const next=panel.locator('.gd-foot button.primary');if((await next.textContent()).trim()==='Enregistrer')break;await next.click();}
- assert.deepEqual(houseSeen.slice(0,3),['D’où vient le dehors ?','Comment est votre maison ?','Quand dormez-vous ?']);assert.ok(houseSeen.includes('En semaine, dans la journée, la maison est…'),houseSeen.join(' / '));
+ assert.deepEqual(houseSeen.slice(0,3),['D’où vient le dehors ?','Comment est votre maison ?','Quand dormez-vous ?']);assert.ok(houseSeen.includes('Qui prévenir ?'),houseSeen.join(' / '));
  assert.equal(houseSeen.at(-1),'Tout est prêt');checks++;
  assert.deepEqual(await sent(page),[]);checks++;
  // « Précédent » keeps the answers: the draft is the guide's, not the screen's.
@@ -51,8 +51,8 @@ try{for(const engine of [chromium,firefox]){const browser=await engine.launch();
  await panel.getByRole('button',{name:'Suivant',exact:true}).click();await panel.getByRole('button',{name:'Suivant',exact:true}).click();
  await panel.getByRole('button',{name:'Enregistrer',exact:true}).click();
  await panel.getByText('La maison est enregistrée.',{exact:false}).waitFor();
- assert.deepEqual(await sent(page),['set_foyer','set_pollen_allergy'].map(x=>'hestia_comfort/'+x));
- assert.ok(await page.evaluate(()=>!!state.home.foyer.journee_vide&&state.home.pollen_allergy===true));checks++;
+ assert.deepEqual(await sent(page),['set_foyer','set_notify'].map(x=>'hestia_comfort/'+x));
+ assert.ok(await page.evaluate(()=>!!state.home.foyer.journee_vide&&state.home.notify.join()==='notify.mobile_app_telephone_a'));checks++;
  // A room's guide, from the overview: one screen an opening, saved as its tabs save it.
  const room=comfort.snapshot.rooms[0];
  await panel.getByRole('button',{name:`Le guide de « ${room.title} »`}).click();await panel.getByRole('heading',{name:`Le guide de « ${room.title} »`,exact:true}).waitFor();

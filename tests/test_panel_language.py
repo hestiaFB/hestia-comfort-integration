@@ -29,6 +29,6 @@ def _declared() -> dict[str, str]:
 
 def test_panel_commands_accept_the_language():
     sent, declared = _sent_by_panel(), _declared()
-    assert "hestia_comfort/set_analysis" in sent
+    assert "hestia_comfort/set_notify" in sent
     refused = sorted(c for c in sent if c in declared and not re.search(r"LANGUAGE|\"language\"", declared[c]))
     assert refused == []

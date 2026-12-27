@@ -20,6 +20,6 @@ test('an impossible hour is refused',()=>{
   for(const typed of ['24:00','12:60','abc','1:2:3','99'])assert.equal(normHm(typed),null,typed);
 });
 test('no native time or date input is left in the panel',()=>{
-  for(const file of ['panel.ts','foyer.ts','habitudes.ts','guide.ts','lights.ts','learning3.ts','fieldtrial.ts','sketch.ts'])
+  for(const file of ['panel.ts','foyer.ts','habitudes.ts','guide.ts','lights.ts','sketch.ts'])
     assert.doesNotMatch(readFileSync(fileURLToPath(new URL('../'+file,import.meta.url)),'utf8'),/type=["']?(time|date|datetime-local)\b/,file);
 });

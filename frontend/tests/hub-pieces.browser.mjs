@@ -32,7 +32,7 @@ const server=createServer((req,res)=>{const p=new URL(req.url,'http://x').pathna
  const piece=/^\/hub-\w+\.js$/.test(p)&&[comfort,weather].map(d=>join(d,p.slice(1))).find(f=>existsSync(f));
  if(piece){res.setHeader('Content-Type','text/javascript');return res.end(readFileSync(piece));}
  if(p.endsWith('.ttf')){res.setHeader('Content-Type','font/ttf');return res.end(readFileSync(join(comfort,'manrope-400.ttf')));}
- if(p.endsWith('/comfort.json')){res.setHeader('Content-Type','application/json');return res.end(readFileSync(at('../../card/preview/evolution/setup-fixture.json')));}
+ if(p.endsWith('/comfort.json')){res.setHeader('Content-Type','application/json');return res.end(readFileSync(at('./fixtures/comfort.json')));}
  if(p.endsWith('/weather.json')){res.setHeader('Content-Type','application/json');return res.end(readFileSync(at('./fixtures/weather.json')));}
  res.setHeader('Content-Type','text/html');res.end(harness(withWeather));});
 server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;

@@ -11,25 +11,21 @@ await build({entryPoints:['guide.ts'],bundle:true,platform:'node',format:'esm',o
 const {guideScreens,topicDone,guideTopics,nextScreen,ready,left}=await import(pathToFileURL(join(temp,'guide.mjs')));
 after(()=>rm(temp,{recursive:true,force:true}));
 
-const house=(change={})=>({kind:'house',foyer:{},lights:{mode:'home',home:null,rooms:{}},outside:false,habits:['journee_vide','linge_pieces'],lightsFound:true,...change});
+const house=(change={})=>({kind:'house',foyer:{},notify:[],phones:true,lights:{mode:'home',home:null,rooms:{}},outside:false,lightsFound:true,...change});
 const candidate=id=>({entity_id:id,name:id});
 const room=(change={},candidates={})=>({kind:'room',ownLight:false,lightSet:false,candidates,
  room:{name:'Salon',area_id:'salon',sources:{},windows:[],openings:{},settings:{minimum:20,maximum:24},...change}});
 const keys=s=>guideScreens(s).map(x=>x.key);
 
-test('the house: the welcome first, one screen a habit, the summary last',()=>{
- assert.deepEqual(keys(house()),['welcome','outside','house','sleep','habits:journee_vide','habits:linge_pieces','advice','lights','recap']);
- // A manual shutter adds its questions: the screens follow the answers.
- assert.deepEqual(keys(house({habits:['volets_absence','linge_pieces']})).filter(k=>k.startsWith('habits:')),['habits:volets_absence','habits:linge_pieces']);
+test('the house: the welcome first, one screen a subject, the summary last',()=>{
+ assert.deepEqual(keys(house()),['welcome','outside','house','sleep','notify','lights','recap']);
 });
-test('the house’s topics are complete once answered, the lights when there is none to choose',()=>{
- const s=house();
- assert.deepEqual(guideTopics(s).filter(x=>!x.done).map(x=>x.topic),['outside','house','sleep','habits','lights']);
- const done=house({outside:true,foyer:{repondu:['vitrage','journee_vide','linge_pieces'],sommeil:{debut:'22:00',fin:'07:00'}},lights:{mode:'rooms',home:null,rooms:{}}});
+test('the house’s topics are complete once answered; the lights and the phones when there is none to choose',()=>{
+ assert.deepEqual(guideTopics(house()).filter(x=>!x.done).map(x=>x.topic),['outside','house','sleep','notify','lights']);
+ const done=house({outside:true,foyer:{vitrage:'double',sommeil:{debut:'22:00',fin:'07:00'}},notify:['notify.mobile_app_a'],lights:{mode:'rooms',home:null,rooms:{}}});
  assert.equal(left(done),0);
  assert.equal(topicDone('lights',house({lightsFound:false})),true);
- // « Combien de conseils » has a default: never « à voir ».
- assert.equal(topicDone('advice',house()),true);
+ assert.equal(topicDone('notify',house({phones:false})),true);
 });
 test('a room: one screen an opening, its light only when the lights go room by room',()=>{
  const s=room({windows:['binary_sensor.a','binary_sensor.b']});

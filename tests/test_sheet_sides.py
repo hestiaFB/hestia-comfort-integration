@@ -5,7 +5,6 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from homeassistant.helpers import area_registry as ar
 from custom_components.hestia_comfort import home_sheet, socle
 from tests import test_home_sheet
 
