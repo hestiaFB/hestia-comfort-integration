@@ -27,7 +27,8 @@
 - **Les parties des grandes cartes se replient** d'un appui sur leur titre, avec l'essentiel à côté. Une tuile se déplie d'un appui.
 - **Un appui sur une mesure ouvre son historique** dans Home Assistant : température, humidité, air, dehors, fenêtres, niveau et note de la nuit.
 - **L'air se lit en anneaux** : CO₂, particules et COV, un quart d'anneau par niveau, avec une flèche quand ça monte ou baisse. Les échelles restent au choix.
-- **La température en grand du logement se choisit** : dehors, la moyenne de toute la maison ou celle des pièces chauffées.
+- **Le conseil est en haut de chaque carte, en grand et en couleur** : bleu quand il n'y a rien à faire, vert pour une bonne nouvelle, orange pour un geste, rouge quand ça presse. Un anneau montre la mesure en cause et sa place parmi les quatre niveaux. Quand tout va bien, il porte une coche.
+- **La température du logement se choisit** : dehors, la moyenne de toute la maison ou celle des pièces chauffées.
 - Deux entités par pièce : « Niveau de confort » et « Note de la nuit ».
 
 ### Ce qui change

@@ -3,10 +3,12 @@ import {LitElement,html,svg,css,unsafeCSS,nothing,type PropertyValues} from 'lit
 import {hassMatters} from './hass-change';
 import {property,state} from 'lit/decorators.js';
 import charte from './ui/hestia-charte.css';
+import crest from './ui/crest.css';
 import {icon} from './ui/icons';
+import {whole} from './parts';
 
 /** The comfort review (review_source.py): the home's review, then one room's sheet. Graded on EN 16798-1.
-    Drawn with the common charter (maquettes/maquette-bilan.html, chosen on 6 November 2026): the letters A to E in grey,
+    Drawn with the common charter (maquettes/maquette-bilan.html, chosen on 6 November 2026), its advice with the cards' own top (crest.css): the letters A to E in grey,
     the colour on the gauge — blue within your range, amber outside —, the advice in the charter's banner. */
 type Month={month:string};
 type Grade={score:number|null;letter:string|null;comfortable:number|null;hours:number};
@@ -20,7 +22,7 @@ type RoomReview={entry_id:string;title:string;score:number|null;letter:string|nu
 type ThemeGrade={score:number|null;letter:string|null;rooms?:number};
 type ThemeKey='warmth'|'humidity'|'air';
 export type Review={version:number;computed_at:string;start:string;outdoor:boolean;home:{score:number|null;letter:string|null;themes:Record<ThemeKey,ThemeGrade>;advice?:Advice[]};rooms:RoomReview[]};
-type Hass={callWS:<T>(m:object)=>Promise<T>};
+type Hass={callWS:<T>(m:object)=>Promise<T>;themes?:{darkMode?:boolean}};
 
 // « 2026-03 » as « mars » (« March »), short or long, in the user's language.
 const month=(m:string,style:'short'|'long')=>{const n=Number(m.slice(5,7));return n>=1&&n<=12?new Date(2026,n-1,15).toLocaleDateString(currentLocale(),{month:style}):m;};
@@ -67,7 +69,7 @@ export class ComfortReview extends LitElement {
  @state() private slide=0;
  @state() private how=false;
  private asked=false;
- static styles=[unsafeCSS(charte),css`
+ static styles=[unsafeCSS(charte),unsafeCSS(crest),css`
   :host{display:block;container-type:inline-size;font-family:Manrope,var(--ha-font-family-body,Roboto),system-ui,sans-serif;line-height:1.5;color:var(--nw-fg);
    --nw-surface:color-mix(in srgb,var(--nw-fg) 3.5%,var(--nw-bg))}
   .rv{display:grid;gap:16px;min-width:0}
@@ -101,7 +103,7 @@ export class ComfortReview extends LitElement {
   .more:hover{color:var(--nw-fg)}
   /* Side by side when the review has the room (the hub's page); one column on a card. */
   .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px 20px;align-items:start}
-  .nw-band-pic.box svg{width:34px;height:34px}
+  .crest{--c:var(--vif);border-radius:18px;padding:18px}.crest .nw-band-title{font-size:min(30px,8cqi)}.crest .cadran{zoom:.76}
   /* Sections */
   .part{display:grid;gap:10px;min-width:0}
   .nw-panel{display:grid;gap:12px}.nw-panel .nw-stats{margin-top:0}
@@ -162,6 +164,7 @@ export class ComfortReview extends LitElement {
  `];
  connectedCallback(){super.connectedCallback();if(this.hass&&!this.asked)void this.load();}
  protected shouldUpdate(changed:PropertyValues){return hassMatters(changed,this.hass);}
+ protected willUpdate(){this.setAttribute('theme',this.hass?.themes?.darkMode===false?'light':'dark');}
  protected updated(){if(this.hass&&!this.asked)void this.load();}
  private async load(){this.asked=true;this.error='';
   try{this.data=await this.hass!.callWS<Review>({type:'hestia_comfort/review'});}
@@ -199,10 +202,10 @@ export class ComfortReview extends LitElement {
  }
  /** The charter's banner: the most pressing piece of advice, the others behind its bars. */
  private band(list:Advice[]){
-  if(!list.length)return html`<div class="nw-band nw-glass" data-level="ok"><div class="nw-band-row"><span class="nw-band-pic box">${icon('check')}</span>
+  if(!list.length)return html`<div class="nw-band crest" data-c="calm"><div class="nw-band-row">${whole('check')}
    <div class="nw-band-text"><p class="nw-band-kicker">${t('Toute la maison')}</p><p class="nw-band-title">${t('Rien à changer')}</p><p class="nw-band-line">${t('Aucun problème qui dure dans vos pièces.')}</p></div></div></div>`;
   const n=list.length,i=this.slide%n,a=list[i],[title,why,pic]=adviceText(a);
-  return html`<div class="nw-band nw-glass" data-level=${a.level}><div class="nw-band-row"><span class="nw-band-pic box">${icon(pic)}</span>
+  return html`<div class="nw-band crest" data-c=${a.level}><div class="nw-band-row">${whole(pic)}
    <div class="nw-band-text"><p class="nw-band-kicker">${a.room??t('Toute la maison')}${n>1?html`<i>${t('{i} sur {n}',{i:i+1,n})}</i>`:nothing}</p>
     <p class="nw-band-title">${title}</p><p class="nw-band-line">${why}</p></div></div>
    ${n>1?html`<div class="nw-band-bars">${list.map((_,k)=>html`<button aria-label=${t('Conseil {n}',{n:k+1})} aria-current=${k===i} @click=${(e:Event)=>{e.stopPropagation();this.slide=k;}}><span></span></button>`)}</div>`:nothing}</div>`;

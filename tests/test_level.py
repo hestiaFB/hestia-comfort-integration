@@ -45,8 +45,9 @@ class Level(unittest.TestCase):
         self.assertEqual(words.state(found)["fr"], "très inconfortable, très froid (personne)")
         self.assertEqual(words.state(found)["en"], "very uncomfortable, very cold (nobody there)")
         calm = [("Bureau", {"rank": 9, "subject": "nothing", "mood": "calm"})]
-        rooms = [("Chambre", found), ("Bureau", judge(Memory(), NOW, temperature=17.5))]
+        rooms = [("Chambre", found, {}), ("Bureau", judge(Memory(), NOW, temperature=17.5), {"about": {"key": "temperature", "value": 17.5}})]
         self.assertTrue(home_advice(calm, rooms)["line"]["fr"].startswith("Bureau : inconfortable"))
+        self.assertEqual(home_advice(calm, rooms)["about"]["value"], 17.5)
         self.assertTrue(home_advice(calm, rooms[:1])["line"]["fr"].startswith("Chambre : très inconfortable"))
 
     def test_the_worst_counts_never_the_mean(self):

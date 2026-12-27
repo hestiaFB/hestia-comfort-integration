@@ -2,6 +2,14 @@
  "aeration": {
   "home": {
    "advice": {
+    "about": {
+     "asleep": false,
+     "key": "co2",
+     "level": 1,
+     "room": "salon",
+     "trend": "down",
+     "value": 1240.0
+    },
     "gesture": "keep_open",
     "kicker": {
      "en": "Open for 5 minutes",
@@ -56,6 +64,14 @@
   "rooms": [
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "co2",
+      "level": 1,
+      "room": "salon",
+      "trend": "down",
+      "value": 1240.0
+     },
      "gesture": "keep_open",
      "kicker": {
       "en": "Open for 5 minutes",
@@ -269,6 +285,7 @@
  "calme": {
   "home": {
    "advice": {
+    "about": null,
     "gesture": "none",
     "kicker": {
      "en": "Now",
@@ -320,6 +337,7 @@
   "rooms": [
    {
     "advice": {
+     "about": null,
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -524,6 +542,14 @@
    },
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "temperature",
+      "level": 1,
+      "room": "bureau",
+      "side": "cold",
+      "value": 19.4
+     },
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -718,6 +744,7 @@
    },
    {
     "advice": {
+     "about": null,
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -912,6 +939,7 @@
    },
    {
     "advice": {
+     "about": null,
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -1197,6 +1225,7 @@
    },
    {
     "advice": {
+     "about": null,
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -1480,6 +1509,14 @@
  "canicule": {
   "home": {
    "advice": {
+    "about": {
+     "asleep": false,
+     "key": "temperature",
+     "level": 2,
+     "room": "salon",
+     "side": "hot",
+     "value": 28.6
+    },
     "gesture": "none",
     "kicker": {
      "en": "Now",
@@ -1531,6 +1568,14 @@
   "rooms": [
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "temperature",
+      "level": 2,
+      "room": "salon",
+      "side": "hot",
+      "value": 28.6
+     },
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -1723,6 +1768,14 @@
  "fumee": {
   "home": {
    "advice": {
+    "about": {
+     "asleep": false,
+     "key": "pm25",
+     "level": 2,
+     "room": "cuisine",
+     "trend": "up",
+     "value": 52
+    },
     "gesture": "hood",
     "kicker": {
      "en": "Smoke",
@@ -1767,6 +1820,14 @@
   "rooms": [
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "pm25",
+      "level": 2,
+      "room": "cuisine",
+      "trend": "up",
+      "value": 52
+     },
      "gesture": "hood",
      "kicker": {
       "en": "Smoke",
@@ -1979,6 +2040,7 @@
  "humide": {
   "home": {
    "advice": {
+    "about": null,
     "gesture": "none",
     "kicker": {
      "en": "Now",
@@ -2030,6 +2092,14 @@
   "rooms": [
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "humidity",
+      "level": 1,
+      "room": "nord",
+      "side": "humid",
+      "value": 76
+     },
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -2315,6 +2385,7 @@
    },
    {
     "advice": {
+     "about": null,
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -2598,6 +2669,7 @@
  "muets": {
   "home": {
    "advice": {
+    "about": null,
     "gesture": "check_sensors",
     "kicker": {
      "en": "Now",
@@ -2624,6 +2696,7 @@
   "rooms": [
    {
     "advice": {
+     "about": null,
      "gesture": "check_sensors",
      "kicker": {
       "en": "Now",
@@ -2721,6 +2794,14 @@
  "oubliee": {
   "home": {
    "advice": {
+    "about": {
+     "asleep": false,
+     "key": "temperature",
+     "level": 2,
+     "room": "bleue",
+     "side": "cold",
+     "value": 16.2
+    },
     "gesture": "close",
     "kicker": {
      "en": "Open for 50 minutes",
@@ -2772,6 +2853,14 @@
   "rooms": [
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "temperature",
+      "level": 2,
+      "room": "bleue",
+      "side": "cold",
+      "value": 16.2
+     },
      "gesture": "close",
      "kicker": {
       "en": "Open for 50 minutes",
@@ -2948,6 +3037,14 @@
  "partage": {
   "home": {
    "advice": {
+    "about": {
+     "asleep": false,
+     "key": "co2",
+     "level": 2,
+     "room": "salon",
+     "trend": null,
+     "value": 1620
+    },
     "gesture": "open",
     "kicker": {
      "en": "Stale air",
@@ -3002,6 +3099,14 @@
   "rooms": [
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "co2",
+      "level": 2,
+      "room": "salon",
+      "trend": null,
+      "value": 1620
+     },
      "gesture": "open",
      "kicker": {
       "en": "Stale air",
@@ -3214,6 +3319,14 @@
    },
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "co2",
+      "level": 2,
+      "room": "salon",
+      "trend": null,
+      "value": 1620
+     },
      "gesture": "open",
      "kicker": {
       "en": "Stale air",
@@ -3420,6 +3533,7 @@
  "pluie": {
   "home": {
    "advice": {
+    "about": null,
     "gesture": "close",
     "kicker": {
      "en": "Now",
@@ -3471,6 +3585,7 @@
   "rooms": [
    {
     "advice": {
+     "about": null,
      "gesture": "close",
      "kicker": {
       "en": "Now",
@@ -3745,6 +3860,14 @@
    },
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "temperature",
+      "level": 1,
+      "room": "bureau",
+      "side": "cold",
+      "value": 19.4
+     },
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -3943,6 +4066,14 @@
  "refermer": {
   "home": {
    "advice": {
+    "about": {
+     "asleep": false,
+     "key": "co2",
+     "level": 0,
+     "room": "salon",
+     "trend": "down",
+     "value": 790.0
+    },
     "gesture": "close",
     "kicker": {
      "en": "Open for 9 minutes",
@@ -3994,6 +4125,14 @@
   "rooms": [
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "co2",
+      "level": 0,
+      "room": "salon",
+      "trend": "down",
+      "value": 790.0
+     },
      "gesture": "close",
      "kicker": {
       "en": "Open for 9 minutes",
@@ -4204,6 +4343,14 @@
  "repas": {
   "home": {
    "advice": {
+    "about": {
+     "asleep": false,
+     "key": "co2",
+     "level": 2,
+     "room": "salon",
+     "trend": null,
+     "value": 1620
+    },
     "gesture": "open",
     "kicker": {
      "en": "Stale air",
@@ -4258,6 +4405,14 @@
   "rooms": [
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "co2",
+      "level": 2,
+      "room": "salon",
+      "trend": null,
+      "value": 1620
+     },
      "gesture": "open",
      "kicker": {
       "en": "Stale air",
@@ -4465,6 +4620,14 @@
    },
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "temperature",
+      "level": 1,
+      "room": "bureau",
+      "side": "cold",
+      "value": 19.4
+     },
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -4659,6 +4822,7 @@
    },
    {
     "advice": {
+     "about": null,
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -4853,6 +5017,7 @@
    },
    {
     "advice": {
+     "about": null,
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -5138,6 +5303,7 @@
    },
    {
     "advice": {
+     "about": null,
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -5417,6 +5583,7 @@
    },
    {
     "advice": {
+     "about": null,
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -5530,6 +5697,7 @@
  "reveil": {
   "home": {
    "advice": {
+    "about": null,
     "gesture": "none",
     "kicker": {
      "en": "Now",
@@ -5581,6 +5749,7 @@
   "rooms": [
    {
     "advice": {
+     "about": null,
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -5860,6 +6029,7 @@
    },
    {
     "advice": {
+     "about": null,
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -6149,6 +6319,14 @@
  "tempete": {
   "home": {
    "advice": {
+    "about": {
+     "asleep": false,
+     "key": "co2",
+     "level": 2,
+     "room": "salon",
+     "trend": null,
+     "value": 1620
+    },
     "gesture": "none",
     "kicker": {
      "en": "Stale air",
@@ -6203,6 +6381,14 @@
   "rooms": [
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "co2",
+      "level": 2,
+      "room": "salon",
+      "trend": null,
+      "value": 1620
+     },
      "gesture": "none",
      "kicker": {
       "en": "Stale air",
@@ -6414,6 +6600,7 @@
  "thermometre": {
   "home": {
    "advice": {
+    "about": null,
     "gesture": "none",
     "kicker": {
      "en": "Now",
@@ -6465,6 +6652,7 @@
   "rooms": [
    {
     "advice": {
+     "about": null,
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -6726,6 +6914,14 @@
  "vent": {
   "home": {
    "advice": {
+    "about": {
+     "asleep": false,
+     "key": "co2",
+     "level": 2,
+     "room": "salon",
+     "trend": null,
+     "value": 1620
+    },
     "gesture": "open",
     "kicker": {
      "en": "Stale air",
@@ -6780,6 +6976,14 @@
   "rooms": [
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "co2",
+      "level": 2,
+      "room": "salon",
+      "trend": null,
+      "value": 1620
+     },
      "gesture": "open",
      "kicker": {
       "en": "Stale air",
@@ -6991,6 +7195,14 @@
  "vide": {
   "home": {
    "advice": {
+    "about": {
+     "asleep": false,
+     "key": "temperature",
+     "level": 2,
+     "room": "bleue",
+     "side": "cold",
+     "value": 17.1
+    },
     "gesture": "none",
     "kicker": {
      "en": "Now",
@@ -7042,6 +7254,14 @@
   "rooms": [
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "temperature",
+      "level": 2,
+      "room": "bleue",
+      "side": "cold",
+      "value": 17.1
+     },
      "gesture": "none",
      "kicker": {
       "en": "Now",
@@ -7308,6 +7528,14 @@
    },
    {
     "advice": {
+     "about": {
+      "asleep": false,
+      "key": "temperature",
+      "level": 2,
+      "room": "salon",
+      "side": "cold",
+      "value": 17.8
+     },
      "gesture": "none",
      "kicker": {
       "en": "Now",

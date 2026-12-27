@@ -25,24 +25,30 @@ export const chip=(level:number|null,see?:string):Piece=>level==null?nothing:htm
 export const state=(l:Level,see?:string):Piece=>l.level==null?nothing:html`<div class="etat">${chip(l.level,see)}${l.nobody?html`<span class="nw-chip repere">${t('Personne')}</span>`:nothing}</div>`;
 export const letter=(l:string,small=false)=>html`<span class="lettre ${small?'p':''}" data-tone=${LETTER_TONE[l]??3}>${l}</span>`;
 
-/** A card's top line: its name, its level, the big temperature. */
-export function head(title:string,mark:Piece,temperature:number|null,under:string,see?:string):TemplateResult {
-  return html`<div class="haut"><div><h2 class="nw-title">${title}</h2>${mark}</div>
-    ${temperature==null?under?html`<span class="sous">${under}</span>`:nothing:html`<div class="nw-reading" data-see=${see??nothing} role=${see?'button':nothing} tabindex=${see?0:nothing}><span class="nw-temp">${number(temperature)}<sup>°C</sup></span><span class="sous">${under}</span></div>`}</div>`;
-}
-
 const PICTURES:Record<string,string>={rain:'rain',gust:'air',forgotten:'cold',air:'open',smoke:'pm',nothing:'check'};
 export function picture(a:Advice):string {
   if(a.gesture==='hood')return 'hood';if(a.gesture==='purify')return 'fan';if(a.gesture==='check_sensors')return 'mute';if(a.gesture==='none'&&a.subject!=='nothing')return 'clock';
   return a.subject==='airing'?(a.gesture==='close'?'window':'open'):PICTURES[a.subject]??'check';
 }
-/** The advice of the moment. `where`: the room it is about, on the home's card. */
-export function band(a:Advice,where:string|null,wanted?:()=>void,noted=false):TemplateResult {
-  return html`<div class="nw-band nw-glass" data-level=${a.mood==='calm'?'ok':a.mood} role="status"><div class="nw-band-row"><span class="nw-band-pic box">${icon(picture(a))}</span><div class="nw-band-text">
-    <p class="nw-band-kicker">${where??say(a.kicker)}</p><p class="nw-band-title">${say(a.title)}</p><p class="nw-band-line">${say(a.line)}</p>
-    ${a.note?html`<p class="nw-band-note">${say(a.note)}</p>`:nothing}
+/** What stands at the top of a card. `reading`: its temperature and what that is; `level`: the room's; `aside`: the small
+ *  words at the bottom right. Its entities open their history (`see`), except on a folded tile, where a tap unfolds. */
+export interface Top {title:string;reading?:{value:number;of?:string;see?:string}|null;level?:Piece;aside?:string}
+/** The advice of the moment. `where`: the room it is about, on the home's card; `see`: the entity behind its measure. */
+export interface Said {advice:Advice;where:string|null;see?:string;unit?:string;wanted?:()=>void;noted?:boolean}
+/** The coloured top of a card: its name, the advice with its ring, the level. */
+export function crest(top:Top,said:Said|null,mood:string):TemplateResult {
+  const {reading:r,level=nothing,aside=''}=top;
+  return html`<div class="nw-band crest" data-c=${mood}><div class="nom"><h2>${top.title}</h2>${r?html`<p class="deg" data-see=${r.see??nothing} role=${r.see?'button':nothing} tabindex=${r.see?0:nothing}><b>${number(r.value)} °C</b>${r.of?html` <small>${r.of}</small>`:nothing}</p>`:nothing}</div>
+    ${said?advised(said):nothing}${level!==nothing||aside?html`<div class="bas">${level}<span>${aside}</span></div>`:nothing}</div>`;
+}
+/** A figure stays with its unit at the end of a line. */
+const tied=(x:string)=>x.replace(/(\d) (?=°C|ppm|µg|%|km)/g,'$1\u00a0');
+function advised({advice:a,where,see,unit,wanted,noted}:Said):TemplateResult {
+  return html`<div class="nw-band-row" role="status"><div class="nw-band-text">
+    <p class="nw-band-kicker">${where??say(a.kicker)}</p><p class="nw-band-title">${say(a.title)}</p><p class="nw-band-line">${tied(say(a.line))}</p>
+    ${a.note?html`<p class="nw-band-note">${tied(say(a.note))}</p>`:nothing}
     ${noted?html`<p class="nw-band-note">${t('C’est noté, plus rien là-dessus aujourd’hui.')}</p>`:a.wanted&&wanted?html`<div class="rangee"><button type="button" @click=${wanted}>${t('C’est voulu')}</button></div>`:nothing}
-  </div></div></div>`;
+  </div>${dial(a,see,unit)}</div>`;
 }
 export const section=(title:string,aside:string,body:unknown,panel=true)=>html`<section class="sec"><div class="t"><h3>${title}</h3><span>${aside}</span></div>${panel?html`<div class="nw-panel">${body}</div>`:body}</section>`;
 
@@ -70,22 +76,22 @@ const word=(key:PartKey,p:Part)=>{const now=reached(key,p);return now>p.level?t(
 const humid=(v:number)=>HUMID[HUMIDITY.filter(x=>v>=x).length];
 /** A sensor's own figure of VOC: an index has no unit, a small one (mg/m³) keeps its decimals. */
 const vocs=(v:number)=>number(v,v<10?2:0);
-const vocUnit=(v:View)=>{const unit=v.observations?.voc?.unit??'';return /^([µμm]g\/m³|pp[bm])$/.test(unit)?' '+unit:'';};
-/** A measure in words: its name, how it is, its value. */
-function told(key:PartKey,p:Part,v:View):{name:string;said:string;value:string} {
+const vocUnit=(v:View)=>v.observations?.voc?.unit??'';
+/** A measure in words: its name, how it is, its value. `unit`: the VOC sensor's own. */
+function told(key:PartKey,p:Part,unit:string):{name:string;said:string;value:string} {
   const said=word(key,p);
   switch(key){
     case 'temperature':return {name:t('Température'),said,value:number(p.value)+' °C'};
     case 'humidity':return {name:t('Humidité'),said:[t(humid(p.value)).toLowerCase(),p.level?said:''].filter(Boolean).join(', '),value:number(p.value,0)+' %'};
     case 'co2':return {name:'CO₂',said,value:number(Math.round(p.value/10)*10)+' ppm'};
     case 'pm25':return {name:t('Particules'),said,value:number(p.value,0)+' µg/m³'};
-    case 'voc':return {name:t('Odeurs (COV)'),said:[p.value>=VOC*(p.usual||1)?t('plus que d’habitude'):t('comme d’habitude'),p.level?said:''].filter(Boolean).join(', '),value:vocs(p.value)+vocUnit(v)};
+    case 'voc':return {name:t('Odeurs (COV)'),said:[p.value>=VOC*(p.usual||1)?t('plus que d’habitude'):t('comme d’habitude'),p.level?said:''].filter(Boolean).join(', '),value:vocs(p.value)+(/^([µμm]g\/m³|pp[bm])$/.test(unit)?' '+unit:'')};
   }
 }
 /** One of a room's measures, on its own scale. */
 export function measure(key:PartKey,v:View):Piece {
   const p=v.level.parts[key];if(!p)return nothing;
-  const see=source(v,key),{name,said,value}=told(key,p,v),on=(limits:number[],tones:(number|string)[],unit:string,at=p.value,words:string[]=[])=>scale(name,said,limits,tones,at,value,unit,words,see);
+  const see=source(v,key),{name,said,value}=told(key,p,vocUnit(v)),on=(limits:number[],tones:(number|string)[],unit:string,at=p.value,words:string[]=[])=>scale(name,said,limits,tones,at,value,unit,words,see);
   switch(key){
     case 'temperature':{const when=v.asleep?'asleep':'awake',cold=[...COLD[when]].reverse(),hot=HOT[when];return on([cold[0]-2,...cold,...hot,hot[2]+2],[3,2,1,0,1,2,3],'°C');}
     case 'humidity':return on([15,...HUMIDITY,95],['h0','h1','h2','h3'],'%',p.value,HUMID.map(w=>t(w)));
@@ -99,20 +105,46 @@ export function measure(key:PartKey,v:View):Piece {
 export const AIR=['co2','pm25','voc'] as const;
 type AirKey=typeof AIR[number];
 export const isAir=(key:string):key is AirKey=>(AIR as readonly string[]).includes(key);
+/** Where a value falls between limits, that go up or down: 0 at the first, 1 at the second, and just under the last. */
+function along(limits:number[],value:number):number {
+  const way=limits[1]>limits[0]?1:-1,last=limits.length-1,at=limits.findIndex((x,i)=>i>0&&way*value<way*x);
+  return at<0?last-.02:Math.max(0,at-1+(value-limits[at-1])/(limits[at]-limits[at-1]));
+}
 /** Where a value falls on its ring, from 0 to 4: a quarter for each level, so the same place means the same thing on every
  *  ring. VOC never count for more than « acceptable »: their ring stops there. */
-export function placed(key:AirKey,p:Part):number {
-  const usual=p.usual||1,limits=key==='co2'?[400,...CO2,2600]:key==='pm25'?[0,...PM25,100]:[0,VOC*usual,2*VOC*usual];
-  const last=limits.length-1,at=limits.findIndex((x,i)=>i>0&&p.value<x);
-  return at<0?last-.02:Math.max(0,at-1+(p.value-limits[at-1])/(limits[at]-limits[at-1]));
+export function placed(key:PartKey,p:Part,asleep=false):number {
+  const usual=p.usual||1,when=asleep?'asleep':'awake',cold=COLD[when],hot=HOT[when],middle=(cold[0]+hot[0])/2;
+  switch(key){
+    case 'co2':return along([400,...CO2,2600],p.value);
+    case 'pm25':return along([0,...PM25,100],p.value);
+    case 'voc':return along([0,VOC*usual,2*VOC*usual],p.value);
+    // What can be too low as well as too high starts from its middle.
+    case 'temperature':return along(p.value<middle?[middle,...cold,cold[2]-2]:[middle,...hot,hot[2]+2],p.value);
+    case 'humidity':return along(p.value<50?[50,30,0]:[50,70,100],p.value);
+  }
 }
 const RING={size:232,width:15,gap:5,quarter:67.5};
-const spot=(r:number,a:number)=>[RING.size/2+r*Math.sin(a*Math.PI/180),RING.size/2-r*Math.cos(a*Math.PI/180)].map(x=>+x.toFixed(2));
-const arc=(r:number,a:number,b:number)=>`M${spot(r,a)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${spot(r,b)}`;
+const spot=(r:number,a:number,c=RING.size/2)=>[c+r*Math.sin(a*Math.PI/180),c-r*Math.cos(a*Math.PI/180)].map(x=>+x.toFixed(2));
+const arc=(r:number,a:number,b:number,c?:number)=>`M${spot(r,a,c)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${spot(r,b,c)}`;
+const around=(ring:unknown,inside:string)=>html`<span class="nw-band-pic cadran" aria-hidden="true"><svg viewBox="0 0 120 120">${ring}</svg><span>${icon(inside)}</span></span>`;
+/** A full ring, and what is going on in it. */
+export const whole=(inside:string)=>around(svg`<circle class="tour" cx="60" cy="60" r="50"></circle>`,inside);
+/** The advice's ring. Its measure over the four levels, three quarters of a turn; a full one with a tick when all is well,
+ *  or the picture of what is going on when no measure tells it. */
+function dial(a:Advice,see?:string,unit=''):TemplateResult {
+  const c=60,r=50,p=a.about,from=-135,quarter=67.5;
+  const quarters=(toned:boolean)=>[0,1,2,3].map(n=>svg`<path class="part" data-tone=${toned?n:nothing} d=${arc(r,from+n*quarter+(n?4:0),from+(n+1)*quarter-(n<3?4:0),c)}></path>`);
+  if(!p)return a.gesture==='check_sensors'?around(quarters(false),picture(a)):whole(picture(a));
+  // Its colour is the level's, or the one it reaches if it lasts; its end always falls in that quarter.
+  const tone=Math.max(p.level,reached(p.key,p)),end=from+Math.min(tone+.96,Math.max(tone+.08,placed(p.key,p,p.asleep)))*quarter,[x,y]=spot(r,end,c);
+  const {name,said,value}=told(p.key,p,unit),[figure,...rest]=value.split(' ');
+  return html`<span class="nw-band-pic cadran" role=${see?'button':'img'} tabindex=${see?0:nothing} data-see=${see??nothing} aria-label="${name} : ${value}, ${said}"><svg viewBox="0 0 120 120" aria-hidden="true">${quarters(true)}<path class="fait" data-tone=${tone} d=${arc(r,from,end,c)}></path><circle class="bout" cx=${x} cy=${y} r="3.6"></circle></svg>
+    <span aria-hidden="true"><b>${figure}</b>${rest.length?html`<small>${rest.join(' ')}</small>`:nothing}</span></span>`;
+}
 /** The air in rings: each measure is written where its ring starts, the least good level is in the middle.
  *  `turn`: shows the scales with their limits instead. */
 export function rings(keys:AirKey[],v:View,name:string,turn?:()=>void):Piece {
-  const list=keys.flatMap(key=>{const p=v.level.parts[key];return p?[{key,p,...told(key,p,v),tone:Math.max(p.level,reached(key,p))}]:[];});
+  const list=keys.flatMap(key=>{const p=v.level.parts[key];return p?[{key,p,...told(key,p,vocUnit(v)),tone:Math.max(p.level,reached(key,p))}]:[];});
   if(!list.length)return nothing;
   const level=Math.max(...list.map(x=>x.p.level)),soon=Math.max(...list.map(x=>x.tone)),{size,width,gap,quarter}=RING;
   const label=list.map(x=>`${x.name} : ${x.value}, ${x.said}${x.p.trend?`, ${x.p.trend==='up'?t('monte'):t('baisse')}`:''}`).join(' ; ');
@@ -128,7 +160,7 @@ export const airHead=(name:string,turn:(()=>void)|undefined,said:string):Piece=>
 /** The same in one line. A room without a level has its figures, and no judgement. */
 export function figure(key:PartKey,v:View):Piece {
   const p=v.level.parts[key];if(!p)return nothing;
-  const {name,said,value}=told(key,p,v);
+  const {name,said,value}=told(key,p,vocUnit(v));
   return v.heated?line(bars(p.level),name,said,value,'',source(v,key)):line(icon(({temperature:'temp',humidity:'drop',co2:'air',pm25:'pm',voc:'air'} as const)[key]),name,'',value,'',source(v,key));
 }
 

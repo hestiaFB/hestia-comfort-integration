@@ -54,6 +54,7 @@ class Air(unittest.TestCase):
         self.assertEqual(home.subjects(), ["air"])
         self.assertEqual((advice["subject"], advice["gesture"], advice["mood"]), ("air", "open", "action"))
         self.assertIn("1\u202f600 ppm", advice["line"]["fr"])
+        self.assertEqual([advice["about"][k] for k in ("key", "value", "level")], ["co2", 1600, 2])
         self.assertEqual(home.said[0].title["fr"], "Salon : aérez")
         advice = home.live(25, {"co2": 2200, "open": False})
         self.assertEqual((len(home.said), advice["mood"]), (1, "urgent"))
@@ -235,6 +236,7 @@ class Smoke(unittest.TestCase):
         home = Home()
         advice = home.live(25, {"name": "Cuisine", "pm25": 50, "kitchen": True, "open": False})
         self.assertEqual((advice["title"]["fr"], advice["gesture"], home.said), ("Mettez la hotte", "hood", []))
+        self.assertEqual((advice["about"]["key"], advice["about"]["value"]), ("pm25", 50))
         home.live(25, {"name": "Cuisine", "pm25": 120, "kitchen": True, "open": False})
         self.assertEqual(home.subjects(), ["smoke"])
 

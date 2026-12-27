@@ -31,15 +31,15 @@ const KIND_LABELS:Record<Kind,string>={large:fr('Grandes cartes : le logement, u
 const KIND_NOTES:Record<Kind,string>={large:fr('Un appui sur un titre replie sa partie. Un appui sur une tuile la déplie.'),piece:fr('Chaque carte reprend une partie de la complète, à poser où vous voulez.'),
   small:fr('Une ligne discrète, ou une alerte qui ne se montre que si besoin.')};
 const LABELS:Record<string,string>={kind:fr('Type de carte'),entry_id:fr('Pièce'),title:fr('Titre (facultatif)'),sections:fr('Ce qui est affiché, dans l’ordre'),tap_action:fr('Appui'),hold_action:fr('Appui long'),
-  hold_path:fr('Page à ouvrir'),glass_effect:fr('Effet verre dépoli'),animations:fr('Animations'),
+  hold_path:fr('Page à ouvrir'),animations:fr('Animations'),
   folded:fr('Repliées au départ'),measures:fr('Mesures, dans l’ordre'),night_parts:fr('Contenu'),today_parts:fr('Contenu'),week_parts:fr('Contenu'),know_parts:fr('Contenu'),mini_values:fr('Valeurs de la ligne'),
   measure_style:fr('Présentation'),rooms_shown:fr('Pièces affichées'),rooms_order:fr('Ordre'),room_value:fr('À droite de chaque pièce'),nights_style:fr('Présentation'),rooms:fr('Pièces de la liste'),
-  show_level:fr('Niveau de confort'),show_temperature:fr('Température en grand'),show_range:fr('Le petit texte sous la température'),hero_temperature:fr('Température en grand'),show_calm:fr('« Rien à faire »'),
+  show_level:fr('Niveau de confort'),show_temperature:fr('Température'),show_range:fr('La plus basse et la plus haute du jour'),hero_temperature:fr('Température affichée'),show_calm:fr('« Rien à faire »'),
   show_title:fr('Titre de la carte'),night_first:fr('En premier le matin'),mini_words:fr('L’état en mots')};
-const HELP:Record<string,string>={folded:fr('Un appui sur le titre d’une partie la replie ou la déplie.'),glass_effect:fr('À couper sur une tablette lente.'),hold_path:fr('Par exemple /lovelace/confort.'),
+const HELP:Record<string,string>={folded:fr('Un appui sur le titre d’une partie la replie ou la déplie.'),animations:fr('À couper sur une tablette lente.'),hold_path:fr('Par exemple /lovelace/confort.'),
   sections:fr('Cochez les parties à montrer et faites glisser pour changer l’ordre. Chacune a son groupe en dessous.'),
   show_calm:fr('Décoché, le conseil n’apparaît que s’il y a quelque chose à faire. Un geste à faire reste toujours visible.'),
-  show_range:fr('Les extrêmes du jour ou, sur une tuile, la mesure en cause.'),
+  show_temperature:fr('Quand c’est elle qui gêne, elle passe dans l’anneau du conseil.'),
   hero_temperature:fr('La moyenne compte les pièces qui mesurent leur température, même décochées dans la liste.'),
   measures:fr('Une mesure décochée compte toujours dans le niveau.'),
   night_first:fr('Jusqu’à midi, la nuit passe avant le reste.'),
@@ -78,7 +78,6 @@ export function saved(config:Config,change:Record<string,unknown>):Input {
   for(const key of ['title','entry_id','hold_path'] as const)if(!next[key])delete next[key];
   dropPlain(next,next.format);
   for(const key of ['tap_action','hold_action'] as const){const {[key]:set,...rest}=next;if(set&&set===pressOf(rest as Config,key==='tap_action'?'tap':'hold'))delete next[key];}
-  if(next.glass_effect!==false)delete next.glass_effect;
   if(next.animations!==false)delete next.animations;
   if(next.tap_action!=='page'&&next.hold_action!=='page')delete next.hold_path;
   return next;
@@ -139,13 +138,13 @@ export class ComfortEditor extends LitElement {
     const presses:[string,string][]=[...(unfolds(f)?[['toggle',fr('Déplier ou replier la tuile')] as [string,string]]:[]),...(f==='home'||f==='full'?[]:[['popup',fr('Ouvrir la carte complète')] as [string,string]]),['page',fr('Ouvrir une page')],['none',fr('Rien')]];
     const asks=c.tap_action==='page'||c.hold_action==='page';
     form.push(group(t('Fonctionnalités'),'mdi:tune-variant',[press('tap_action',presses),press('hold_action',presses.filter(([v])=>v!=='toggle')),...(asks?[{name:'hold_path',selector:{text:{}}}]:[])]),
-      group(t('Visuel et performance'),'mdi:palette-outline',fields(['glass_effect','animations'])));
+      group(t('Visuel et performance'),'mdi:palette-outline',fields(['animations'])));
     return form;
   }
   protected render(){
     const c=this.config;if(!c||!this.hass)return nothing;
     const kind=kindOf(c.format),look=lookOf(c),data={...c,...look,kind,rooms:this.entries.map(e=>e.entry_id).filter(id=>!look.rooms_hidden.includes(id)),entry_id:c.entry_id??'',
-      tap_action:c.tap_action??pressOf(c,'tap'),hold_action:c.hold_action??pressOf(c,'hold'),glass_effect:c.glass_effect!==false,animations:c.animations!==false};
+      tap_action:c.tap_action??pressOf(c,'tap'),hold_action:c.hold_action??pressOf(c,'hold'),animations:c.animations!==false};
     const form=(schema:unknown[],changed:(value:Record<string,unknown>)=>void)=>html`<ha-form .hass=${this.hass} .data=${data} .schema=${schema} .computeLabel=${(s:{name:string})=>t(LABELS[s.name]??s.name)}
       .computeHelper=${(s:{name:string})=>HELP[s.name]?t(HELP[s.name]):''} @value-changed=${(e:CustomEvent<{value:Record<string,unknown>}>)=>{e.stopPropagation();changed(e.detail.value);}}></ha-form>`;
     const kinds=[{name:'kind',required:true,selector:{select:{mode:'list',options:(Object.keys(KINDS) as Kind[]).map(k=>({value:k,label:t(KIND_LABELS[k])}))}}}];

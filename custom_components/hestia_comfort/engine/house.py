@@ -150,11 +150,22 @@ class Notice:
     message: dict
 
 
-def advice(rank, subject, gesture, mood, title, line, *, room=None, kicker=None, note=None, wanted=False):
+def advice(rank, subject, gesture, mood, title, line, *, room=None, kicker=None, note=None, wanted=False, about=None):
     """`gesture`: what an automation reads; `mood`: the colour (calm, benefit, action, urgent, neutral); `wanted`: offers
-    « C'est voulu »."""
+    « C'est voulu »; `about`: the measure it speaks of, that the card shows in its ring."""
     return {"rank": rank, "subject": subject, "gesture": gesture, "mood": mood, "title": title, "line": line, "room": room,
-            "kicker": kicker or both(N_("Maintenant")), "note": note, "wanted": wanted}
+            "kicker": kicker or both(N_("Maintenant")), "note": note, "wanted": wanted, "about": about}
+
+
+# The measure behind an advice; rain and gusts have none. « Rien à faire » has the level's cause.
+ABOUT = {"air": "co2", "airing": "co2", "smoke": "pm25", "forgotten": "temperature"}
+FELT = {"cold": "temperature", "hot": "temperature", "humid": "humidity", "dry": "humidity"}
+
+
+def about(key: str | None, room) -> dict | None:
+    """One measure of a room, as its level judged it."""
+    part = room.level["parts"].get(key)
+    return {"key": key, "room": room.id, "asleep": room.asleep, **part} if part else None
 
 
 class House:
@@ -190,6 +201,8 @@ class House:
         found = [a for a in (*self._weather(m, unit, out, said), *self._forgotten(m, unit, out, said), self._air(m, unit, out, said),
                              self._smoke(m, unit, out, said), self._airing(m, unit, out)) if a]
         best = min(found, key=lambda a: a["rank"], default=None) or nothing(unit, out, m)
+        if best["subject"] in ABOUT:
+            best["about"] = next((about(ABOUT[best["subject"]], r) for r in unit.rooms if r.id == best["room"]), None)
         return best, said
 
     # ---- What each reason needs ----
@@ -552,26 +565,26 @@ def nothing(unit: Unit, out: Outside, m: Memory | None = None) -> dict:
                     else N_("L’air est très sec depuis plus de deux heures : {v} %."), v=round(parts["humidity"]["value"]))
     else:
         line = both(N_("Des odeurs, plus que d’habitude."))
-    return advice(9, "nothing", "none", "calm", title, line, room=room.id)
+    return advice(9, "nothing", "none", "calm", title, line, room=room.id, about=about(FELT.get(cause, cause), room))
 
 
-def home_advice(units: list[tuple[str, dict]], levels: list[tuple[str, dict]]) -> dict | None:
+def home_advice(units: list[tuple[str, dict]], levels: list[tuple[str, dict, dict]]) -> dict | None:
     """The home's advice: the first true among its units (name, advice); else « Rien à faire », with the least comfortable
-    room (name, level) when one is uncomfortable; one where nobody is comes after the others."""
+    room (name, level, its own advice) when one is uncomfortable; one where nobody is comes after the others."""
     if not units:
         return None
     name, first = min(units, key=lambda u: u[1]["rank"])
     if first["subject"] != "nothing":
         return {**first, "place": name}
     from .words import measure, state
-    rated = [(n, lv) for n, lv in levels if lv["level"] is not None]
+    rated = [r for r in levels if r[1]["level"] is not None]
     if not rated:
         return {**first, "place": None, "mood": "calm" if first["mood"] == "calm" else "neutral"}
     title = both(N_("Rien à faire"))
-    room, worst = max(rated, key=lambda r: (r[1]["level"] >= 2, not r[1].get("nobody"), r[1]["level"]))
+    room, worst, own = max(rated, key=lambda r: (r[1]["level"] >= 2, not r[1].get("nobody"), r[1]["level"]))
     if worst["level"] < 2:
         line = (both(N_("Toutes les pièces sont confortables.")) if worst["level"] == 0
                 else both(N_("Toutes les pièces sont confortables ou acceptables.")))
     else:
         line = both(N_("{room} : {state}, {measure}."), room=room, state=state(worst), measure=measure(worst))
-    return {**advice(9, "nothing", "none", "calm", title, line), "place": None}
+    return {**advice(9, "nothing", "none", "calm", title, line, about=own.get("about") if worst["level"] >= 2 else None), "place": None}

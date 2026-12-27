@@ -115,7 +115,7 @@ class Home:
     def synthesis(self, coordinators) -> dict:
         """The home card: the one advice of the home, and its week."""
         units = {c.unit_id: (c.volume_name or c.title, self.advice.get(c.unit_id) or c.data["advice"]) for c in coordinators}
-        return {"advice": home_advice(list(units.values()), [(c.title, c.data["level"]) for c in coordinators]), "week": self._home_week(coordinators)}
+        return {"advice": home_advice(list(units.values()), [(c.title, c.data["level"], c.data["advice"]) for c in coordinators]), "week": self._home_week(coordinators)}
 
     def _home_week(self, coordinators):
         """The home's last seven days, summed again only when a room completed ten minutes."""

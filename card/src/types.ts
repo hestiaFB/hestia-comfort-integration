@@ -6,7 +6,9 @@ export type Text={fr:string;en:string};
 export type Mood='calm'|'benefit'|'action'|'urgent'|'neutral';
 export type Subject='nothing'|'rain'|'gust'|'forgotten'|'air'|'smoke'|'airing';
 /** The one advice of a room or of the home (engine/house.py `advice`). `place` is the home's only: the air it is about. */
-export interface Advice {rank:number;subject:Subject;gesture:string;mood:Mood;title:Text;line:Text;room:string|null;kicker:Text;note:Text|null;wanted:boolean;place?:string|null}
+/** The measure an advice is about, judged by the engine (engine/house.py `about`). */
+export interface About extends Part {key:PartKey;room:string;asleep:boolean}
+export interface Advice {rank:number;subject:Subject;gesture:string;mood:Mood;title:Text;line:Text;room:string|null;kicker:Text;note:Text|null;wanted:boolean;about?:About|null;place?:string|null}
 export interface Part {level:number;value:number;side?:'cold'|'hot'|'humid'|'dry'|null;usual?:number;trend?:'up'|'down'|null}
 export type PartKey='temperature'|'co2'|'pm25'|'voc'|'humidity';
 export interface Level {level:number|null;word:string|null;cause:string|null;parts:Partial<Record<PartKey,Part>>;unmeasured:string[];why:string|null;nobody?:boolean;state:Text;measure:Text|null}
@@ -58,13 +60,13 @@ export const unfolds=(f:Format)=>f==='tile'||f==='home_tile';
 
 export interface Config extends Partial<Look> {
   type:string;entry_id?:string;title?:string;format:Format;theme?:'auto'|'light'|'dark';
-  tap_action?:Press;hold_action?:Press;hold_path?:string;glass_effect?:boolean;animations?:boolean;
+  tap_action?:Press;hold_action?:Press;hold_path?:string;animations?:boolean;
 }
 export type Input=Omit<Partial<Config>,'format'>&{format?:string};
-/** The settings of 3.x that no longer mean anything: dropped, so that a card saved again stays short. */
+/** The settings of before that no longer mean anything: dropped, so that a card saved again stays short. */
 const GONE=['conseil','modules','show_scale','show_measures','show_details','measures_open','details_open','rotate','banner_blocks','scale_marks','tile_chips','tile_blocks',
   'now_blocks','show_horizon','horizon_mode','horizon_subjects','show_insights','insight_topics','insight_groups','insight_max','detail_rows','piece_style','rooms_open','show_rooms',
-  'more_open','list_order','period'];
+  'more_open','list_order','period','glass_effect'];
 
 export function cleanConfig(input:Input|undefined,home=false):Config {
   if(!input||typeof input!=='object')throw new Error(t('Réglages de la carte invalides.'));

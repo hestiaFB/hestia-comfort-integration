@@ -4,7 +4,7 @@ import {html,nothing,type TemplateResult} from 'lit';
 import {currentLanguage,currentLocale,t} from './i18n';
 import {acting,number,say} from './view';
 import {absent,type Room} from './home-feed';
-import {airHead,entity,band,bars,figure,head,hours,isAir,letter,line,lines,measure,nightMarks,picture,rings,section,shares,source,state,strip,type Piece} from './parts';
+import {airHead,entity,bars,crest,figure,hours,isAir,letter,line,lines,measure,nightMarks,picture,rings,section,shares,source,state,strip,type Piece,type Said,type Top} from './parts';
 import {icon} from './ui/icons';
 import type {Look} from './look';
 import type {Advice,Home,NightLine,PartKey,Text,View,Week} from './types';
@@ -26,12 +26,18 @@ function since(iso:string,now:Date):string {
 }
 const weekday=(day:string)=>new Date(day+'T12:00:00').toLocaleDateString(currentLocale(),{weekday:'short'});
 const noted=(a:Advice,acts:Acts)=>acts.noted!==null&&acts.noted===a.room+a.subject;
-const banner=(a:Advice,where:string|null,acts:Acts)=>band(a,where,acts.wanted&&a.room?()=>acts.wanted!(a):undefined,noted(a,acts));
-const tone=(a:Advice|null)=>!a||a.mood==='neutral'?'neutral':a.mood==='calm'?'ok':a.mood;
+const tone=(a:Advice|null)=>a?.mood??'neutral';
 /** The room the advice is about, when it is another one of the same air. */
 const elsewhere=(v:View)=>v.volume.find(p=>p.entry_id===v.advice.room)?.title??null;
-/** The card's frame, tinted by the advice's mood. */
+/** A card without an advice of its own. */
 const card=(mood:string,body:unknown)=>html`<ha-card class="carte" data-c=${mood}>${body}</ha-card>`;
+/** A card that starts with its advice. `see`: its figures open their history; not on a folded tile, where a tap unfolds.
+ *  « Rien à faire » can be left out, a gesture or a problem never. */
+function headed(top:Top,a:Advice|null,where:string|null,of:View|undefined,look:Look,acts:Acts,see:boolean,body:unknown):TemplateResult {
+  const said:Said|null=!a||(!look.show_calm&&a.subject==='nothing'&&a.gesture==='none')?null:{advice:a,where,see:see&&of&&a.about?source(of,a.about.key):undefined,unit:of?.observations?.voc?.unit??undefined,
+    wanted:acts.wanted&&a.room?()=>acts.wanted!(a):undefined,noted:noted(a,acts)};
+  return html`<ha-card class="carte entete">${crest(top,said,tone(a))}${body}</ha-card>`;
+}
 const small=(mood:string,body:unknown)=>html`<ha-card class="carte mini" data-c=${mood}><div class="un">${body}</div></ha-card>`;
 
 // ---- One room ----
@@ -120,8 +126,6 @@ function know(v:View,look:Look,now:Date,acts:Acts,beside=false):Block|null {
     volume:()=>v.volume.length?line(icon('link'),t('Même air que'),v.volume.map(p=>p.title).join(', ')):nothing});
   return list.length?{name:t('À savoir'),brief:v.openings.open.length?v.openings.open.join(', '):v.openings.total?v.openings.total>1?t('fenêtres fermées'):t('fenêtre fermée'):v.outdoor==null?'':t('{v} °C dehors',{v:number(v.outdoor)}),body:lines(list)}:null;
 }
-/** The advice; « Rien à faire » can be left out, a gesture or a problem never. */
-const advised=(a:Advice,where:string|null,look:Look,acts:Acts):Piece=>!look.show_calm&&a.subject==='nothing'&&a.gesture==='none'?nothing:banner(a,where,acts);
 function roomParts(v:View,look:Look,acts:Acts,now:Date):Piece[] {
   const shown=look.sections,parts:Record<string,()=>Block|null>={why:()=>why(v,look,acts),night:()=>night(v,look),today:()=>today(v,look,now),week:()=>week(v,look),
     know:()=>know(v,look,now,acts,shown.includes('why')&&look.measures.includes('humidity'))};
@@ -129,15 +133,19 @@ function roomParts(v:View,look:Look,acts:Acts,now:Date):Piece[] {
   const order=look.night_first&&v.night&&now.getHours()<12&&shown.includes('night')?['night',...shown.filter(s=>s!=='night')]:shown;
   return order.map(s=>inside(s,parts[s]?.()??null,look,acts));
 }
-export const room=(v:View,title:string,look:Look,acts:Acts,now:Date)=>card(tone(v.advice),html`${roomTop(v,title,look,range(v))}${advised(v.advice,elsewhere(v),look,acts)}${roomParts(v,look,acts,now)}`);
+/** A room's own top. Its temperature is written once: in the ring when it is what bothers, else beside the name. */
+function roomCard(v:View,title:string,look:Look,acts:Acts,see:boolean,body:unknown):TemplateResult {
+  const a=v.advice,degrees=temperatureOf(v),shown=a.about?.key==='temperature'&&a.about.room===v.entry_id&&(look.show_calm||a.subject!=='nothing');
+  return headed({title,reading:look.show_temperature&&degrees!==null&&!shown?{value:degrees,see:see?source(v,'temperature'):undefined}:null,
+    level:look.show_level?state(v.level,see?entity(v.entities?.level):undefined):nothing,aside:look.show_range?range(v):''},a,elsewhere(v),a.about?.room===v.entry_id?v:undefined,look,acts,see,body);
+}
+export const room=(v:View,title:string,look:Look,acts:Acts,now:Date)=>roomCard(v,title,look,acts,true,roomParts(v,look,acts,now));
 /** The small bar under a tile: a tap unfolds it. */
 const grip=html`<span class="poignee" aria-hidden="true"></span>`;
-/** `see`: its figures open their history; not on a folded tile, where a tap unfolds. */
-const roomTop=(v:View,title:string,look:Look,under:string,see=true)=>head(title,look.show_level?state(v.level,see?entity(v.entities?.level):undefined):nothing,look.show_temperature?temperatureOf(v):null,look.show_range?under:'',see?source(v,'temperature'):undefined);
 /** The one line under a room's name: the gesture when there is one, else its state. */
 const saidOf=(v:View)=>acting(v.advice)&&(!v.advice.room||v.advice.room===v.entry_id)?`${say(v.advice.title)} · ${say(v.level.state)}`:say(v.level.state);
 /** `open`: unfolded with its parts, null when it does not unfold. */
-export const tile=(v:View,title:string,look:Look,acts:Acts,now:Date,open:boolean|null)=>card(tone(v.advice),html`${roomTop(v,title,look,v.level.cause&&!['cold','hot'].includes(v.level.cause)?say(v.level.measure):range(v),open===true)}${advised(v.advice,elsewhere(v),look,acts)}${open===null?nothing:grip}${open?roomParts(v,look,acts,now):nothing}`);
+export const tile=(v:View,title:string,look:Look,acts:Acts,now:Date,open:boolean|null)=>roomCard(v,title,look,acts,open===true,html`${open===null?nothing:grip}${open?roomParts(v,look,acts,now):nothing}`);
 /** One line: the bars, the words, then the figures chosen, the first one large. */
 const single=(mood:string,level:number|null,title:string,said:string,values:TemplateResult[],look:Look)=>small(mood,html`${look.show_level?bars(level):nothing}<p><b>${title}</b>${look.mini_words?html`<small>${said}</small>`:nothing}</p>${values.length?html`<span class="vals">${values}</span>`:nothing}`);
 const val=(x:string)=>html`<span class="val">${x}</span>`;
@@ -223,27 +231,27 @@ const indoor=(rooms:Room[],which:string):number|null=>{
   const found=alive(rooms).filter(v=>which==='home'||v.heated).map(temperatureOf).filter((x):x is number=>x!==null);
   return found.length?found.reduce((a,b)=>a+b,0)/found.length:null;
 };
-/** The large temperature of the home's cards, and what it is. */
-function hero(rooms:Room[],look:Look,see:boolean):[number|null,string,string?] {
+/** The temperature of the home's cards, what it is, and the outside when it is another one. */
+function hero(rooms:Room[],look:Look,see:boolean):Pick<Top,'reading'|'aside'> {
   const out=outdoor(rooms),which=look.hero_temperature;
-  if(which==='none')return [null,''];
-  if(which==='outdoor')return [out,t('dehors'),see?alive(rooms).filter(v=>v.outdoor!=null).map(v=>source(v,'outdoor')).find(x=>x):undefined];
+  if(which==='none')return {};
+  if(which==='outdoor')return {reading:out===null?null:{value:out,of:t('dehors'),see:see?alive(rooms).filter(v=>v.outdoor!=null).map(v=>source(v,'outdoor')).find(x=>x):undefined}};
   const mean=indoor(rooms,which);
-  return [mean,[mean===null?'':which==='home'?t('toute la maison'):t('pièces chauffées'),out===null?'':t('{v} °C dehors',{v:number(out)})].filter(Boolean).join('\n')];
+  return {reading:mean===null?null:{value:mean,of:which==='home'?t('toute la maison'):t('pièces chauffées')},aside:out===null?'':t('{v} °C dehors',{v:number(out)})};
 }
 /** How many airs ask for a gesture: one line for the rooms that share one. */
 const asked=(rooms:Room[])=>new Set(alive(rooms).filter(v=>acting(v.advice)).map(v=>v.advice.room??v.unit)).size;
-function top(rooms:Room[],home:Home,title:string,look:Look,acts:Acts,see=true):TemplateResult {
+function top(rooms:Room[],home:Home,title:string,look:Look,acts:Acts,see:boolean,body:unknown):TemplateResult {
   const n=asked(rooms),a=home.advice;
-  return html`${head(title,n?html`<span class="nw-chip geste">${n>1?t('{n} gestes',{n}):t('1 geste')}</span>`:nothing,...hero(rooms,look,see))}
-    ${a?advised(a,a.place??null,look,acts):html`<p class="nw-say">${t('Aucune pièce ne répond.')}</p>`}`;
+  return headed({title,...hero(rooms,look,see),level:n>1?html`<span class="nw-chip geste">${t('{n} gestes',{n})}</span>`:nothing},a,a?.place??null,alive(rooms).find(v=>v.entry_id===a?.about?.room),look,acts,see,
+    html`${a?nothing:html`<p class="nw-say">${t('Aucune pièce ne répond.')}</p>`}${body}`);
 }
 function homeParts(rooms:Room[],home:Home,look:Look,acts:Acts):Piece[] {
   const parts:Record<string,()=>Block|null>={rooms:()=>roomsBlock(rooms,look,acts),nights:()=>lastNights(rooms,look),week:()=>homeWeekBlock(rooms,home,look)};
   return look.sections.map(s=>inside(s,parts[s]?.()??null,look,acts));
 }
-export const homeCard=(rooms:Room[],home:Home,title:string,look:Look,acts:Acts)=>card(tone(home.advice),html`${top(rooms,home,title,look,acts)}${homeParts(rooms,home,look,acts)}`);
-export const homeTile=(rooms:Room[],home:Home,title:string,look:Look,acts:Acts,open:boolean|null)=>card(tone(home.advice),html`${top(rooms,home,title,look,acts,open===true)}${open===null?nothing:grip}${open?homeParts(rooms,home,look,acts):nothing}`);
+export const homeCard=(rooms:Room[],home:Home,title:string,look:Look,acts:Acts)=>top(rooms,home,title,look,acts,true,homeParts(rooms,home,look,acts));
+export const homeTile=(rooms:Room[],home:Home,title:string,look:Look,acts:Acts,open:boolean|null)=>top(rooms,home,title,look,acts,open===true,html`${open===null?nothing:grip}${open?homeParts(rooms,home,look,acts):nothing}`);
 export function homeList(rooms:Room[],title:string,look:Look,acts:Acts):TemplateResult {
   const b=roomsBlock(rooms,look,acts,title);
   return card('neutral',look.show_title?section(b.name,b.aside??'',b.body,false):b.body);

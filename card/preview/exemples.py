@@ -129,7 +129,7 @@ def home(rooms, *, now=NOON, outdoor=6.0, empty=False, raining=False, gust=None,
             "missing": [], "starting": False, "verdict": {}, "vmc": {"slow": False, "fast": False, "reason": None}, "floor": None})
     week = summary([(r.title, books[r.id].lines(now.date())) for r in rooms])
     return {"version": VIEW_VERSION, "rooms": views, "home": {"advice": home_advice([(v["volume_name"] or v["title"], v["advice"]) for v in views],
-                                                                                 [(v["title"], v["level"]) for v in views]),
+                                                                                 [(v["title"], v["level"], v["advice"]) for v in views]),
                                                           "week": {**week, "words": words.week(week)} if week else None}}
 
 

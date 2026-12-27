@@ -83,8 +83,8 @@ test('a tap opens the full card, except on a card that already shows everything'
 });
 test('the editor saves only what was chosen',()=>{
   const c=cleanConfig({type:'custom:hestia-comfort-card',format:'full',entry_id:'a'});
-  assert.deepEqual(saved(c,{title:'',sections:['why','night','today','week','know'],folded:['night','today','week','know'],tap_action:'none',hold_action:'none',glass_effect:true,animations:true}),c);
-  assert.deepEqual(saved(c,{sections:['know'],glass_effect:false}),{...c,sections:['know'],glass_effect:false});
+  assert.deepEqual(saved(c,{title:'',sections:['why','night','today','week','know'],folded:['night','today','week','know'],tap_action:'none',hold_action:'none',animations:true}),c);
+  assert.deepEqual(saved(c,{sections:['know'],animations:false}),{...c,sections:['know'],animations:false});
   assert.deepEqual(roomChoices([{entry_id:'b',title:'Salon'},{entry_id:'a',title:'Bureau'}]).map(x=>x.label),['Bureau','Salon']);
 });
 
@@ -107,7 +107,7 @@ test('the form keeps the order, and saves the rooms left out, not those kept',()
 
 test('the home says its one advice, then the rooms, the least comfortable first',()=>{
   const {rooms,home}=examples.repas,shown=words(cards.homeCard(rooms,home,'Mon logement',plain('home'),every));
-  assert.match(shown,/1 geste .*Salon Aérez L’air est chargé : 1 620 ppm/);
+  assert.match(shown,/Mon logement 6 °C dehors .*Salon Aérez L’air est chargé : 1 620 ppm .*1 620 ppm/);
   assert.match(shown,/Salon Aérez · inconfortable, air chargé .* Bureau acceptable, un peu frais .* Garage non chauffé, sans niveau .* Et 2 pièces confortables/);
   assert.match(shown,/Chambre nord Air renfermé les trois quarts de la nuit/);
 });
@@ -126,7 +126,7 @@ test('an unheated room has neither level nor scale, and says why',()=>{
 });
 test('what is not measured is said',()=>{assert.match(words(cards.room(room('thermometre','amis'),'x',full({sections:['why']}),acts,now)),/L’air n’est pas mesuré/);});
 test('a room sharing the air of another names the one the advice is about',()=>{
-  assert.match(words(cards.tile(room('partage','cuisine'),'Cuisine',plain('tile'),acts,now,false)),/Confortable .* Salon Aérez/);
+  assert.match(words(cards.tile(room('partage','cuisine'),'Cuisine',plain('tile'),acts,now,false)),/Salon Aérez .* 1 620 ppm .*Confortable/);
 });
 test('« Rien à faire » can be left out, a gesture never',()=>{
   const quiet={show_calm:false},of=(v)=>words(cards.tile(v,'x',{...plain('tile'),...quiet},acts,now,false));
@@ -259,13 +259,13 @@ test('VOC say the sensor’s figure, the room’s usual one and the limit',()=>{
   assert.match(of({value:.42,usual:.2,level:1,unit:'mg/m³'}),/plus que d’habitude, acceptable .*0,42 mg\/m³ .*0,2 d’habitude 0,3/);
   assert.doesNotMatch(of({unit:'VOC index'}),/index/);
 });
-test('the home’s large temperature: outside, the mean of every room, of the heated ones, or none',()=>{
+test('the home’s temperature: outside, the mean of every room, of the heated ones, or none',()=>{
   const at=(id,value,heated=true)=>{const v=room('repas','salon');return {...v,entry_id:id,heated,outdoor:6,level:{...v.level,parts:value===null?{}:{temperature:{level:0,value}}}};};
   const rooms=[at('a',21),at('b',20),at('c',10,false),at('d',null)],home=examples.repas.home;
-  const of=change=>words(cards.homeTile(rooms,home,'Chez moi',lookOf(cleanConfig({format:'home_tile',...change})),acts,null)).slice(0,90);
-  assert.match(of({}),/ 6 °C .*dehors/);
-  assert.match(of({hero_temperature:'home'}),/ 17 °C .*toute la maison 6 °C dehors/);
-  assert.match(of({hero_temperature:'heated',rooms_hidden:['a']}),/ 20,5 °C .*pièces chauffées 6 °C dehors/);
+  const of=change=>words(cards.homeTile(rooms,home,'Chez moi',lookOf(cleanConfig({format:'home_tile',...change})),acts,null));
+  assert.match(of({}),/Chez moi 6 °C dehors/);
+  assert.match(of({hero_temperature:'home'}),/ 17 °C toute la maison .*6 °C dehors/);
+  assert.match(of({hero_temperature:'heated',rooms_hidden:['a']}),/ 20,5 °C pièces chauffées .*6 °C dehors/);
   assert.doesNotMatch(of({hero_temperature:'none'}),/°C|dehors/);
   assert.match(words(cards.homeMini(rooms,home,'Chez moi',lookOf(cleanConfig({format:'home_mini',mini_values:['heated','home']})))),/20,5 °C .*17 °C/);
 });
@@ -291,6 +291,9 @@ test('a tap on a measure opens its own entity; nothing to open, nothing to tap',
   const opens=x=>{const found=[];const walk=x=>{if(Array.isArray(x))x.forEach(walk);else if(x?.strings){x.values.forEach((v,i)=>{if(x.strings[i].endsWith('data-see=')&&typeof v==='string')found.push(v);walk(v);});}};walk(x);return [...new Set(found)];};
   const v=room('fumee','cuisine'),every={...acts,folds:{why:true,today:true,week:true,know:true}};
   assert.deepEqual(opens(cards.room(v,'x',plain('full'),every,now)).sort(),['sensor.cuisine_co2','sensor.cuisine_indoor_humidity','sensor.cuisine_indoor_temperature','sensor.cuisine_niveau','sensor.cuisine_outdoor_temperature','sensor.cuisine_pm25','sensor.cuisine_voc']);
+  // The ring opens its measure, the room's own only.
+  const ringed=x=>opens(cards.room(x,'x',full({sections:['week'],show_temperature:false,show_level:false}),acts,now));
+  assert.deepEqual(ringed(v),['sensor.cuisine_pm25']);assert.deepEqual(ringed(room('partage','cuisine')),[]);
   // A folded tile keeps its tap to unfold.
   assert.deepEqual(opens(cards.tile(v,'x',plain('tile'),acts,now,false)),[]);
   for(const source of [null,'hestia','weather'])assert.deepEqual(opens(cards.piece({...v,observations:{indoor_humidity:{source}}},'x','humidity',plain('humidity'),acts,now)),[]);
@@ -299,4 +302,25 @@ test('several windows unfold, a line each; one alone opens its history',()=>{
   const of=(list,folds={})=>words(cards.piece({...room('repas','salon'),openings:{total:list.length,open:list.filter(w=>w.open).map(w=>w.name),since:null,list}},'x','know',plain('know'),{...acts,folds},now));
   const two=[{entity_id:'binary_sensor.a',name:'Baie',open:true},{entity_id:'binary_sensor.b',name:'Velux',open:false}];
   assert.doesNotMatch(of(two),/Velux/);assert.match(of(two,{windows:true}),/Baie .*ouverte .*Velux .*fermée/);assert.doesNotMatch(of(two.slice(0,1),{windows:true}),/ouverte/);
+});
+test('the advice’s ring shows the measure it is about, a full one when there is none',()=>{
+  const of=(example,id)=>flat(cards.tile(room(example,id),'x',plain('tile'),acts,now,false));
+  // The level's quarter: 1 620 ppm is « inconfortable », in the third one.
+  assert.match(of('repas','salon'),/class="fait" data-tone=2 [^]*<b>1.620<\/b><small>ppm<\/small>/);
+  assert.match(of('fumee','cuisine'),/<b>52<\/b><small>µg\/m³<\/small>/);assert.match(of('humide','nord'),/<b>76<\/b><small>%<\/small>/);
+  for(const [example,id] of [['calme','salon'],['pluie','sud']]){assert.match(of(example,id),/class="tour"/);assert.doesNotMatch(of(example,id),/class="fait"/);}
+  assert.doesNotMatch(of('muets','salon'),/class="tour"|class="fait"/);
+});
+test('a temperature that bothers is written once, in the ring',()=>{
+  const count=(v,change={})=>flat(cards.tile(v,'x',{...plain('tile'),show_range:false,...change},acts,now,false)).split(/<b>28,6(?: °C)?<\/b>/).length-1,hot=room('canicule','salon');
+  assert.equal(count(hot),1);assert.equal(count(hot,{show_calm:false}),1);assert.equal(count(hot,{show_calm:false,show_temperature:false}),0);
+});
+test('the ring’s place follows the level, on the cold side as on the hot one',()=>{
+  const at=(key,value,asleep=false)=>Math.round(parts.placed(key,{level:0,value},asleep)*100)/100;
+  assert.deepEqual([23,20,18,16,26,28,30].map(x=>at('temperature',x)),[0,1,2,3,1,2,3]);assert.deepEqual([17,24].map(x=>at('temperature',x,true)),[1,1]);
+  assert.deepEqual([50,30,70].map(x=>at('humidity',x)),[0,1,1]);
+});
+test('the home’s ring is the one of the room its advice names',()=>{
+  const of=(name,every=examples[name])=>cards.homeCard(every.rooms,every.home,'x',plain('home'),acts);
+  assert.match(flat(of('canicule')),/<b>28,6<\/b><small>°C<\/small>/);assert.match(flat(of('calme')),/class="tour"/);
 });

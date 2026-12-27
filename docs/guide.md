@@ -215,7 +215,7 @@ Sous les cartes, des groupes repliables règlent chaque partie :
 - **Haut de la carte** : le niveau, la température, « Rien à faire ». Un geste à faire reste toujours visible.
 - **Un groupe par partie** : par exemple les mesures de « Pourquoi », sur leur échelle ou en chiffres, ou les pièces de la liste, leur ordre et ce qui s’affiche à droite.
 - **Fonctionnalités** : un appui et un appui long ouvrent la carte complète, une page de votre choix, ou rien.
-- **Visuel et performance** : l’effet verre dépoli et les animations.
+- **Visuel et performance** : les animations.
 
 **Parties repliables** : sur les grandes cartes, un appui sur le titre d’une partie la replie ou la déplie. Repliée, elle garde l’essentiel à côté de son titre. Au départ, « Pourquoi » ou « Vos pièces » est ouvert et le reste est replié ; **Repliées au départ** change ce choix. Une tuile se déplie d’un appui, et un appui long ouvre la carte complète.
 
@@ -223,7 +223,9 @@ Sous les cartes, des groupes repliables règlent chaque partie :
 
 **L’air en anneaux** : CO₂, particules et COV ont chacun leur anneau, coupé en quatre parts, une par niveau. Le même endroit veut dire la même chose sur les trois. Au centre, le moins bon niveau ; une flèche dit si la mesure monte ou baisse depuis une demi-heure. « Voir les seuils » montre les échelles et leurs limites. **Présentation** permet de garder les échelles, ou seulement les chiffres. « Si ça dure » : particules et COV comptent après vingt minutes.
 
-**Température en grand** : sur les cartes du logement, choisissez dehors, la moyenne de toute la maison, celle des pièces chauffées, ou aucune.
+**Le conseil et son anneau** : le haut de la carte prend la couleur du conseil. Bleu, il n’y a rien à faire ; vert, une bonne nouvelle ; orange, un geste utile ; rouge, ça presse ; gris, les capteurs ne répondent pas. L’anneau montre la mesure en cause, sur quatre parts, une par niveau. Plein avec une coche, tout va bien ; plein avec un dessin, aucune mesure n’est en cause, par exemple quand il pleut. Un appui sur l’anneau ouvre l’historique de la mesure. Quand c’est la température qui gêne, elle passe dans l’anneau au lieu d’être à côté du nom.
+
+**Température affichée** : sur les cartes du logement, choisissez dehors, la moyenne de toute la maison, celle des pièces chauffées, ou aucune.
 
 Sans réglage, une carte montre tout ce qui est utile.
 

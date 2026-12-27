@@ -1,6 +1,7 @@
 import {html,LitElement,unsafeCSS,nothing,type PropertyValues,type TemplateResult} from 'lit';
 import {property,state} from 'lit/decorators.js';
 import charte from './ui/hestia-charte.css';
+import crest from './ui/crest.css';
 import style from './ui/cards.css';
 import {icon} from './ui/icons';
 import {LiveView} from './live';
@@ -22,7 +23,7 @@ if(!document.getElementById('hestia-light-fonts')){const style=document.createEl
 
 /** The one card of Hestia Confort: the whole home or a room, in the shape chosen (types.ts FORMATS). */
 export class HestiaComfortCard extends LitElement {
-  static styles=[unsafeCSS(charte),unsafeCSS(style)];
+  static styles=[unsafeCSS(charte),unsafeCSS(crest),unsafeCSS(style)];
   @property({attribute:false}) hass?:HomeAssistant;
   /** Set by Home Assistant in the card editor's preview and while the dashboard is edited. */
   @property({type:Boolean}) preview=false;
@@ -80,7 +81,7 @@ export class HestiaComfortCard extends LitElement {
     const c=this.config,forced=c?.theme==='light'||c?.theme==='dark'?c.theme:undefined;
     this.setAttribute('theme',forced??(this.hass?.themes?.darkMode===false?'light':'dark'));
     if(forced)this.setAttribute('forced',forced);else this.removeAttribute('forced');
-    this.toggleAttribute('flat',c?.glass_effect===false);this.toggleAttribute('still',c?.animations===false);
+    this.toggleAttribute('still',c?.animations===false);
     const dialog=this.renderRoot.querySelector<HTMLDialogElement>('dialog');
     if(this.shown&&dialog&&!dialog.open)dialog.showModal();
   }
