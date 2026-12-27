@@ -2,7 +2,8 @@
 
 The worst of the temperature and the air, never their mean: a mean hid more than half of the uncomfortable moments of
 the simulated homes. The air is the CO₂, plus the fine particles and the VOC when the room measures them. The same
-limits in every home: nothing here is learned nor set room by room. The humidity has its own line, not here.
+limits in every home: nothing here is learned nor set room by room. The humidity is barely felt: « acceptable » at worst, and
+only once it has lasted (engine/journal.py `lasting`), never for a shower.
 """
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -19,9 +20,11 @@ LASTING = timedelta(minutes=20)
 # sensor's index has its own scale.
 VOC_USUAL = 1.5
 # A level left only once the measure is this far on the good side: the word does not flicker on a limit.
-MARGINS = {"temperature": 0.3, "co2": 50, "pm25": 3, "voc": 0.1}
+MARGINS = {"temperature": 0.3, "co2": 50, "pm25": 3, "voc": 0.1, "humidity": 3}
+# The humidity (%) from which a room is too dry or too humid, once it has lasted two hours.
+HUMIDITY, HUMIDITY_LASTING = (30, 70), timedelta(hours=2)
 # On equal levels, the cause said: what a gesture can change first.
-ORDER = ("co2", "pm25", "temperature", "voc")
+ORDER = ("co2", "pm25", "temperature", "voc", "humidity")
 
 
 @dataclass
@@ -57,6 +60,15 @@ def co2_level(value: float, before: int | None = None) -> int:
     return _held(_above(value, CO2), _above(value + MARGINS["co2"], CO2), before)
 
 
+def humidity_side(value: float, before: str | None = None) -> str | None:
+    """« dry », « humid » or None; `before`: the side held until the margin is passed."""
+    low, high = HUMIDITY
+    margin = MARGINS["humidity"]
+    if value > high or (before == "humid" and value > high - margin):
+        return "humid"
+    return "dry" if value < low or (before == "dry" and value < low + margin) else None
+
+
 def pm25_level(value: float) -> int:
     return _above(value, PM25)
 
@@ -78,9 +90,9 @@ def _lasting(memory, part, value, limits, margin, now):
 
 def judge(memory: Memory, now: datetime, *, temperature: float | None = None, co2: float | None = None,
           pm25: float | None = None, voc: float | None = None, voc_usual: float | None = None,
-          asleep: bool = False, heated: bool = True) -> dict:
+          asleep: bool = False, heated: bool = True, humidity: float | None = None, humidity_lasts: str | None = None) -> dict:
     """The room's level now, its cause and each part's own level. A room that is not heated has none; a measure that is
-    not there is said (`unmeasured`), never guessed."""
+    not there is said (`unmeasured`), never guessed. `humidity_lasts`: the side it has been on for two hours."""
     parts = {}
     if temperature is not None:
         level, side = temperature_level(temperature, asleep, memory.levels.get("temperature"))
@@ -92,15 +104,18 @@ def judge(memory: Memory, now: datetime, *, temperature: float | None = None, co
     if voc is not None and voc_usual:
         parts["voc"] = {"level": _lasting(memory, "voc", voc / voc_usual, (VOC_USUAL,), MARGINS["voc"], now),
                         "value": voc, "usual": voc_usual}
+    if humidity is not None:
+        side = humidity_lasts if humidity_lasts and humidity_side(humidity, humidity_lasts) == humidity_lasts else None
+        parts["humidity"] = {"level": int(side is not None), "side": side, "value": humidity}
     memory.levels = {k: p["level"] for k, p in parts.items()}
     unmeasured = [k for k, v in (("temperature", temperature), ("air", co2 if co2 is not None else pm25)) if v is None]
-    if not heated or not parts:
+    if not heated or not set(parts) - {"humidity"}:
         return {"level": None, "word": None, "cause": None, "parts": parts, "unmeasured": unmeasured,
                 "why": "unheated" if not heated else "silent"}
     worst = max(p["level"] for p in parts.values())
     cause = next((k for k in ORDER if k in parts and parts[k]["level"] == worst), None) if worst else None
-    if cause == "temperature":
-        cause = parts["temperature"]["side"]
+    if cause in ("temperature", "humidity"):
+        cause = parts[cause]["side"]
     return {"level": worst, "word": LEVELS[worst], "cause": cause, "parts": parts, "unmeasured": unmeasured, "why": None}
 
 

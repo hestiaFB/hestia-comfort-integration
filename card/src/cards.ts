@@ -38,7 +38,7 @@ const range=(v:View)=>v.today.low==null||v.today.high==null?'':t('{low} à {high
 const temperatureOf=(v:View)=>v.level.parts.temperature?.value??null;
 /** The room's measures on their scales, the one that makes the level first. */
 function why(v:View):Piece {
-  const keys=(['co2','pm25','temperature','voc'] as const).filter(k=>v.level.parts[k]).sort((a,b)=>v.level.parts[b]!.level-v.level.parts[a]!.level);
+  const keys=(['co2','pm25','temperature','humidity','voc'] as const).filter(k=>v.level.parts[k]).sort((a,b)=>v.level.parts[b]!.level-v.level.parts[a]!.level);
   // A room that is not heated has no level: no scale to compare it with.
   if(!keys.length||!v.heated)return nothing;
   const several=keys.length>1;
@@ -56,7 +56,8 @@ function today(v:View,now:Date):Piece {
   return section(t('Aujourd’hui'),t('jusqu’à {hour}',{hour:clock(now.toISOString())}),html`${strip(v.today.strip,t('Niveau de confort de la journée'))}${hours()}`);
 }
 function humidity(v:View):Piece {
-  const h=v.humidity;if(h.value==null)return nothing;
+  // On its scale in « Pourquoi »; a room without a level has no scale.
+  const h=v.humidity;if(h.value==null||(v.heated&&v.level.parts.humidity))return nothing;
   const words:Record<string,string>={very_dry:t('air très sec'),dry:t('air sec'),slightly_dry:t('air un peu sec'),normal:t('normale'),slightly_humid:t('un peu élevée'),humid:t('élevée'),very_humid:t('très élevée')};
   return line(icon('drop'),t('Humidité'),(h.label&&words[h.label])||'',number(h.value,0)+' %');
 }
@@ -68,7 +69,7 @@ function windows(v:View,now:Date):Piece {
 }
 function know(v:View,now:Date):Piece {
   const list=[humidity(v),windows(v,now),v.outdoor==null?nothing:line(icon('temp'),t('Dehors'),'',number(v.outdoor)+' °C'),
-    v.vmc.slow||v.vmc.fast?line(icon('vmc'),t('Ventilation'),v.vmc.fast?t('à faire tourner vite'):t('à faire tourner'),''):nothing,
+    v.vmc.slow||v.vmc.fast||v.vmc.running?line(icon('vmc'),t('Ventilation'),v.vmc.running?t('en marche'):v.vmc.fast?t('à faire tourner vite'):t('à faire tourner'),''):nothing,
     v.volume.length?line(icon('link'),t('Même air que'),v.volume.map(p=>p.title).join(', ')):nothing].filter((x):x is TemplateResult=>x!==nothing);
   return list.length?section(t('À savoir'),'',lines(list)):nothing;
 }

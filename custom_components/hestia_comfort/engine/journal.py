@@ -24,7 +24,7 @@ USUAL_DAYS = 3
 # A week's weak point: this many hours of it at least.
 WEAK_SLOTS = 3 * 60 // SLOT
 UNMEASURED, AWAY = "-", "x"
-CAUSES = {"cold": "f", "hot": "c", "co2": "a", "pm25": "p", "voc": "v"}
+CAUSES = {"cold": "f", "hot": "c", "co2": "a", "pm25": "p", "voc": "v", "humid": "h", "dry": "s"}
 NAMED = {v: k for k, v in CAUSES.items()}
 MOMENTS = ((7, "night"), (12, "morning"), (18, "afternoon"), (22, "evening"), (24, "night"))
 
@@ -44,12 +44,14 @@ class Journal:
         self.voc = dict(saved.get("voc") or {})
         self.nights = list(saved.get("nights") or [])
         self.until = saved.get("until")
+        # The side the humidity has been on for two hours (« humid », « dry »), or None.
+        self.lasting = saved.get("lasting")
         # The slot being filled: (day, index, {measure: (weight, sum)}, away).
         self._now = None
 
     def dump(self) -> dict:
         return {"slots": {d: {str(i): v for i, v in s.items()} for d, s in self.slots.items()}, "days": self.days, "voc": self.voc,
-                "nights": self.nights, "until": self.until}
+                "nights": self.nights, "until": self.until, "lasting": self.lasting}
 
     def usual_voc(self, before: str) -> float | None:
         found = [v for d, v in self.voc.items() if d < before]
@@ -80,14 +82,32 @@ class Journal:
     def put(self, day: str, slot: int, values: list, room: "RoomNights", away: bool = False):
         """A slot known, from the running room or from the history."""
         self.slots.setdefault(day, {})[slot] = values
+        self.lasting = self._lasts(day, slot)
         level, cause = (AWAY, ".") if away else self._judge(day, slot, values, room)
         line = self.days.setdefault(day, [UNMEASURED * PER_DAY, "." * PER_DAY])
         for n, letter in enumerate((level, cause)):
             line[n] = line[n][:slot] + letter + line[n][slot + 1:]
         self.until = max(self.until or "", f"{day} {slot:03d}")
 
+    def _lasts(self, day, slot):
+        """The side of the humidity in every slot of the last two hours; once there, held until the margin is passed."""
+        value = self.slots[day][slot][4]
+        if value is None:
+            return None
+        if self.lasting and levels.humidity_side(value, self.lasting) == self.lasting:
+            return self.lasting
+        side = levels.humidity_side(value)
+        for _ in range(int(levels.HUMIDITY_LASTING / timedelta(minutes=SLOT)) - 1):
+            if side is None:
+                return None
+            day, slot = (day, slot - 1) if slot else (_before(day), PER_DAY - 1)
+            cell = self.slots.get(day, {}).get(slot)
+            if cell is None or cell[4] is None or levels.humidity_side(cell[4]) != side:
+                return None
+        return side
+
     def _judge(self, day, slot, values, room):
-        temperature, co2, pm25, voc, _ = values
+        temperature, co2, pm25, voc, humidity = values
         if not room.heated:
             return UNMEASURED, "."
         # What must last twenty minutes: this slot and the one before.
@@ -104,6 +124,8 @@ class Journal:
             parts["voc"] = (int(min(voc, before[3]) >= levels.VOC_USUAL * usual), "voc")
         if not parts:
             return UNMEASURED, "."
+        if humidity is not None and self.lasting:
+            parts["humidity"] = (1, self.lasting)
         worst = max(n for n, _ in parts.values())
         cause = next(parts[k][1] for k in levels.ORDER if k in parts and parts[k][0] == worst)
         return str(worst), CAUSES[cause] if worst else "."

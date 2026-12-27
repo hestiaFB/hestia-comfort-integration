@@ -99,7 +99,8 @@ def home(rooms, *, now=NOON, outdoor=6.0, empty=False, raining=False, gust=None,
                 part = 1 - back / max(1, r.opened_since) if opened else 0
                 seen.update({k: v + (getattr(r, k) - v) * part for k, v in r.before.items()})
             asleep = nights[r.id].asleep(at.date().isoformat(), (at.hour * 60 + at.minute) // SLOT)
-            judged = levels.judge(memories[r.id], at, **seen, voc_usual=books[r.id].usual_voc(at.date().isoformat()), asleep=asleep, heated=r.heated)
+            judged = levels.judge(memories[r.id], at, **seen, voc_usual=books[r.id].usual_voc(at.date().isoformat()), asleep=asleep, heated=r.heated,
+                                  humidity=r.humidity, humidity_lasts=books[r.id].lasting)
             judged["nobody"] = bool(judged["level"]) and empty
             facts[r.id] = (judged, seen, asleep, Room(
                 r.id, r.title, judged, temperature=seen["temperature"], co2=seen["co2"], pm25=seen["pm25"], heated=r.heated, heating=r.heating, bedroom=r.bedroom,
@@ -151,6 +152,8 @@ def all_examples():
         "canicule": home([Example("salon", "Salon", temperature=28.6, co2=700, humidity=45)], now=NOON.replace(month=7), outdoor=33.0),
         "vent": home([Example("salon", "Salon", co2=1620, **salon)], gust=51.0),
         "tempete": home([Example("salon", "Salon", co2=1620, **salon)], gust=72.0),
+        "humide": home([Example("nord", "Chambre nord", temperature=20.6, co2=690, bedroom=True, night=880, cold=1.0, humidity=76, windows=("Fenêtre nord",)),
+                        Example("bleue", "Chambre bleue", temperature=20.4, co2=640, bedroom=True, humidity=66)]),
         "vide": home([Example("bleue", "Chambre bleue", temperature=17.1, co2=620, bedroom=True), Example("salon", "Salon", **{**salon, "temperature": 17.8})], empty=True),
         "partage": home([Example("salon", "Salon", co2=1620, **salon), others[1]], unit=("Salon · Cuisine", ("salon", "cuisine"))),
         "muets": home([Example("salon", "Salon")]),

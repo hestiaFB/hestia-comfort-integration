@@ -92,7 +92,7 @@ def absolute_humidity(t: float | None, rh: float | None) -> float | None:
     return 6.112 * math.exp(17.67 * t / (t + 243.5)) * rh * 2.1674 / (273.15 + t)
 
 
-# The room's humidity as a state, for « Humidité » and « VMC conseillée »: never part of the comfort level.
+# The room's humidity as a state, for « Humidité » and « VMC conseillée »; the comfort level has its own limits (engine/level.py).
 HUMIDITY = ("normal", "slightly_humid", "humid", "very_humid", "slightly_dry", "dry", "very_dry")
 
 

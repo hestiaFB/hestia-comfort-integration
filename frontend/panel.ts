@@ -566,7 +566,7 @@ export class ComfortSetup extends LitElement {
    {help:html`<p>${t('Le niveau de la pièce est le pire des deux : la température ou l’air. Les limites sont les mêmes partout, il n’y a rien à régler.')}</p><p>${t('CO₂ : repères du HCSP. Particules fines : 15 µg/m³, la moyenne sur 24 h recommandée par l’OMS.')}</p>
    <p><a href=${thresholdSources.co2} target="_blank" rel="noopener noreferrer">HCSP</a> · <a href=${thresholdSources.pm25} target="_blank" rel="noopener noreferrer">OMS</a></p>`})}
   ${this.selected('indoor_humidity').length?listSection(t('Repères'),[listRow({label,value:numberField({label,value:st.humidity_high,unit:'%',dflt:60,step:1,set:v=>this.draft={...this.draft!,settings:{...this.draft!.settings,humidity_high:v??60}}})})],
-   {help:html`<p>${t('L’ADEME conseille 40 à 60 %. L’humidité est montrée à part : elle ne change pas le niveau de confort.')}</p><p><a href=${thresholdSources.humidity} target="_blank" rel="noopener noreferrer">ADEME</a></p>`}):nothing}`;}
+   {help:html`<p>${t('L’ADEME conseille 40 à 60 %. L’humidité compte peu : « acceptable » au pire, si elle reste deux heures au-dessus de 70 % ou sous 30 %.')}</p><p><a href=${thresholdSources.humidity} target="_blank" rel="noopener noreferrer">ADEME</a></p>`}):nothing}`;}
  private wizard(){const d=this.draft!,creating=!this.entryId,at=roomOrder.indexOf(this.stage);
   const tabs=creating?createSections:roomSections.filter(x=>x.stage!==7||this.lights().mode==='rooms');
   const content=this.stage===0?this.measuresTab()

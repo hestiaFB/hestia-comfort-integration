@@ -547,6 +547,9 @@ def nothing(unit: Unit, out: Outside, m: Memory | None = None) -> dict:
                 line = {k: line[k] + " " + v for k, v in both(why).items()}
     elif cause == "pm25":
         line = both(N_("Il y a de la fumée : {v} µg/m³ de particules."), v=round(parts["pm25"]["value"]))
+    elif cause in ("humid", "dry"):
+        line = both(N_("L’air est très humide depuis plus de deux heures : {v} %.") if cause == "humid"
+                    else N_("L’air est très sec depuis plus de deux heures : {v} %."), v=round(parts["humidity"]["value"]))
     else:
         line = both(N_("Des odeurs, plus que d’habitude."))
     return advice(9, "nothing", "none", "calm", title, line, room=room.id)

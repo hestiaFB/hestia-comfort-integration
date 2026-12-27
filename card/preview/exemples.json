@@ -104,6 +104,11 @@
        "level": 1,
        "value": 1240.0
       },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 52
+      },
       "temperature": {
        "level": 0,
        "side": null,
@@ -331,6 +336,11 @@
        "level": 0,
        "value": 690
       },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 52
+      },
       "temperature": {
        "level": 0,
        "side": null,
@@ -501,6 +511,11 @@
        "level": 0,
        "value": 760
       },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 48
+      },
       "temperature": {
        "level": 1,
        "side": "cold",
@@ -670,6 +685,11 @@
       "co2": {
        "level": 0,
        "value": 820
+      },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 50
       },
       "pm25": {
        "level": 0,
@@ -845,6 +865,11 @@
       "co2": {
        "level": 0,
        "value": 640
+      },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 51
       },
       "temperature": {
        "level": 0,
@@ -1105,6 +1130,11 @@
       "co2": {
        "level": 0,
        "value": 690
+      },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 58
       },
       "temperature": {
        "level": 0,
@@ -1421,6 +1451,11 @@
        "level": 0,
        "value": 700
       },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 45
+      },
       "temperature": {
        "level": 2,
        "side": "hot",
@@ -1639,6 +1674,11 @@
        "level": 0,
        "value": 780
       },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 55
+      },
       "pm25": {
        "level": 2,
        "value": 52
@@ -1777,6 +1817,591 @@
        "fr": "Très bien"
       },
       null
+     ]
+    }
+   }
+  ],
+  "version": 2
+ },
+ "humide": {
+  "home": {
+   "advice": {
+    "gesture": "none",
+    "kicker": {
+     "en": "Now",
+     "fr": "Maintenant"
+    },
+    "line": {
+     "en": "Every room is comfortable or acceptable.",
+     "fr": "Toutes les pièces sont confortables ou acceptables."
+    },
+    "mood": "calm",
+    "note": null,
+    "place": null,
+    "rank": 9,
+    "room": null,
+    "subject": "nothing",
+    "title": {
+     "en": "Nothing to do",
+     "fr": "Rien à faire"
+    },
+    "wanted": false
+   },
+   "week": {
+    "hours": 315,
+    "letter": "B",
+    "score": 84,
+    "shares": [
+     46,
+     54,
+     0,
+     0
+    ],
+    "weak": {
+     "cause": "humid",
+     "moment": "night",
+     "room": "Chambre nord"
+    },
+    "words": [
+     {
+      "en": "Good overall",
+      "fr": "Bien, dans l’ensemble"
+     },
+     {
+      "en": "The weak point: the humidity, Chambre nord, at night.",
+      "fr": "Le point faible : l’humidité, Chambre nord, la nuit."
+     }
+    ]
+   }
+  },
+  "rooms": [
+   {
+    "advice": {
+     "gesture": "none",
+     "kicker": {
+      "en": "Now",
+      "fr": "Maintenant"
+     },
+     "line": {
+      "en": "The air has been very humid for over two hours: 76%.",
+      "fr": "L’air est très humide depuis plus de deux heures : 76 %."
+     },
+     "mood": "calm",
+     "note": null,
+     "rank": 9,
+     "room": "nord",
+     "subject": "nothing",
+     "title": {
+      "en": "Nothing to do",
+      "fr": "Rien à faire"
+     },
+     "wanted": false
+    },
+    "area_id": "nord",
+    "asleep": false,
+    "bedroom": true,
+    "computed_at": "2026-12-20T13:20:00+00:00",
+    "entry_id": "nord",
+    "floor": null,
+    "heated": true,
+    "humidity": {
+     "label": "humid",
+     "value": 76
+    },
+    "inherited": {},
+    "level": {
+     "cause": "humid",
+     "level": 1,
+     "measure": {
+      "en": "76%",
+      "fr": "76 %"
+     },
+     "nobody": false,
+     "parts": {
+      "co2": {
+       "level": 0,
+       "value": 690
+      },
+      "humidity": {
+       "level": 1,
+       "side": "humid",
+       "value": 76
+      },
+      "temperature": {
+       "level": 0,
+       "side": null,
+       "value": 20.6
+      }
+     },
+     "state": {
+      "en": "acceptable, very humid air",
+      "fr": "acceptable, air très humide"
+     },
+     "unmeasured": [],
+     "why": null,
+     "word": "acceptable"
+    },
+    "missing": [],
+    "night": {
+     "cause": "humid",
+     "co2": 851.1,
+     "day": "2026-12-20",
+     "from": "22:00",
+     "humidity": 76.0,
+     "letter": "B",
+     "score": 70,
+     "share": 1.0,
+     "strip": "111111111111111111111111111111111111111111111111111111",
+     "strong": false,
+     "temperature": 19.7,
+     "temperature_level": 0,
+     "to": "07:00",
+     "unmeasured": [],
+     "words": [
+      {
+       "en": "Very humid air all night",
+       "fr": "Air très humide toute la nuit"
+      },
+      {
+       "en": "The temperature was good, 19.7 °C.",
+       "fr": "La température était bonne, 19,7 °C."
+      }
+     ]
+    },
+    "nights": [
+     {
+      "cause": "humid",
+      "co2": 851.1,
+      "day": "2026-12-20",
+      "letter": "B",
+      "strong": false,
+      "temperature": 19.7
+     },
+     {
+      "cause": "humid",
+      "co2": 851.1,
+      "day": "2026-12-19",
+      "letter": "B",
+      "strong": false,
+      "temperature": 19.7
+     },
+     {
+      "cause": "humid",
+      "co2": 853.3,
+      "day": "2026-12-18",
+      "letter": "B",
+      "strong": false,
+      "temperature": 19.7
+     },
+     {
+      "cause": "humid",
+      "co2": 851.1,
+      "day": "2026-12-17",
+      "letter": "B",
+      "strong": false,
+      "temperature": 19.7
+     },
+     {
+      "cause": "humid",
+      "co2": 851.1,
+      "day": "2026-12-16",
+      "letter": "B",
+      "strong": false,
+      "temperature": 19.7
+     },
+     {
+      "cause": "humid",
+      "co2": 853.3,
+      "day": "2026-12-15",
+      "letter": "B",
+      "strong": false,
+      "temperature": 19.7
+     },
+     {
+      "cause": "humid",
+      "co2": 851.1,
+      "day": "2026-12-14",
+      "letter": "B",
+      "strong": false,
+      "temperature": 19.7
+     },
+     {
+      "cause": "humid",
+      "co2": 880.0,
+      "day": "2026-12-13",
+      "letter": "B",
+      "strong": false,
+      "temperature": 19.6
+     }
+    ],
+    "observations": {
+     "co2": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.nord_co2",
+      "unit": null,
+      "value": 690
+     },
+     "indoor_humidity": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.nord_indoor_humidity",
+      "unit": null,
+      "value": 76
+     },
+     "indoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.nord_indoor_temperature",
+      "unit": null,
+      "value": 20.6
+     }
+    },
+    "openings": {
+     "open": [],
+     "since": "2026-12-20T11:40:00+00:00",
+     "total": 1
+    },
+    "outdoor": 6.0,
+    "starting": false,
+    "title": "Chambre nord",
+    "today": {
+     "high": 20.6,
+     "low": 19.6,
+     "strip": "11111111111111111111111111111111111111111111111111111111111111111111111111111111----------------------------------------------------------------"
+    },
+    "unit": "nord",
+    "verdict": {},
+    "version": 2,
+    "vmc": {
+     "fast": false,
+     "reason": null,
+     "slow": false
+    },
+    "volume": [],
+    "volume_name": null,
+    "week": {
+     "days": [
+      {
+       "day": "2026-12-14",
+       "strip": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+       "day": "2026-12-15",
+       "strip": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+       "day": "2026-12-16",
+       "strip": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+       "day": "2026-12-17",
+       "strip": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+       "day": "2026-12-18",
+       "strip": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+       "day": "2026-12-19",
+       "strip": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+       "day": "2026-12-20",
+       "strip": "11111111111111111111111111111111111111111111111111111111111111111111111111111111----------------------------------------------------------------"
+      }
+     ],
+     "hours": 157,
+     "letter": "B",
+     "score": 70,
+     "shares": [
+      0,
+      100,
+      0,
+      0
+     ],
+     "weak": {
+      "cause": "humid",
+      "moment": "night",
+      "room": "Chambre nord"
+     },
+     "words": [
+      {
+       "en": "Good overall",
+       "fr": "Bien, dans l’ensemble"
+      },
+      {
+       "en": "The weak point: the humidity, Chambre nord, at night.",
+       "fr": "Le point faible : l’humidité, Chambre nord, la nuit."
+      }
+     ]
+    }
+   },
+   {
+    "advice": {
+     "gesture": "none",
+     "kicker": {
+      "en": "Now",
+      "fr": "Maintenant"
+     },
+     "line": {
+      "en": "The temperature and the air are good.",
+      "fr": "La température et l’air sont bons."
+     },
+     "mood": "calm",
+     "note": null,
+     "rank": 9,
+     "room": "bleue",
+     "subject": "nothing",
+     "title": {
+      "en": "Nothing to do",
+      "fr": "Rien à faire"
+     },
+     "wanted": false
+    },
+    "area_id": "bleue",
+    "asleep": false,
+    "bedroom": true,
+    "computed_at": "2026-12-20T13:20:00+00:00",
+    "entry_id": "bleue",
+    "floor": null,
+    "heated": true,
+    "humidity": {
+     "label": "humid",
+     "value": 66
+    },
+    "inherited": {},
+    "level": {
+     "cause": null,
+     "level": 0,
+     "measure": {
+      "en": "20.4 °C",
+      "fr": "20,4 °C"
+     },
+     "nobody": false,
+     "parts": {
+      "co2": {
+       "level": 0,
+       "value": 640
+      },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 66
+      },
+      "temperature": {
+       "level": 0,
+       "side": null,
+       "value": 20.4
+      }
+     },
+     "state": {
+      "en": "comfortable",
+      "fr": "confortable"
+     },
+     "unmeasured": [],
+     "why": null,
+     "word": "comfortable"
+    },
+    "missing": [],
+    "night": {
+     "cause": null,
+     "co2": 780.0,
+     "day": "2026-12-20",
+     "from": "22:00",
+     "humidity": 66.0,
+     "letter": "A",
+     "score": 100,
+     "share": 0.0,
+     "strip": "000000000000000000000000000000000000000000000000000000",
+     "strong": false,
+     "temperature": 20.4,
+     "temperature_level": 0,
+     "to": "07:00",
+     "unmeasured": [],
+     "words": [
+      {
+       "en": "Fresh air, good temperature",
+       "fr": "Air frais, bonne température"
+      },
+      {
+       "en": "20.4 °C on average.",
+       "fr": "20,4 °C en moyenne."
+      }
+     ]
+    },
+    "nights": [
+     {
+      "cause": null,
+      "co2": 780.0,
+      "day": "2026-12-20",
+      "letter": "A",
+      "strong": false,
+      "temperature": 20.4
+     },
+     {
+      "cause": null,
+      "co2": 780.0,
+      "day": "2026-12-19",
+      "letter": "A",
+      "strong": false,
+      "temperature": 20.4
+     },
+     {
+      "cause": null,
+      "co2": 782.2,
+      "day": "2026-12-18",
+      "letter": "A",
+      "strong": false,
+      "temperature": 20.4
+     },
+     {
+      "cause": null,
+      "co2": 780.0,
+      "day": "2026-12-17",
+      "letter": "A",
+      "strong": false,
+      "temperature": 20.4
+     },
+     {
+      "cause": null,
+      "co2": 780.0,
+      "day": "2026-12-16",
+      "letter": "A",
+      "strong": false,
+      "temperature": 20.4
+     },
+     {
+      "cause": null,
+      "co2": 782.2,
+      "day": "2026-12-15",
+      "letter": "A",
+      "strong": false,
+      "temperature": 20.4
+     },
+     {
+      "cause": null,
+      "co2": 780.0,
+      "day": "2026-12-14",
+      "letter": "A",
+      "strong": false,
+      "temperature": 20.4
+     },
+     {
+      "cause": null,
+      "co2": 800.0,
+      "day": "2026-12-13",
+      "letter": "A",
+      "strong": false,
+      "temperature": 20.4
+     }
+    ],
+    "observations": {
+     "co2": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.bleue_co2",
+      "unit": null,
+      "value": 640
+     },
+     "indoor_humidity": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.bleue_indoor_humidity",
+      "unit": null,
+      "value": 66
+     },
+     "indoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.bleue_indoor_temperature",
+      "unit": null,
+      "value": 20.4
+     }
+    },
+    "openings": {
+     "open": [],
+     "since": null,
+     "total": 0
+    },
+    "outdoor": 6.0,
+    "starting": false,
+    "title": "Chambre bleue",
+    "today": {
+     "high": 20.4,
+     "low": 19.8,
+     "strip": "00000000000000000000000000000000000000000011111111111100000000000000000000000000----------------------------------------------------------------"
+    },
+    "unit": "bleue",
+    "verdict": {},
+    "version": 2,
+    "vmc": {
+     "fast": false,
+     "reason": null,
+     "slow": false
+    },
+    "volume": [],
+    "volume_name": null,
+    "week": {
+     "days": [
+      {
+       "day": "2026-12-14",
+       "strip": "000000000000000000000000000000000000000000111111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+       "day": "2026-12-15",
+       "strip": "000000000000000000000000000000000000000000111111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+       "day": "2026-12-16",
+       "strip": "000000000000000000000000000000000000000000111111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+       "day": "2026-12-17",
+       "strip": "000000000000000000000000000000000000000000111111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+       "day": "2026-12-18",
+       "strip": "000000000000000000000000000000000000000000111111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+       "day": "2026-12-19",
+       "strip": "000000000000000000000000000000000000000000111111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+       "day": "2026-12-20",
+       "strip": "00000000000000000000000000000000000000000011111111111100000000000000000000000000----------------------------------------------------------------"
+      }
+     ],
+     "hours": 157,
+     "letter": "A",
+     "score": 97,
+     "shares": [
+      91,
+      9,
+      0,
+      0
+     ],
+     "weak": {
+      "cause": "cold",
+      "moment": "morning",
+      "room": "Chambre bleue"
+     },
+     "words": [
+      {
+       "en": "Very good",
+       "fr": "Très bien"
+      },
+      {
+       "en": "The weak point: the cold, Chambre bleue, in the morning.",
+       "fr": "Le point faible : le froid, Chambre bleue, le matin."
+      }
      ]
     }
    }
@@ -2207,6 +2832,11 @@
        "level": 2,
        "value": 1620
       },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 52
+      },
       "temperature": {
        "level": 0,
        "side": null,
@@ -2384,6 +3014,11 @@
       "co2": {
        "level": 0,
        "value": 820
+      },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 50
       },
       "pm25": {
        "level": 0,
@@ -2874,6 +3509,11 @@
        "level": 0,
        "value": 760
       },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 48
+      },
       "temperature": {
        "level": 1,
        "side": "cold",
@@ -3098,6 +3738,11 @@
       "co2": {
        "level": 0,
        "value": 790.0
+      },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 52
       },
       "temperature": {
        "level": 0,
@@ -3332,6 +3977,11 @@
        "level": 2,
        "value": 1620
       },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 52
+      },
       "temperature": {
        "level": 0,
        "side": null,
@@ -3502,6 +4152,11 @@
        "level": 0,
        "value": 760
       },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 48
+      },
       "temperature": {
        "level": 1,
        "side": "cold",
@@ -3671,6 +4326,11 @@
       "co2": {
        "level": 0,
        "value": 820
+      },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 50
       },
       "pm25": {
        "level": 0,
@@ -3846,6 +4506,11 @@
       "co2": {
        "level": 0,
        "value": 640
+      },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 51
       },
       "temperature": {
        "level": 0,
@@ -4106,6 +4771,11 @@
       "co2": {
        "level": 0,
        "value": 690
+      },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 58
       },
       "temperature": {
        "level": 0,
@@ -4519,6 +5189,11 @@
        "level": 0,
        "value": 690
       },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 58
+      },
       "temperature": {
        "level": 0,
        "side": null,
@@ -4778,6 +5453,11 @@
       "co2": {
        "level": 0,
        "value": 640
+      },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 51
       },
       "temperature": {
        "level": 0,
@@ -5099,6 +5779,11 @@
       "co2": {
        "level": 2,
        "value": 1620
+      },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 52
       },
       "temperature": {
        "level": 0,
@@ -5630,6 +6315,11 @@
        "level": 2,
        "value": 1620
       },
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 52
+      },
       "temperature": {
        "level": 0,
        "side": null,
@@ -6103,6 +6793,11 @@
      },
      "nobody": true,
      "parts": {
+      "humidity": {
+       "level": 0,
+       "side": null,
+       "value": 52
+      },
       "temperature": {
        "level": 2,
        "side": "cold",

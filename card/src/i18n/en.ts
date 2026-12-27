@@ -102,6 +102,7 @@ export const EN:Record<string,string>={
  'Format':'Format',
  'Confortable':'Comfortable',
  'Personne':'Nobody there',
+ 'Sec':'Dry','Agréable':'Pleasant','Humide':'Humid','en marche':'running',
  'Acceptable':'Acceptable',
  'Inconfortable':'Uncomfortable',
  'Très inconfortable':'Very uncomfortable',

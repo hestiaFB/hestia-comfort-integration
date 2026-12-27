@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntries, ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant, State
 from homeassistant.helpers import area_registry as ar, floor_registry as fr, device_registry as dr, entity_registry as er
 from custom_components.hestia_comfort.config_flow import ComfortOptionsFlow, ComfortConfigFlow
 from custom_components.hestia_comfort.coordinator import ComfortCoordinator
@@ -92,6 +92,32 @@ class AdapterTests(AdapterFixture):
         coordinator.data = await self.view(coordinator)
         self.assertIn("night", room_keys(coordinator)["sensor"])
         self.assertIsNone(ComfortSensor(coordinator, self.entry, "night").native_value)
+
+    async def test_since_when_a_window_is_closed_survives_a_restart(self):
+        from custom_components.hestia_comfort import coordinator as module, recorder_history
+        now = dt_util.utcnow().replace(microsecond=0)
+        def rows(*states):
+            return [recorder_history.Row(now - timedelta(hours=h), now - timedelta(hours=h), s, {}) for h, s in states]
+        with patch.object(recorder_history, "read", return_value={
+                "a": rows((9, "off"), (8, "on"), (6, "off"), (1, "unavailable"), (0, "off")), "b": rows((240, "off"), (1, "unknown"), (0, "off")), "c": rows((3, "unavailable"))}):
+            found = module.history_windows(self.hass, now, ["a", "b", "c"])
+        self.assertEqual(found, {"a": ("off", now - timedelta(hours=6)), "b": ("off", None)})
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        self.assertIsNone((await self.view(coordinator))["openings"]["since"])
+        coordinator.window_since = {"binary_sensor.window": found["a"]}
+        self.assertEqual((await self.view(coordinator))["openings"]["since"], (now - timedelta(hours=6)).isoformat())
+        # Opened then closed again: the state's own hour is the true one.
+        for old, new in (("off", "on"), ("on", "off")):
+            self.hass.states.async_set("binary_sensor.window", new)
+            await coordinator._changed(Event("state_changed", {"entity_id": "binary_sensor.window", "old_state": State("binary_sensor.window", old), "new_state": State("binary_sensor.window", new)}))
+        self.assertNotIn("binary_sensor.window", coordinator.window_since)
+
+    async def test_a_vmc_that_runs_is_said(self):
+        self.hass.config_entries._entries[self.entry.entry_id] = self.entry
+        self.hass.config_entries.async_update_entry(self.entry, options={"sources": {**self.entry.data["sources"], "ventilation": "switch.vmc"}})
+        self.assertFalse((await self.view())["vmc"]["running"])
+        self.hass.states.async_set("switch.vmc", "on")
+        self.assertTrue((await self.view())["vmc"]["running"])
 
     async def test_an_empty_room_keeps_its_level_and_says_nobody(self):
         self.hass.states.async_set("sensor.inside", "17.1", {"unit_of_measurement": "°C", "device_class": "temperature"})

@@ -43,7 +43,8 @@ LEVEL_WORDS = (N_("confortable"), N_("acceptable"), N_("inconfortable"), N_("tr�
 # What makes a room less comfortable, by level: said after the word (« acceptable, un peu frais »).
 CAUSES = {"cold": (N_("un peu frais"), N_("froid"), N_("très froid")), "hot": (N_("un peu chaud"), N_("chaud"), N_("très chaud")),
           "co2": (N_("air un peu chargé"), N_("air chargé"), N_("air très chargé")),
-          "pm25": (N_("un peu de fumée"), N_("fumée"), N_("beaucoup de fumée")), "voc": (N_("odeurs"),) * 3}
+          "pm25": (N_("un peu de fumée"), N_("fumée"), N_("beaucoup de fumée")), "voc": (N_("odeurs"),) * 3,
+          "humid": (N_("air très humide"),) * 3, "dry": (N_("air très sec"),) * 3}
 
 
 def state(level: dict) -> dict:
@@ -63,13 +64,14 @@ def state(level: dict) -> dict:
 def measure(level: dict) -> dict | None:
     """The measure that goes with the state: the one that makes it, else the temperature."""
     parts = level["parts"]
-    key = level["cause"] if level["cause"] in parts else "temperature"
+    key = level["cause"] if level["cause"] in parts else "humidity" if level["cause"] in ("humid", "dry") else "temperature"
     if key not in parts:
         key = next(iter(parts), None)
     if key is None:
         return None
     value = parts[key]["value"]
     return (both("{v} °C", v=float(round(value, 1))) if key == "temperature" else both("{v} ppm", v=ppm(value)) if key == "co2"
+            else both(N_("{v} %"), v=round(value)) if key == "humidity"
             else both("{v} µg/m³", v=round(value)) if key == "pm25" else both(N_("plus que d’habitude")))
 
 
@@ -78,7 +80,8 @@ SHARES = ((0.9, N_("toute la nuit")), (0.7, N_("les trois quarts de la nuit")), 
           (0.42, N_("la moitié de la nuit")), (0.29, N_("un tiers de la nuit")), (0.18, N_("un quart de la nuit")), (0, N_("une partie de la nuit")))
 NIGHT_CAUSES = {"cold": (N_("Un peu frais {part}"), N_("Trop froid {part}")), "hot": (N_("Un peu chaud {part}"), N_("Trop chaud {part}")),
                 "co2": (N_("Air un peu chargé {part}"), N_("Air renfermé {part}")), "pm25": (N_("Un peu de fumée {part}"), N_("De la fumée {part}")),
-                "voc": (N_("Des odeurs {part}"), N_("Des odeurs {part}"))}
+                "voc": (N_("Des odeurs {part}"), N_("Des odeurs {part}")),
+                "humid": (N_("Air très humide {part}"),) * 2, "dry": (N_("Air très sec {part}"),) * 2}
 
 
 def night(record: dict) -> tuple[dict, dict | None]:
@@ -101,7 +104,7 @@ def night(record: dict) -> tuple[dict, dict | None]:
 
 
 MOMENTS = {"night": N_("la nuit"), "morning": N_("le matin"), "afternoon": N_("l’après-midi"), "evening": N_("le soir")}
-WEEK_CAUSES = {"cold": N_("le froid"), "hot": N_("la chaleur"), "co2": N_("l’air chargé"), "pm25": N_("la fumée"), "voc": N_("les odeurs")}
+WEEK_CAUSES = {"cold": N_("le froid"), "hot": N_("la chaleur"), "co2": N_("l’air chargé"), "pm25": N_("la fumée"), "voc": N_("les odeurs"), "humid": N_("l’humidité"), "dry": N_("l’air sec")}
 WEEKS = {"A": N_("Très bien"), "B": N_("Bien, dans l’ensemble"), "C": N_("Moyen"), "D": N_("Souvent inconfortable"), "E": N_("Presque toujours inconfortable")}
 
 

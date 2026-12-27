@@ -27,6 +27,19 @@ class Level(unittest.TestCase):
         self.assertEqual(co2_level(1449, 2), 1)
         self.assertEqual(co2_level(400, 3), 0)
 
+    def test_the_humidity_counts_little_and_only_once_it_lasts(self):
+        def seen(humidity, lasts=None, temperature=21.0):
+            found = judge(Memory(), NOW, temperature=temperature, co2=600, humidity=humidity, humidity_lasts=lasts)
+            return found["level"], found["cause"]
+        self.assertEqual(seen(85), (0, None))
+        self.assertEqual((seen(85, "humid"), seen(68, "humid"), seen(66, "humid")), ((1, "humid"), (1, "humid"), (0, None)))
+        self.assertEqual((seen(25, "dry"), seen(34, "dry")), ((1, "dry"), (0, None)))
+        self.assertEqual(seen(85, "humid", 17.0), (2, "cold"))
+        self.assertEqual(seen(85, "humid", 19.0), (1, "cold"))
+        self.assertIsNone(judge(Memory(), NOW, humidity=85, humidity_lasts="humid")["level"])
+        found = judge(Memory(), NOW, temperature=21, co2=600, humidity=74.4, humidity_lasts="humid")
+        self.assertEqual((words.state(found)["fr"], words.measure(found)["fr"], words.measure(found)["en"]), ("acceptable, air très humide", "74 %", "74%"))
+
     def test_nobody_is_said_beside_the_level_and_named_last(self):
         found = {**judge(Memory(), NOW, temperature=15.5, co2=600), "nobody": True}
         self.assertEqual(words.state(found)["fr"], "très inconfortable, très froid (personne)")

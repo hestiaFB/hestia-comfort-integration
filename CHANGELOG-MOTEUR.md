@@ -13,6 +13,7 @@ Un nouveau moteur, écrit de zéro. L'ancien apprenait, prévoyait et demandait 
 ### Nouveautés
 
 - Le niveau de confort de chaque pièce : le pire de la température et de l'air. Les mêmes limites partout, rien à apprendre.
+- L'humidité compte dans le niveau quand elle dure deux heures, « acceptable » au pire.
 - « Personne » à côté du niveau quand la pièce est vide. Le niveau ne change ni pour ça, ni pour le mode du thermostat.
 - La note de chaque nuit, dans chaque chambre, et la note de la semaine.
 - « Aérez » regarde le vent et la pluie avant de parler, et « Fermez » ne le contredit pas tant que l'air n'est pas renouvelé.

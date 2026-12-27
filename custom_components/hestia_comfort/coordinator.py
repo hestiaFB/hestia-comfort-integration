@@ -51,6 +51,8 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         self.stop_listeners = set()
         self.started = dt_util.utcnow()
         self.opened_since = {}
+        # window → (its state, since when) as the recorder knows it: a restart gives every state its own hour.
+        self.window_since = None
         # What this room last read of Hestia Weather (weather_link.fingerprint).
         self._weather_seen = None
         # What the VMC remembers between two readings (engine/ventilation.py): its run, its rest, its turbo.
@@ -161,6 +163,8 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         old, new = event.data.get("old_state"), event.data.get("new_state")
         before, after = old.state if old else None, new.state if new else None
         if entity_id in self.windows:
+            if self.window_since and after in ("on", "off") and self.window_since.get(entity_id, (after,))[0] != after:
+                del self.window_since[entity_id]
             if after != "on" or before not in ("on", "off"):
                 self.opened_since.pop(entity_id, None)
             elif before == "off":
@@ -216,7 +220,8 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         night = nights.sleep.asleep(local) or bool(alarm and alarm["night"])
         asleep = nights.bedroom and night
         level = levels.judge(self.level_memory, now, temperature=number("indoor_temperature"), co2=number("co2"), pm25=number("pm25"), voc=number("voc"),
-                             voc_usual=self.journal.usual_voc(local.date().isoformat()), asleep=asleep, heated=self.heated)
+                             voc_usual=self.journal.usual_voc(local.date().isoformat()), asleep=asleep, heated=self.heated,
+                             humidity=number("indoor_humidity"), humidity_lasts=self.journal.lasting)
         outside = self.home.outside(self, readings, now)
         # Said beside a level that is not comfortable; the level itself never changes for it, nor for the thermostat.
         level["nobody"] = bool(level["level"]) and (outside.empty or (not asleep and self.room_vacant(now)))
@@ -240,13 +245,14 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         view["verdict"] = verdict(view, self.home.language)
         # What the VMC should do now (engine/ventilation.py): « VMC conseillée » and « Turbo conseillé ».
         self.air = self._air(readings, night, now)
-        view["vmc"] = ventilation.advise(self.air, self.config, self.vmc_memory, now, self._vmc_running())
+        running = self._vmc_running()
+        view["vmc"] = {**ventilation.advise(self.air, self.config, self.vmc_memory, now, running), "running": any(running)}
         return view
 
     def _opened(self, readings, now):
         """The room's windows as they are shown: how many are open, their names, since when."""
         opened = [e for e in self.windows if readings[f"window:{e}"].value is True]
-        since = [s.last_changed for e in (opened or self.windows) if (s := self.hass.states.get(e))]
+        since = [at for e in (opened or self.windows) if (at := self._since(e))]
         return {"total": len(self.windows), "open": [self.window_name(e) for e in opened],
                 "since": (min(since) if opened else max(since)).isoformat() if since else None}
 
@@ -292,6 +298,7 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
 
     async def _backfill(self):
         """The days before this start, from the recorder: what the journal does not have yet."""
+        await self._read_windows()
         now, tz = dt_util.utcnow(), dt_util.get_default_time_zone()
         start = now - BACKFILL
         if self.journal.until:
@@ -322,6 +329,25 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
                 self.journal.keep_voc(day)
         self._tidy(dt_util.as_local(now).date(), nights)
         await self.async_request_refresh()
+
+    async def _read_windows(self):
+        """Since when each window is as it is: Home Assistant's own hour is the restart's."""
+        found = {}
+        if self.windows:
+            try:
+                from homeassistant.components.recorder import get_instance
+                found = await get_instance(self.hass).async_add_executor_job(partial(history_windows, self.hass, dt_util.utcnow(), list(self.windows)))
+            except Exception:  # noqa: BLE001 - no recorder, or a failed read: the states' own hour is all there is
+                _LOGGER.debug("Recorder history unavailable for the windows", exc_info=True)
+        self.window_since = found
+
+    def _since(self, entity):
+        """When this window took the state it has, None while the history is not read or does not go back that far."""
+        state = self.hass.states.get(entity)
+        if state is None or self.window_since is None:
+            return None
+        kept = self.window_since.get(entity)
+        return kept[1] if kept and kept[0] == state.state else state.last_changed
 
     # ---- Small helpers ----
 
@@ -355,3 +381,17 @@ def history_slots(hass, start, end, wanted, tz):
             return None
     rows = recorder_history.read(hass, start, end, set(wanted.values()))
     return from_history({key: [(r.last_changed, number(r.state)) for r in rows.get(entity, [])] for key, entity in wanted.items()}, start, end, tz)
+
+
+def history_windows(hass, now, entities):
+    """{window: (state, since when or None)} from the recorder (blocking, like history_slots). A restart or a contact lost
+    for a while (« unavailable ») does not count as a change; None: as it is since before the history."""
+    from . import recorder_history
+
+    found = {}
+    for entity, rows in recorder_history.read(hass, now - BACKFILL, now, entities).items():
+        rows = [r for r in rows if r.state in ("on", "off")]
+        if rows:
+            other = next((n for n in range(len(rows) - 1, -1, -1) if rows[n].state != rows[-1].state), None)
+            found[entity] = (rows[-1].state, None if other is None else rows[other + 1].last_changed)
+    return found

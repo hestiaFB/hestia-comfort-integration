@@ -8,6 +8,9 @@ import type {Advice,Level,Part,PartKey,View} from './types';
 export type Piece=TemplateResult|typeof nothing;
 /** The limits of each level (engine/level.py); card/tests/card.test.mjs checks that both say the same. */
 export const COLD={awake:[20,18,16],asleep:[17,15,13]},HOT={awake:[26,28,30],asleep:[24,26,28]},CO2=[1000,1500,2000],PM25=[15,35,75],VOC=1.5;
+/** The humidity's own words: the level only counts it past 70 % or under 30 %, and once it lasts (engine/level.py). */
+export const HUMIDITY=[40,60,70];
+const HUMID=[fr('Sec'),fr('Agréable'),fr('Humide'),fr('Très humide')];
 export const WORDS=[fr('Confortable'),fr('Acceptable'),fr('Inconfortable'),fr('Très inconfortable')];
 const LETTER_TONE:Record<string,number>={A:0,B:0,C:1,D:2,E:3};
 
@@ -40,12 +43,13 @@ export function band(a:Advice,where:string|null,wanted?:()=>void,noted=false):Te
 export const section=(title:string,aside:string,body:unknown,panel=true)=>html`<section class="sec"><div class="t"><h3>${title}</h3><span>${aside}</span></div>${panel?html`<div class="nw-panel">${body}</div>`:body}</section>`;
 
 /** A measure on its scale: the limits, the level of each stretch between two of them, the value in its bubble. */
-function scale(name:string,word:string,limits:number[],tones:number[],value:number,bubble:string,unit:string):TemplateResult {
+/** `words`: what each stretch is called, written in it; the stretch of the pin has its word on the right. */
+function scale(name:string,word:string,limits:number[],tones:(number|string)[],value:number,bubble:string,unit:string,words:string[]=[]):TemplateResult {
   const low=limits[0],high=limits[limits.length-1],at=(v:number)=>100*(v-low)/(high-low),x=Math.max(2,Math.min(98,at(value)));
   let stretch=tones.length-1;while(stretch>0&&value<limits[stretch])stretch--;
   return html`<div class="mesure"><div class="q"><b>${name}</b><span>${word}</span></div>
     <div class="nw-scale" role="img" aria-label="${name} : ${bubble}, ${word}" data-tone=${tones[stretch]}>
-      <div class="nw-scale-lane">${tones.map((tone,i)=>html`<i class="nw-scale-part" data-tone=${tone} style="flex:${limits[i+1]-limits[i]}"></i>`)}</div>
+      <div class="nw-scale-lane">${tones.map((tone,i)=>html`<i class="nw-scale-part" data-tone=${tone} style="flex:${limits[i+1]-limits[i]}">${words[i]&&i!==stretch?html`<span>${words[i]}</span>`:nothing}</i>`)}</div>
       <span class="nw-scale-pin ${x<14?'edge-l':x>86?'edge-r':''}" style="left:${x}%">${bubble}</span><span class="nw-scale-stem" style="left:${x}%"></span><span class="nw-dot" style="left:${x}%"></span>
       ${unit?limits.slice(1,-1).map((v,i,all)=>html`<span class="nw-scale-lb" style="left:${at(v)}%">${number(v)}${i===all.length-1?' '+unit:''}</span>`):nothing}
     </div></div>`;
@@ -61,6 +65,10 @@ export function measure(key:PartKey,v:View):Piece {
   }
   if(key==='co2')return scale('CO₂',said,[400,...CO2,2600],[0,1,2,3],p.value,number(Math.round(p.value/10)*10)+' ppm','ppm');
   if(key==='pm25')return scale(t('Particules'),said,[0,...PM25,100],[0,1,2,3],p.value,number(p.value,0)+' µg/m³','µg/m³');
+  if(key==='humidity'){
+    const words=HUMID.map(w=>t(w)),n=HUMIDITY.filter(x=>p.value>=x).length;
+    return scale(t('Humidité'),p.level?`${words[n].toLowerCase()}, ${said}`:words[n].toLowerCase(),[15,...HUMIDITY,95],['h0','h1','h2','h3'],p.value,number(p.value,0)+' %','%',words);
+  }
   return scale(t('Odeurs (COV)'),said,[0,VOC,3],[0,1],p.value/(p.usual||1),p.level?t('plus que d’habitude'):t('comme d’habitude'),'');
 }
 

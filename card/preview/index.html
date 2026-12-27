@@ -23,7 +23,7 @@ const hass=home=>({language,themes:{darkMode:dark},user:{is_admin:true},connecti
 customElements.define('home-assistant',class extends HTMLElement{});
 await import('/custom_components/hestia_comfort/frontend/hestia-comfort-card.js');
 const shown=[['repas','home'],['repas','full','salon'],['calme','home'],['reveil','full','nord'],['fumee','full','cuisine'],['refermer','full','salon'],['aeration','tile','salon'],['oubliee','full','bleue'],['pluie','home_tile'],
-  ['thermometre','full','amis'],['canicule','tile','salon'],['partage','full','cuisine'],['vent','tile','salon'],['tempete','tile','salon'],['tempete','home_mini'],['vide','home'],['vide','tile','salon'],['vide','mini','bleue'],['muets','full','salon'],['repas','full','garage'],['repas','nights'],['repas','week','nord'],['repas','air','salon'],['oubliee','temperature','bleue'],
+  ['thermometre','full','amis'],['canicule','tile','salon'],['partage','full','cuisine'],['vent','tile','salon'],['tempete','tile','salon'],['tempete','home_mini'],['humide','full','nord'],['humide','home'],['vide','home'],['vide','tile','salon'],['vide','mini','bleue'],['muets','full','salon'],['repas','full','garage'],['repas','nights'],['repas','week','nord'],['repas','air','salon'],['oubliee','temperature','bleue'],
   ['repas','home_list'],['repas','tile','salon'],['repas','mini','salon'],['calme','mini','bureau'],['pluie','alert','sud'],['repas','home_mini'],['calme','home_mini'],['pluie','home_alert']];
 const only=query.get('only');
 for(const [example,format,entry_id] of shown.filter(s=>!only||s.join('-')===only)){

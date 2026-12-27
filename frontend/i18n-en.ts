@@ -386,7 +386,7 @@ export const PANEL_EN:Record<string,string>={
  "Au pire « acceptable », quand l’indice dépasse nettement l’habitude de la pièce.":"“Acceptable” at worst, when the index is clearly above the room’s habit.",
  "Le niveau de la pièce est le pire des deux : la température ou l’air. Les limites sont les mêmes partout, il n’y a rien à régler.":"The room’s level is the worse of the two: the temperature or the air. The limits are the same everywhere, there is nothing to set.",
  "CO₂ : repères du HCSP. Particules fines : 15 µg/m³, la moyenne sur 24 h recommandée par l’OMS.":"CO₂: marks of the French public health council (HCSP). Fine particles: 15 µg/m³, the 24-hour average recommended by the WHO.",
- "L’ADEME conseille 40 à 60 %. L’humidité est montrée à part : elle ne change pas le niveau de confort.":"The French energy agency (ADEME) advises 40 to 60%. Humidity is shown apart: it does not change the comfort level.",
+ "L’ADEME conseille 40 à 60 %. L’humidité compte peu : « acceptable » au pire, si elle reste deux heures au-dessus de 70 % ou sous 30 %.":"The French energy agency (ADEME) advises 40 to 60%. Humidity counts little: “acceptable” at worst, when it stays above 70% or under 30% for two hours.",
  "Qui est prévenu":"Who is told",
  "Personne":"Nobody",
  "Absence":"Absence",

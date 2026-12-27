@@ -51,6 +51,22 @@ class Nights(unittest.TestCase):
 
 
 class Days(unittest.TestCase):
+    def test_the_humidity_of_two_hours_never_of_a_shower(self):
+        journal = Journal()
+        for slot, value in enumerate([60] * 6 + [90] * 11 + [65] * 3 + [75] * 14 + [68] * 3 + [66] * 2):
+            journal.put("2026-12-20", 60 + slot, [21.0, 600.0, None, None, value], LIVING)
+        line = journal.days["2026-12-20"]
+        self.assertEqual(line[0][60:99], "0" * 31 + "1" * 6 + "0" * 2)
+        self.assertEqual(line[1][91:97], "h" * 6)
+        self.assertIsNone(journal.lasting)
+        # A night too humid is said, and across midnight.
+        damp = Journal()
+        for day, slot in BEDROOM.cells("2026-12-20"):
+            damp.put(day, slot, [19.0, 800.0, None, None, 78.0], BEDROOM)
+        damp.tidy(date(2026, 12, 20), BEDROOM)
+        self.assertEqual((damp.nights[0]["cause"], damp.lasting, Journal(damp.dump()).lasting), ("humid", "humid", "humid"))
+        self.assertTrue(words.night(damp.nights[0])[0]["fr"].startswith("Air très humide"))
+
     def test_kept_through_a_restart(self):
         journal = night()
         again = Journal(json.loads(json.dumps(journal.dump())))

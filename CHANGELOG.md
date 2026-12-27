@@ -16,6 +16,7 @@
 
 - **Le niveau de confort** : confortable, acceptable, inconfortable ou très inconfortable. C'est le pire de la température et de l'air, jamais une moyenne qui cacherait un problème. L'air compte le CO₂, les particules et les odeurs (COV) si la pièce les mesure.
 - « **Personne** » s'affiche à côté du niveau d'une pièce vide qui n'est pas confortable. Le niveau, lui, dit toujours le vrai confort.
+- **L'humidité** a son échelle sur la carte. Elle compte peu dans le niveau : « acceptable » au pire, et seulement si elle reste deux heures au-dessus de 70 % ou sous 30 %. Une douche ne change rien.
 - **La note de la nuit**, de A à E, pour chaque chambre, avec sa cause : « Air renfermé les trois quarts de la nuit ».
 - **Aérer par mauvais temps** : par vent fort, « Aérez » précise que quelques minutes suffisent. En pleine tempête, Confort dit d'attendre. Sous la pluie, il nomme une fenêtre qu'elle n'atteint pas. Il ne dit plus « Aérez » puis « Fermez » aussitôt.
 - **Vous pouvez refermer** : fenêtre ouverte, Confort suit le CO₂ et dit quand l'air est renouvelé.
@@ -37,6 +38,8 @@
 - Un garage ou une pièce non chauffée n'est plus jamais jugé sur son froid (issue 116).
 - Un salon ouvert sur une cuisine sans radiateur compte de nouveau comme chauffé. Dans Ma maison, il prenait le « non chauffé » de la cuisine.
 - La lumière qui suit les conseils ne clignote plus en orange la nuit sans alerte (correction de la 3.5.0b6).
+- « Fermée depuis » donne la vraie heure, même après un redémarrage de Home Assistant.
+- La ligne « Ventilation » dit « en marche » quand la VMC tourne déjà.
 
 ### Moteur de conseil 4.0.0 — en bêta
 
