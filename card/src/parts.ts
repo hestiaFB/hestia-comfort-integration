@@ -26,7 +26,7 @@ export function head(title:string,mark:Piece,temperature:number|null,under:strin
 
 const PICTURES:Record<string,string>={rain:'rain',gust:'air',forgotten:'cold',air:'open',smoke:'pm',nothing:'check'};
 export function picture(a:Advice):string {
-  if(a.gesture==='hood')return 'hood';if(a.gesture==='purify')return 'fan';if(a.gesture==='check_sensors')return 'mute';
+  if(a.gesture==='hood')return 'hood';if(a.gesture==='purify')return 'fan';if(a.gesture==='check_sensors')return 'mute';if(a.gesture==='none'&&a.subject!=='nothing')return 'clock';
   return a.subject==='airing'?(a.gesture==='close'?'window':'open'):PICTURES[a.subject]??'check';
 }
 /** The advice of the moment. `where`: the room it is about, on the home's card. */

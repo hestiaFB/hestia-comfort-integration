@@ -128,6 +128,66 @@ class Windows(unittest.TestCase):
     def test_a_sheltered_window_does_not_take_a_calm_rain(self):
         self.assertNotEqual(Home().live(2, {"open": True, "sheltered": True}, raining=True)["subject"], "rain")
 
+    def test_a_strong_wind_shortens_the_airing_and_never_contradicts_it(self):
+        home = Home()
+        advice = home.live(12, {"co2": 1800, "open": False}, gust=51)
+        self.assertEqual((advice["gesture"], advice["note"]["fr"]), ("open", "Vent fort : quelques minutes suffisent."))
+        self.assertIn("Vent fort", home.said[0].message["fr"])
+        for co2 in (1700, 1500, 1300, 1150, 1050, 980, 940, 910, 905):
+            self.assertEqual(home.live(1, {"co2": co2, "open": True}, gust=51)["title"]["fr"], "Laissez ouvert", co2)
+        self.assertEqual(home.live(1, {"co2": 850, "open": True}, gust=51)["title"]["fr"], "Fermez, le vent souffle fort")
+        # Still loaded after ten minutes: closing would only bring « Aérez » back.
+        home = Home()
+        home.live(12, {"co2": 1800, "open": False}, gust=51)
+        self.assertNotEqual(home.live(14, {"co2": 1600, "open": True}, gust=51)["subject"], "gust")
+        self.assertEqual(home.live(1, {"co2": 1200, "open": True}, gust=51)["subject"], "gust")
+        # Opened without being asked to: the wind is said at once.
+        self.assertEqual(Home().live(1, {"co2": 1200, "open": True}, gust=51)["subject"], "gust")
+
+    def test_a_storm_waits_then_the_air_is_told(self):
+        home = Home()
+        advice = home.live(30, {"co2": 2300, "open": False}, gust=70)
+        self.assertEqual((advice["title"]["fr"], advice["gesture"], advice["mood"]), ("Attendez que le vent tombe", "none", "calm"))
+        self.assertIn("2\u202f300 ppm", advice["line"]["fr"])
+        self.assertEqual(home.said, [])
+        self.assertEqual(home.live(29, {"co2": 2300, "open": False}, gust=30)["gesture"], "none")
+        self.assertEqual(home.live(3, {"co2": 2300, "open": False}, gust=30)["gesture"], "open")
+        self.assertEqual(home.subjects(), ["air"])
+        # A storm that rises during the airing closes at once.
+        home.live(2, {"co2": 2200, "open": True}, gust=50)
+        self.assertEqual(home.live(1, {"co2": 2100, "open": True}, gust=65)["subject"], "gust")
+
+    def test_the_wind_around_the_limit_does_not_flicker(self):
+        home, seen = Home(), []
+        for n in range(40):
+            seen.append(home.live(1, {"co2": 700, "open": True}, gust=51 if n // 2 % 2 == 0 else 40)["subject"])
+        self.assertEqual(set(seen), {"gust"})
+        home.live(31, {"co2": 700, "open": True}, gust=30)
+        self.assertNotEqual(home.live(1, {"co2": 700, "open": True}, gust=30)["subject"], "gust")
+
+    def test_loaded_air_under_the_rain(self):
+        home = Home()
+        advice = home.live(12, {"co2": 1700, "open": False}, raining=True)
+        self.assertEqual((advice["title"]["fr"], advice["gesture"]), ("Attendez que la pluie soit passée", "none"))
+        self.assertEqual(home.said, [])
+        # A window the rain does not reach is named, and never told to close.
+        advice = home.live(1, {"co2": 1700, "open": False, "sheltered": True}, raining=True)
+        self.assertEqual((advice["gesture"], advice["note"]["fr"]), ("open", "Il pleut : ouvrez « Fenêtre », la pluie ne l’atteint pas."))
+        self.assertEqual(home.live(1, {"co2": 1600, "open": True, "sheltered": True}, raining=True)["title"]["fr"], "Laissez ouvert")
+        # Very loaded: a few minutes, whatever the rain, then closed.
+        home = Home()
+        self.assertEqual(home.live(12, {"co2": 2200, "open": False}, raining=True)["note"]["fr"], "Il pleut : quelques minutes suffisent.")
+        self.assertEqual(home.live(9, {"co2": 1700, "open": True}, raining=True)["title"]["fr"], "Laissez ouvert")
+        self.assertEqual(home.live(2, {"co2": 1500, "open": True}, raining=True)["subject"], "rain")
+
+    def test_smoke_waits_for_the_storm_too(self):
+        home = Home()
+        self.assertEqual(home.live(25, {"pm25": 90, "open": False}, gust=70)["gesture"], "none")
+        self.assertEqual(home.said, [])
+        home = Home()
+        self.assertEqual(home.live(25, {"pm25": 90, "open": False}, gust=50)["note"]["fr"], "Vent fort : quelques minutes suffisent.")
+        self.assertNotEqual(home.live(3, {"pm25": 60, "open": True}, gust=50)["subject"], "gust")
+
     def test_a_window_forgotten_in_the_cold_but_never_in_an_unheated_garage(self):
         # Issue 116: « Fermez » in a garage nobody heats.
         for heated, told in ((True, ["forgotten"]), (False, [])):

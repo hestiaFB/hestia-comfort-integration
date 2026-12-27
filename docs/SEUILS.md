@@ -30,7 +30,14 @@ Une pièce prend le **pire** de ses niveaux, jamais leur moyenne.
 | Fenêtre oubliée | moins de 10 °C dehors, pièce chauffée, ouverte 20 minutes ou plus et 2 °C perdus, ou 20 minutes après « Vous pouvez refermer » | oui |
 | Air chargé | 1 500 ppm depuis dix minutes, tout est fermé | oui, puis deux rappels au plus au-dessus de 2 000 ppm |
 | Fumée | 35 µg/m³ depuis 20 minutes | dès 75 µg/m³ |
+| Attendre | air chargé ou fumée, mais des rafales dès 60 km/h, ou une pluie qui atteint toutes les fenêtres (sauf au-dessus de 2 000 ppm) | non, elle part quand le temps le permet |
 | Refermer | l’air est sous 900 ppm, ou ne s’améliore plus | non |
+
+Aérer par mauvais temps :
+
+- Rafales de 45 à 60 km/h : « Aérez », quelques minutes. « Fermez » attend que l’air soit renouvelé, ou dix minutes et un air repassé sous 1 400 ppm.
+- Pluie : Confort nomme une fenêtre qu’elle n’atteint pas. Au-dessus de 2 000 ppm sans fenêtre abritée, dix minutes au plus.
+- Les rafales, comme la pluie, comptent encore 30 minutes après la dernière : le conseil ne change pas à chaque accalmie. Une fenêtre ouverte pendant l’accalmie n’est pas signalée.
 
 Jamais de notification quand la maison est vide. Jamais pour l’air d’une chambre qui dort. Jamais plus d’une pour l’air de toute la maison en trois heures, sauf les rappels.
 

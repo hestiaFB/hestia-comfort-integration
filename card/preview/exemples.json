@@ -4995,6 +4995,237 @@
   ],
   "version": 2
  },
+ "tempete": {
+  "home": {
+   "advice": {
+    "gesture": "none",
+    "kicker": {
+     "en": "Stale air",
+     "fr": "Air chargé"
+    },
+    "line": {
+     "en": "The air is stale: 1,620 ppm of CO₂, everything is closed.",
+     "fr": "L’air est chargé : 1 620 ppm de CO₂, tout est fermé."
+    },
+    "mood": "calm",
+    "note": {
+     "en": "Gusts up to 72 km/h.",
+     "fr": "Rafales jusqu’à 72 km/h."
+    },
+    "place": "Salon",
+    "rank": 7,
+    "room": "salon",
+    "subject": "air",
+    "title": {
+     "en": "Wait for the wind to drop",
+     "fr": "Attendez que le vent tombe"
+    },
+    "wanted": false
+   },
+   "week": {
+    "hours": 157,
+    "letter": "A",
+    "score": 97,
+    "shares": [
+     91,
+     9,
+     0,
+     0
+    ],
+    "weak": {
+     "cause": "co2",
+     "moment": "evening",
+     "room": "Salon"
+    },
+    "words": [
+     {
+      "en": "Very good",
+      "fr": "Très bien"
+     },
+     {
+      "en": "The weak point: stale air, Salon, in the evening.",
+      "fr": "Le point faible : l’air chargé, Salon, le soir."
+     }
+    ]
+   }
+  },
+  "rooms": [
+   {
+    "advice": {
+     "gesture": "none",
+     "kicker": {
+      "en": "Stale air",
+      "fr": "Air chargé"
+     },
+     "line": {
+      "en": "The air is stale: 1,620 ppm of CO₂, everything is closed.",
+      "fr": "L’air est chargé : 1 620 ppm de CO₂, tout est fermé."
+     },
+     "mood": "calm",
+     "note": {
+      "en": "Gusts up to 72 km/h.",
+      "fr": "Rafales jusqu’à 72 km/h."
+     },
+     "rank": 7,
+     "room": "salon",
+     "subject": "air",
+     "title": {
+      "en": "Wait for the wind to drop",
+      "fr": "Attendez que le vent tombe"
+     },
+     "wanted": false
+    },
+    "area_id": "salon",
+    "asleep": false,
+    "bedroom": false,
+    "computed_at": "2026-12-20T13:20:00+00:00",
+    "entry_id": "salon",
+    "floor": null,
+    "heated": true,
+    "humidity": {
+     "label": "normal",
+     "value": 52
+    },
+    "inherited": {},
+    "level": {
+     "cause": "co2",
+     "level": 2,
+     "measure": {
+      "en": "1,620 ppm",
+      "fr": "1 620 ppm"
+     },
+     "nobody": false,
+     "parts": {
+      "co2": {
+       "level": 2,
+       "value": 1620
+      },
+      "temperature": {
+       "level": 0,
+       "side": null,
+       "value": 21.8
+      }
+     },
+     "state": {
+      "en": "uncomfortable, stale air",
+      "fr": "inconfortable, air chargé"
+     },
+     "unmeasured": [],
+     "why": null,
+     "word": "uncomfortable"
+    },
+    "missing": [],
+    "night": null,
+    "nights": [],
+    "observations": {
+     "co2": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.salon_co2",
+      "unit": null,
+      "value": 1620
+     },
+     "indoor_humidity": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.salon_indoor_humidity",
+      "unit": null,
+      "value": 52
+     },
+     "indoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.salon_indoor_temperature",
+      "unit": null,
+      "value": 21.8
+     }
+    },
+    "openings": {
+     "open": [],
+     "since": "2026-12-20T11:40:00+00:00",
+     "total": 3
+    },
+    "outdoor": 6.0,
+    "starting": false,
+    "title": "Salon",
+    "today": {
+     "high": 21.8,
+     "low": 21.2,
+     "strip": "00000000000000000000000000000000000000000000000000000000000000000000000000002222----------------------------------------------------------------"
+    },
+    "unit": "salon",
+    "verdict": {},
+    "version": 2,
+    "vmc": {
+     "fast": false,
+     "reason": null,
+     "slow": false
+    },
+    "volume": [],
+    "volume_name": null,
+    "week": {
+     "days": [
+      {
+       "day": "2026-12-14",
+       "strip": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+       "day": "2026-12-15",
+       "strip": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111111111111000000000"
+      },
+      {
+       "day": "2026-12-16",
+       "strip": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111111111111000000000"
+      },
+      {
+       "day": "2026-12-17",
+       "strip": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+       "day": "2026-12-18",
+       "strip": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111111111111000000000"
+      },
+      {
+       "day": "2026-12-19",
+       "strip": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111111111111000000000"
+      },
+      {
+       "day": "2026-12-20",
+       "strip": "00000000000000000000000000000000000000000000000000000000000000000000000000002222----------------------------------------------------------------"
+      }
+     ],
+     "hours": 157,
+     "letter": "A",
+     "score": 97,
+     "shares": [
+      91,
+      9,
+      0,
+      0
+     ],
+     "weak": {
+      "cause": "co2",
+      "moment": "evening",
+      "room": "Salon"
+     },
+     "words": [
+      {
+       "en": "Very good",
+       "fr": "Très bien"
+      },
+      {
+       "en": "The weak point: stale air, Salon, in the evening.",
+       "fr": "Le point faible : l’air chargé, Salon, le soir."
+      }
+     ]
+    }
+   }
+  ],
+  "version": 2
+ },
  "thermometre": {
   "home": {
    "advice": {
@@ -5287,6 +5518,237 @@
       {
        "en": "The weak point: the cold, Chambre d’amis, in the morning.",
        "fr": "Le point faible : le froid, Chambre d’amis, le matin."
+      }
+     ]
+    }
+   }
+  ],
+  "version": 2
+ },
+ "vent": {
+  "home": {
+   "advice": {
+    "gesture": "open",
+    "kicker": {
+     "en": "Stale air",
+     "fr": "Air chargé"
+    },
+    "line": {
+     "en": "The air is stale: 1,620 ppm of CO₂, everything is closed.",
+     "fr": "L’air est chargé : 1 620 ppm de CO₂, tout est fermé."
+    },
+    "mood": "action",
+    "note": {
+     "en": "Strong wind: a few minutes are enough.",
+     "fr": "Vent fort : quelques minutes suffisent."
+    },
+    "place": "Salon",
+    "rank": 5,
+    "room": "salon",
+    "subject": "air",
+    "title": {
+     "en": "Air the room",
+     "fr": "Aérez"
+    },
+    "wanted": true
+   },
+   "week": {
+    "hours": 157,
+    "letter": "A",
+    "score": 97,
+    "shares": [
+     91,
+     9,
+     0,
+     0
+    ],
+    "weak": {
+     "cause": "co2",
+     "moment": "evening",
+     "room": "Salon"
+    },
+    "words": [
+     {
+      "en": "Very good",
+      "fr": "Très bien"
+     },
+     {
+      "en": "The weak point: stale air, Salon, in the evening.",
+      "fr": "Le point faible : l’air chargé, Salon, le soir."
+     }
+    ]
+   }
+  },
+  "rooms": [
+   {
+    "advice": {
+     "gesture": "open",
+     "kicker": {
+      "en": "Stale air",
+      "fr": "Air chargé"
+     },
+     "line": {
+      "en": "The air is stale: 1,620 ppm of CO₂, everything is closed.",
+      "fr": "L’air est chargé : 1 620 ppm de CO₂, tout est fermé."
+     },
+     "mood": "action",
+     "note": {
+      "en": "Strong wind: a few minutes are enough.",
+      "fr": "Vent fort : quelques minutes suffisent."
+     },
+     "rank": 5,
+     "room": "salon",
+     "subject": "air",
+     "title": {
+      "en": "Air the room",
+      "fr": "Aérez"
+     },
+     "wanted": true
+    },
+    "area_id": "salon",
+    "asleep": false,
+    "bedroom": false,
+    "computed_at": "2026-12-20T13:20:00+00:00",
+    "entry_id": "salon",
+    "floor": null,
+    "heated": true,
+    "humidity": {
+     "label": "normal",
+     "value": 52
+    },
+    "inherited": {},
+    "level": {
+     "cause": "co2",
+     "level": 2,
+     "measure": {
+      "en": "1,620 ppm",
+      "fr": "1 620 ppm"
+     },
+     "nobody": false,
+     "parts": {
+      "co2": {
+       "level": 2,
+       "value": 1620
+      },
+      "temperature": {
+       "level": 0,
+       "side": null,
+       "value": 21.8
+      }
+     },
+     "state": {
+      "en": "uncomfortable, stale air",
+      "fr": "inconfortable, air chargé"
+     },
+     "unmeasured": [],
+     "why": null,
+     "word": "uncomfortable"
+    },
+    "missing": [],
+    "night": null,
+    "nights": [],
+    "observations": {
+     "co2": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.salon_co2",
+      "unit": null,
+      "value": 1620
+     },
+     "indoor_humidity": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.salon_indoor_humidity",
+      "unit": null,
+      "value": 52
+     },
+     "indoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.salon_indoor_temperature",
+      "unit": null,
+      "value": 21.8
+     }
+    },
+    "openings": {
+     "open": [],
+     "since": "2026-12-20T11:40:00+00:00",
+     "total": 3
+    },
+    "outdoor": 6.0,
+    "starting": false,
+    "title": "Salon",
+    "today": {
+     "high": 21.8,
+     "low": 21.2,
+     "strip": "00000000000000000000000000000000000000000000000000000000000000000000000000002222----------------------------------------------------------------"
+    },
+    "unit": "salon",
+    "verdict": {},
+    "version": 2,
+    "vmc": {
+     "fast": false,
+     "reason": null,
+     "slow": false
+    },
+    "volume": [],
+    "volume_name": null,
+    "week": {
+     "days": [
+      {
+       "day": "2026-12-14",
+       "strip": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+       "day": "2026-12-15",
+       "strip": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111111111111000000000"
+      },
+      {
+       "day": "2026-12-16",
+       "strip": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111111111111000000000"
+      },
+      {
+       "day": "2026-12-17",
+       "strip": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+       "day": "2026-12-18",
+       "strip": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111111111111000000000"
+      },
+      {
+       "day": "2026-12-19",
+       "strip": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111111111111000000000"
+      },
+      {
+       "day": "2026-12-20",
+       "strip": "00000000000000000000000000000000000000000000000000000000000000000000000000002222----------------------------------------------------------------"
+      }
+     ],
+     "hours": 157,
+     "letter": "A",
+     "score": 97,
+     "shares": [
+      91,
+      9,
+      0,
+      0
+     ],
+     "weak": {
+      "cause": "co2",
+      "moment": "evening",
+      "room": "Salon"
+     },
+     "words": [
+      {
+       "en": "Very good",
+       "fr": "Très bien"
+      },
+      {
+       "en": "The weak point: stale air, Salon, in the evening.",
+       "fr": "Le point faible : l’air chargé, Salon, le soir."
       }
      ]
     }

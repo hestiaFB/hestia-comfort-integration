@@ -185,6 +185,7 @@ Un seul à la fois, le premier qui compte :
 | Fermez la fenêtre | Orange |
 | Aérez | Orange, rouge au-dessus de 2 000 ppm |
 | Mettez la hotte · Allumez le purificateur | Orange, rouge si la fumée est forte |
+| Attendez que le vent tombe · Attendez que la pluie soit passée | Bleu |
 | Vous pouvez refermer | Vert |
 | Laissez ouvert | Bleu |
 | Rien à faire | Bleu |

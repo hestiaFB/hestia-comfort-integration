@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from .i18n import N_
-from .weather import GUSTS, STORM, rained_on
+from .weather import GUSTS, STORM, WIND_KEPT, rained_on
 from .words import CAUSES, both, ppm, upper
 
 MINUTE = timedelta(minutes=1)
@@ -50,6 +50,8 @@ STILL_AIRING = 45 * MINUTE
 # room make it fall three times slower.
 SEEN_FALLING = 0.15
 SAID_AFTER_SEEN = 15 * MINUTE
+# Aired in strong wind or under the rain because the air asked for it: « Fermez » waits this long, or until the air is good.
+SHORT_AIRING = 10 * MINUTE
 # What an advice is about, and what « C'est voulu » answers.
 SUBJECTS = ("rain", "gust", "forgotten", "air", "smoke", "airing")
 
@@ -115,6 +117,8 @@ class Memory:
     wanted: dict = field(default_factory=dict)      # subject → « C'est voulu » until
     notified: dict = field(default_factory=dict)    # subject → last notification
     told: dict = field(default_factory=dict)        # subject → times notified since the windows were opened
+    gusts: list = field(default_factory=list)       # the gusts of the last half hour: (when, km/h), the strongest first
+    despite: dict | None = None                     # « Aérez » said despite the weather: {"for": air or smoke, "skies": rain, gust}
     trail: deque = field(default_factory=lambda: deque(maxlen=60))   # the CO₂ of the last minutes: (when, value)
 
     def dump(self) -> dict:
@@ -181,6 +185,7 @@ class House:
         m = self.memories.setdefault(unit.id, Memory())
         m.wanted = {k: until for k, until in m.wanted.items() if until > out.now}
         self._openings(m, unit, out)
+        self._wind(m, out)
         said: list[Notice] = []
         found = [a for a in (*self._weather(m, unit, out, said), *self._forgotten(m, unit, out, said), self._air(m, unit, out, said),
                              self._smoke(m, unit, out, said), self._airing(m, unit, out)) if a]
@@ -210,7 +215,7 @@ class House:
                 if w.open:
                     opened[w.id] = m.opened.get(w.id) or {"at": out.now, "temperature": room.temperature, "co2": _co2(unit)}
         if not opened:
-            m.closing = None
+            m.closing = m.despite = None
             m.told = {}
         m.opened = opened
         co2 = _co2(unit)
@@ -218,6 +223,48 @@ class House:
             m.trail.clear()
         elif not m.trail or out.now - m.trail[-1][0] >= MINUTE:
             m.trail.append((out.now, co2))
+
+    @staticmethod
+    def _wind(m, out):
+        m.gusts = [g for g in m.gusts if out.now - g[0] <= WIND_KEPT * MINUTE]
+        if out.gust is not None:
+            # Only what is stronger than all that came after it: the first one since a moment is the strongest since then.
+            m.gusts = [*(g for g in m.gusts if g[1] > out.gust), (out.now, out.gust)]
+
+    @staticmethod
+    def _sky(m, unit, out, strong, why):
+        """What the weather changes to « Aérez »: (a title to wait instead, a note to add). `strong`: worth a little rain."""
+        blowing = m.gusts[0][1] if m.gusts else 0
+        if blowing >= STORM:
+            return both(N_("Attendez que le vent tombe")), both(N_("Rafales jusqu’à {v} km/h."), v=round(blowing))
+        skies, notes = [], []
+        if out.raining:
+            windows = [w for r in unit.rooms for w in r.windows]
+            dry = next((w for w in windows if not rained_on(w.sheltered, w.facing, out.gust, out.wind_from)), None)
+            if dry is None and windows and not strong:
+                return both(N_("Attendez que la pluie soit passée")), both(N_("La pluie entrerait par les fenêtres."))
+            skies = [] if dry else ["rain"]
+            notes = [both(N_("Il pleut : ouvrez « {name} », la pluie ne l’atteint pas."), name=dry.name) if dry
+                     else both(N_("Il pleut : quelques minutes suffisent."))]
+        if blowing >= GUSTS:
+            skies.append("gust")
+            notes.append(both(N_("Vent fort : quelques minutes suffisent.")))
+        if skies:
+            m.despite = {"for": why, "skies": skies}
+        return None, {k: " ".join(n[k] for n in notes) for k in notes[0]} if notes else None
+
+    @staticmethod
+    def _borne(m, unit, out, sky):
+        """« Aérez » was said knowing this weather: no « Fermez » for it while the airing is short and still needed."""
+        if not m.despite or sky not in m.despite["skies"]:
+            return False
+        lasted = out.now - min(o["at"] for o in m.opened.values())
+        if m.despite["for"] == "smoke":
+            smoke = max((r.pm25 for r in unit.rooms if r.pm25 is not None), default=0)
+            return lasted < SHORT_AIRING and smoke >= SMOKE_GONE
+        co2 = _co2(unit) or 0
+        # Closed while the air is still loaded, the wind would only bring « Aérez » back.
+        return co2 >= DONE and (lasted < SHORT_AIRING or (sky == "gust" and co2 >= HIGH_GONE))
 
     def _weather(self, m, unit, out, said):
         """The rain first, then the gusts, on the windows open now."""
@@ -228,19 +275,22 @@ class House:
             return (out.raining and rained_on(w.sheltered, w.facing, out.gust, out.wind_from)
                     and not (out.rained_at is not None and since > out.rained_at))
         wet = [(r, w) for r, w in opened if reached(w)]
-        if wet and "rain" not in m.wanted:
+        if wet and "rain" not in m.wanted and not self._borne(m, unit, out, "rain"):
             room, line = wet[0][0], _windows(wet)
             title = both(N_("Fermez, il pleut"))
             if not all(r.asleep for r, _ in wet):
                 self._notify(m, unit, out, said, "rain", room, title, line)
             yield advice(1, "rain", "close", "urgent", title, line, room=room.id, wanted=True)
-        if opened and out.gust is not None and out.gust >= GUSTS and "gust" not in m.wanted:
+        # The strongest gust since the first window was opened: one opened once the wind had dropped is not told.
+        since = min((m.opened[w.id]["at"] for _, w in opened), default=None)
+        gust = next((v for at, v in m.gusts if since is not None and at >= since), 0)
+        if gust >= GUSTS and "gust" not in m.wanted and (gust >= STORM or not self._borne(m, unit, out, "gust")):
             room, line = opened[0][0], _windows(opened)
             title = both(N_("Fermez, le vent souffle fort"))
-            message = {k: line[k] + " " + v for k, v in both(N_("Rafales à {v} km/h."), v=round(out.gust)).items()}
-            if out.gust >= STORM and not all(r.asleep for r, _ in opened):
+            message = {k: line[k] + " " + v for k, v in both(N_("Rafales jusqu’à {v} km/h."), v=round(gust)).items()}
+            if gust >= STORM and not all(r.asleep for r, _ in opened):
                 self._notify(m, unit, out, said, "gust", room, title, message, rest=2 * SAME_REST)
-            yield advice(2, "gust", "close", "urgent" if out.gust >= STORM else "action", title, message, room=room.id, wanted=True)
+            yield advice(2, "gust", "close", "urgent" if gust >= STORM else "action", title, message, room=room.id, wanted=True)
 
     def _forgotten(self, m, unit, out, said):
         """A window forgotten in the cold, in a room that is heated: never a garage (issue 116)."""
@@ -295,11 +345,18 @@ class House:
         closed = any(r.windows for r in unit.rooms)
         line = (both(N_("L’air est chargé : {v} ppm de CO₂, tout est fermé."), v=ppm(co2)) if closed
                 else both(N_("L’air est chargé : {v} ppm de CO₂."), v=ppm(co2)))
+        kicker = upper(both(CAUSES["co2"][1 if co2 < VERY_HIGH else 2]))
+        wait, sky = self._sky(m, unit, out, co2 >= VERY_HIGH, "air")
+        if wait:
+            # Nothing is notified: « Aérez » will be, once the weather allows it.
+            return advice(7, "air", "none", "calm", wait, line, room=room.id, kicker=kicker, note=sky)
         worse = m.air["usual"] is None or co2 > HABIT_WORSE * m.air["usual"]
         if m.air["said"] is None:
             if worse and (self.air_said is None or out.now - self.air_said >= HOME_AIR_REST):
                 message = (both(N_("CO₂ à {v} ppm depuis dix minutes, tout est fermé."), v=ppm(co2)) if closed
                            else both(N_("CO₂ à {v} ppm depuis dix minutes."), v=ppm(co2)))
+                if sky:
+                    message = {k: f"{message[k]} {sky[k]}" for k in message}
                 if self._notify(m, unit, out, said, "air", room, both(N_("{room} : aérez"), room=unit.name), message, rest=0 * MINUTE):
                     m.air["said"] = self.air_said = out.now
         elif co2 >= VERY_HIGH and m.air["times"] < REMINDERS:
@@ -308,10 +365,10 @@ class House:
                 if self._notify(m, unit, out, said, "air", room, both(N_("{room} : l’air est très chargé"), room=unit.name),
                                 both(N_("CO₂ à {v} ppm. Ouvrez, même quelques minutes."), v=ppm(co2)), rest=0 * MINUTE):
                     m.air["reminded"], m.air["times"] = out.now, m.air["times"] + 1
-        note = (both(N_("Il gèle dehors : quelques minutes suffisent.")) if out.temperature is not None and out.temperature < 0
-                else both(N_("Confort vous dira quand refermer.")))
+        note = sky or (both(N_("Il gèle dehors : quelques minutes suffisent.")) if out.temperature is not None and out.temperature < 0
+                       else both(N_("Confort vous dira quand refermer.")))
         return advice(5 if co2 < VERY_HIGH else 4, "air", "open", "action" if co2 < VERY_HIGH else "urgent", both(N_("Aérez")), line, room=room.id,
-                      kicker=upper(both(CAUSES["co2"][1 if co2 < VERY_HIGH else 2])), note=note, wanted=True)
+                      kicker=kicker, note=note, wanted=True)
 
     def _smoke(self, m, unit, out, said):
         """Fine particles that last: the hood first, the window only when the outside air is not worse."""
@@ -332,11 +389,14 @@ class House:
         else:
             return None
         line = both(N_("Les particules restent hautes depuis {n} minutes : {v} µg/m³."), n=lasted, v=round(room.pm25))
+        wait, sky = self._sky(m, unit, out, strong, "smoke") if gesture == "open" else (None, None)
+        if wait:
+            return advice(7, "smoke", "none", "calm", wait, line, room=room.id, kicker=both(N_("Fumée")), note=sky)
         if strong and not room.asleep:
             self._notify(m, unit, out, said, "smoke", room, title,
                          both(N_("{room} : beaucoup de fumée depuis {n} minutes."), room=room.name, n=lasted))
         return advice(4 if strong else 6, "smoke", gesture, "urgent" if strong else "action", title, line, room=room.id,
-                      kicker=both(N_("Fumée")), wanted=True)
+                      kicker=both(N_("Fumée")), note=sky, wanted=True)
 
     def _airing(self, m, unit, out):
         """An airing going on: whether it still helps, then « Vous pouvez refermer »."""

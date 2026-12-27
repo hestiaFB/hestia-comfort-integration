@@ -149,6 +149,8 @@ def all_examples():
         "pluie": home([Example("sud", "Chambre sud", temperature=20.4, co2=600, bedroom=True, open=1, opened_since=4, windows=("Fenêtre sud",)), others[0]], raining=True, outdoor=12.0),
         "thermometre": home([Example("amis", "Chambre d’amis", temperature=20.4, bedroom=True)], outdoor=8.0),
         "canicule": home([Example("salon", "Salon", temperature=28.6, co2=700, humidity=45)], now=NOON.replace(month=7), outdoor=33.0),
+        "vent": home([Example("salon", "Salon", co2=1620, **salon)], gust=51.0),
+        "tempete": home([Example("salon", "Salon", co2=1620, **salon)], gust=72.0),
         "vide": home([Example("bleue", "Chambre bleue", temperature=17.1, co2=620, bedroom=True), Example("salon", "Salon", **{**salon, "temperature": 17.8})], empty=True),
         "partage": home([Example("salon", "Salon", co2=1620, **salon), others[1]], unit=("Salon · Cuisine", ("salon", "cuisine"))),
         "muets": home([Example("salon", "Salon")]),

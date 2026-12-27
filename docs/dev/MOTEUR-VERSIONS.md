@@ -26,6 +26,7 @@ Moteur refait de zéro (Frank, 26/12 : « repart vraiment sur une feuille blanch
 - `engine/level.py` : le niveau (0 à 3), pire de la température et de l'air ; hystérésis par mesure (`MARGINS`), 20 min pour PM2.5 et COV (`LASTING`), COV contre 1,5 × la médiane de 14 jours, « acceptable » au plus. Pièce non chauffée : pas de niveau.
 - `level["nobody"]` : maison vide, ou capteurs de présence de la pièce muets depuis 30 min (`room/presence.py`, `room_vacant`). N'entre ni dans le niveau, ni dans le journal, ni dans les notes. Le mode du thermostat n'est lu nulle part : il reste à Chauffage (choix de Frank, 27/12 : « il ne faut pas tout mélanger »).
 - `engine/house.py` : un conseil par air (« unité »), le premier vrai par `rank` ; `Memory` par unité, gardée au redémarrage (`home.py`, magasin `hestia_comfort.house`) ; notifications (`Notice`) avec leurs repos : `HOME_AIR_REST`, `SAME_REST`, `REMINDERS`, `SAID_PER_OPENING`, habitude `HABIT_*`.
+- Vent et pluie avant d'ouvrir : `House._sky` (attendre, ou ajouter une note), `Memory.despite` et `_borne` (pas de « Fermez » pour un temps déjà annoncé), `Memory.gusts` (rafales de la dernière demi-heure, `WIND_KEPT`).
 - `engine/journal.py` : la suite des niveaux de chaque pièce, d'où viennent la journée, la nuit, la semaine et les notes A à E (100, 70, 40, 10 points ; 85, 70, 55, 40).
 - `engine/words.py` : chaque phrase sort en français et en anglais (`{fr, en}`) ; `engine/i18n_en.py`.
 - Vue version 2 (`VIEW_VERSION`), commandes `hestia_comfort/respond` et `hestia_comfort/set_notify`.

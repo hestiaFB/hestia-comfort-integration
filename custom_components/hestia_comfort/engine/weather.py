@@ -7,6 +7,8 @@ STORM = 60.0            # km/h: worth a notification
 # Once measured, the rain is held this long after its last drop: a drizzle that comes and goes switched the advice on and
 # off six times in three hours (12 November).
 RAIN_KEPT = 30          # minutes
+# The gusts too: around a limit, they come and go every minute or two.
+WIND_KEPT = 30          # minutes
 
 
 def rained_on(sheltered: bool, facing: float | None, gust: float | None, wind_from: float | None) -> bool:
