@@ -178,7 +178,32 @@ class Windows(unittest.TestCase):
         home = Home()
         self.assertEqual(home.live(12, {"co2": 2200, "open": False}, raining=True)["note"]["fr"], "Il pleut : quelques minutes suffisent.")
         self.assertEqual(home.live(9, {"co2": 1700, "open": True}, raining=True)["title"]["fr"], "Laissez ouvert")
-        self.assertEqual(home.live(2, {"co2": 1500, "open": True}, raining=True)["subject"], "rain")
+        self.assertEqual(home.live(2, {"co2": 1300, "open": True}, raining=True)["subject"], "rain")
+
+    def test_very_loaded_air_under_the_rain_does_not_flicker_nor_contradict_itself(self):
+        home, seen = Home(), []
+        home.live(12, {"co2": 2050, "open": False}, raining=True)
+        for n in range(20):
+            seen.append(home.live(1, {"co2": 2020 if n // 2 % 2 else 1960, "open": False}, raining=True)["gesture"])
+        self.assertEqual(set(seen), {"open"})
+        self.assertEqual(home.live(1, {"co2": 1850, "open": False}, raining=True)["gesture"], "none")
+        # Opened, and the air hardly moves: closing would bring « Aérez » back.
+        home.live(2, {"co2": 2050, "open": False}, raining=True)
+        advice = home.live(20, {"co2": 2020, "open": True}, raining=True)
+        self.assertEqual((advice["title"]["fr"], advice["note"]["fr"]), ("Laissez ouvert", "Le temps est mauvais : surveillez la fenêtre."))
+        self.assertEqual(home.live(2, {"co2": 1390, "open": True}, raining=True)["subject"], "rain")
+
+    def test_the_wind_that_rises_once_the_window_is_open_as_asked(self):
+        home = Home()
+        home.live(12, {"co2": 1800, "open": False}, gust=20)
+        home.live(3, {"co2": 1700, "open": True}, gust=20)
+        self.assertEqual(home.live(2, {"co2": 1600, "open": True}, gust=50)["title"]["fr"], "Laissez ouvert")
+
+    def test_never_open_wider_in_a_strong_wind(self):
+        for gust, title in ((51, "Laissez ouvert"), (20, "Ouvrez plus grand")):
+            home = Home()
+            home.live(12, {"co2": 1800, "open": False}, gust=gust)
+            self.assertEqual(home.live(20, {"co2": 1780, "open": True}, gust=gust)["title"]["fr"], title)
 
     def test_smoke_waits_for_the_storm_too(self):
         home = Home()

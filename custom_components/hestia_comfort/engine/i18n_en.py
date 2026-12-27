@@ -150,6 +150,7 @@ EN: dict[str, str] = {
     "Une pièce non chauffée n’a pas de niveau de confort.": "An unheated room has no comfort level.",
     "La température et l’air sont bons.": "The temperature and the air are good.",
     "personne": "nobody there",
+    "Le temps est mauvais : surveillez la fenêtre.": "The weather is bad: keep an eye on the window.",
     "Attendez que le vent tombe": "Wait for the wind to drop",
     "Attendez que la pluie soit passée": "Wait for the rain to pass",
     "La pluie entrerait par les fenêtres.": "The rain would come in through the windows.",

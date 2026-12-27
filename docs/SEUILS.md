@@ -36,7 +36,7 @@ Une pièce prend le **pire** de ses niveaux, jamais leur moyenne.
 Aérer par mauvais temps :
 
 - Rafales de 45 à 60 km/h : « Aérez », quelques minutes. « Fermez » attend que l’air soit renouvelé, ou dix minutes et un air repassé sous 1 400 ppm.
-- Pluie : Confort nomme une fenêtre qu’elle n’atteint pas. Au-dessus de 2 000 ppm sans fenêtre abritée, dix minutes au plus.
+- Pluie : Confort nomme une fenêtre qu’elle n’atteint pas. Au-dessus de 2 000 ppm sans fenêtre abritée, « Aérez » quand même : « Fermez, il pleut » attend aussi dix minutes et un air repassé sous 1 400 ppm.
 - Les rafales, comme la pluie, comptent encore 30 minutes après la dernière : le conseil ne change pas à chaque accalmie. Une fenêtre ouverte pendant l’accalmie n’est pas signalée.
 
 Jamais de notification quand la maison est vide. Jamais pour l’air d’une chambre qui dort. Jamais plus d’une pour l’air de toute la maison en trois heures, sauf les rappels.
