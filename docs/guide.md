@@ -219,6 +219,8 @@ Sous les cartes, des groupes repliables règlent chaque partie :
 
 **Parties repliables** : sur les grandes cartes, un appui sur le titre d’une partie la replie ou la déplie. Repliée, elle garde l’essentiel à côté de son titre. Au départ, « Pourquoi » ou « Vos pièces » est ouvert et le reste est replié ; **Repliées au départ** change ce choix. Une tuile se déplie d’un appui, et un appui long ouvre la carte complète.
 
+**Voir l’historique** : un appui sur une mesure ouvre sa fiche dans Home Assistant, avec son historique : température, humidité, CO₂, particules, COV, température dehors, fenêtre. Le niveau, la journée, la semaine et la note de la nuit ouvrent ceux de Confort. Sur une tuile repliée, l’appui déplie d’abord la tuile.
+
 **L’air en anneaux** : CO₂, particules et COV ont chacun leur anneau, coupé en quatre parts, une par niveau. Le même endroit veut dire la même chose sur les trois. Au centre, le moins bon niveau ; une flèche dit si la mesure monte ou baisse depuis une demi-heure. « Voir les seuils » montre les échelles et leurs limites. **Présentation** permet de garder les échelles, ou seulement les chiffres. « Si ça dure » : particules et COV comptent après vingt minutes.
 
 **Température en grand** : sur les cartes du logement, choisissez dehors, la moyenne de toute la maison, celle des pièces chauffées, ou aucune.

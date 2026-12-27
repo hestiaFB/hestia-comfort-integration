@@ -83,6 +83,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.salon_niveau"
+    },
     "entry_id": "salon",
     "floor": null,
     "heated": true,
@@ -151,9 +154,34 @@
       "source": "sensor.salon_indoor_temperature",
       "unit": null,
       "value": 21.8
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.salon_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.salon_0",
+       "name": "Baie du salon",
+       "open": true
+      },
+      {
+       "entity_id": "binary_sensor.salon_1",
+       "name": "Fenêtre sud",
+       "open": false
+      },
+      {
+       "entity_id": "binary_sensor.salon_2",
+       "name": "Fenêtre ouest",
+       "open": false
+      }
+     ],
      "open": [
       "Baie du salon"
      ],
@@ -316,6 +344,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T16:20:00+00:00",
+    "entities": {
+     "level": "sensor.salon_niveau"
+    },
     "entry_id": "salon",
     "floor": null,
     "heated": true,
@@ -384,9 +415,34 @@
       "source": "sensor.salon_indoor_temperature",
       "unit": null,
       "value": 21.8
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T16:20:00+00:00",
+      "source": "sensor.salon_outdoor_temperature",
+      "unit": null,
+      "value": 9.5
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.salon_0",
+       "name": "Baie du salon",
+       "open": false
+      },
+      {
+       "entity_id": "binary_sensor.salon_1",
+       "name": "Fenêtre sud",
+       "open": false
+      },
+      {
+       "entity_id": "binary_sensor.salon_2",
+       "name": "Fenêtre ouest",
+       "open": false
+      }
+     ],
      "open": [],
      "since": "2026-12-20T14:40:00+00:00",
      "total": 3
@@ -492,6 +548,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T16:20:00+00:00",
+    "entities": {
+     "level": "sensor.bureau_niveau"
+    },
     "entry_id": "bureau",
     "floor": null,
     "heated": true,
@@ -560,9 +619,24 @@
       "source": "sensor.bureau_indoor_temperature",
       "unit": null,
       "value": 19.4
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T16:20:00+00:00",
+      "source": "sensor.bureau_outdoor_temperature",
+      "unit": null,
+      "value": 9.5
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.bureau_0",
+       "name": "Fenêtre du bureau",
+       "open": false
+      }
+     ],
      "open": [],
      "since": "2026-12-20T14:40:00+00:00",
      "total": 1
@@ -668,6 +742,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T16:20:00+00:00",
+    "entities": {
+     "level": "sensor.cuisine_niveau"
+    },
     "entry_id": "cuisine",
     "floor": null,
     "heated": true,
@@ -742,6 +819,14 @@
       "unit": null,
       "value": 22.0
      },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T16:20:00+00:00",
+      "source": "sensor.cuisine_outdoor_temperature",
+      "unit": null,
+      "value": 9.5
+     },
      "pm25": {
       "detail": null,
       "quality": "valid",
@@ -752,6 +837,7 @@
      }
     },
     "openings": {
+     "list": [],
      "open": [],
      "since": null,
      "total": 0
@@ -850,6 +936,10 @@
     "asleep": false,
     "bedroom": true,
     "computed_at": "2026-12-20T16:20:00+00:00",
+    "entities": {
+     "level": "sensor.bleue_niveau",
+     "night": "sensor.bleue_nuit"
+    },
     "entry_id": "bleue",
     "floor": null,
     "heated": true,
@@ -1008,9 +1098,24 @@
       "source": "sensor.bleue_indoor_temperature",
       "unit": null,
       "value": 20.1
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T16:20:00+00:00",
+      "source": "sensor.bleue_outdoor_temperature",
+      "unit": null,
+      "value": 9.5
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.bleue_0",
+       "name": "Fenêtre de la chambre",
+       "open": false
+      }
+     ],
      "open": [],
      "since": "2026-12-20T14:40:00+00:00",
      "total": 1
@@ -1116,6 +1221,10 @@
     "asleep": false,
     "bedroom": true,
     "computed_at": "2026-12-20T16:20:00+00:00",
+    "entities": {
+     "level": "sensor.nord_niveau",
+     "night": "sensor.nord_nuit"
+    },
     "entry_id": "nord",
     "floor": null,
     "heated": true,
@@ -1274,9 +1383,18 @@
       "source": "sensor.nord_indoor_temperature",
       "unit": null,
       "value": 20.3
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T16:20:00+00:00",
+      "source": "sensor.nord_outdoor_temperature",
+      "unit": null,
+      "value": 9.5
      }
     },
     "openings": {
+     "list": [],
      "open": [],
      "since": null,
      "total": 0
@@ -1437,6 +1555,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-07-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.salon_niveau"
+    },
     "entry_id": "salon",
     "floor": null,
     "heated": true,
@@ -1505,9 +1626,18 @@
       "source": "sensor.salon_indoor_temperature",
       "unit": null,
       "value": 28.6
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-07-20T13:20:00+00:00",
+      "source": "sensor.salon_outdoor_temperature",
+      "unit": null,
+      "value": 33.0
      }
     },
     "openings": {
+     "list": [],
      "open": [],
      "since": null,
      "total": 0
@@ -1661,6 +1791,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T19:40:00+00:00",
+    "entities": {
+     "level": "sensor.cuisine_niveau"
+    },
     "entry_id": "cuisine",
     "floor": null,
     "heated": true,
@@ -1741,6 +1874,14 @@
       "unit": null,
       "value": 22.4
      },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T19:40:00+00:00",
+      "source": "sensor.cuisine_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
+     },
      "pm25": {
       "detail": null,
       "quality": "valid",
@@ -1759,6 +1900,7 @@
      }
     },
     "openings": {
+     "list": [],
      "open": [],
      "since": null,
      "total": 0
@@ -1912,6 +2054,10 @@
     "asleep": false,
     "bedroom": true,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.nord_niveau",
+     "night": "sensor.nord_nuit"
+    },
     "entry_id": "nord",
     "floor": null,
     "heated": true,
@@ -2070,9 +2216,24 @@
       "source": "sensor.nord_indoor_temperature",
       "unit": null,
       "value": 20.6
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.nord_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.nord_0",
+       "name": "Fenêtre nord",
+       "open": false
+      }
+     ],
      "open": [],
      "since": "2026-12-20T11:40:00+00:00",
      "total": 1
@@ -2178,6 +2339,10 @@
     "asleep": false,
     "bedroom": true,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.bleue_niveau",
+     "night": "sensor.bleue_nuit"
+    },
     "entry_id": "bleue",
     "floor": null,
     "heated": true,
@@ -2336,9 +2501,18 @@
       "source": "sensor.bleue_indoor_temperature",
       "unit": null,
       "value": 20.4
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.bleue_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
      }
     },
     "openings": {
+     "list": [],
      "open": [],
      "since": null,
      "total": 0
@@ -2474,6 +2648,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.salon_niveau"
+    },
     "entry_id": "salon",
     "floor": null,
     "heated": true,
@@ -2502,8 +2679,18 @@
     "missing": [],
     "night": null,
     "nights": [],
-    "observations": {},
+    "observations": {
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.salon_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
+     }
+    },
     "openings": {
+     "list": [],
      "open": [],
      "since": null,
      "total": 0
@@ -2609,6 +2796,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T09:50:00+00:00",
+    "entities": {
+     "level": "sensor.bleue_niveau"
+    },
     "entry_id": "bleue",
     "floor": null,
     "heated": true,
@@ -2653,9 +2843,24 @@
       "source": "sensor.bleue_indoor_temperature",
       "unit": null,
       "value": 16.2
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T09:50:00+00:00",
+      "source": "sensor.bleue_outdoor_temperature",
+      "unit": null,
+      "value": 3.0
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.bleue_0",
+       "name": "Fenêtre de la chambre",
+       "open": true
+      }
+     ],
      "open": [
       "Fenêtre de la chambre"
      ],
@@ -2824,6 +3029,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.salon_niveau"
+    },
     "entry_id": "salon",
     "floor": null,
     "heated": true,
@@ -2892,9 +3100,34 @@
       "source": "sensor.salon_indoor_temperature",
       "unit": null,
       "value": 21.8
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.salon_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.salon_0",
+       "name": "Baie du salon",
+       "open": false
+      },
+      {
+       "entity_id": "binary_sensor.salon_1",
+       "name": "Fenêtre sud",
+       "open": false
+      },
+      {
+       "entity_id": "binary_sensor.salon_2",
+       "name": "Fenêtre ouest",
+       "open": false
+      }
+     ],
      "open": [],
      "since": "2026-12-20T11:40:00+00:00",
      "total": 3
@@ -3008,6 +3241,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.cuisine_niveau"
+    },
     "entry_id": "cuisine",
     "floor": null,
     "heated": true,
@@ -3082,6 +3318,14 @@
       "unit": null,
       "value": 22.0
      },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.cuisine_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
+     },
      "pm25": {
       "detail": null,
       "quality": "valid",
@@ -3092,6 +3336,7 @@
      }
     },
     "openings": {
+     "list": [],
      "open": [],
      "since": null,
      "total": 0
@@ -3250,6 +3495,10 @@
     "asleep": false,
     "bedroom": true,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.sud_niveau",
+     "night": "sensor.sud_nuit"
+    },
     "entry_id": "sud",
     "floor": null,
     "heated": true,
@@ -3395,9 +3644,24 @@
       "source": "sensor.sud_indoor_temperature",
       "unit": null,
       "value": 20.4
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.sud_outdoor_temperature",
+      "unit": null,
+      "value": 12.0
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.sud_0",
+       "name": "Fenêtre sud",
+       "open": true
+      }
+     ],
      "open": [
       "Fenêtre sud"
      ],
@@ -3505,6 +3769,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.bureau_niveau"
+    },
     "entry_id": "bureau",
     "floor": null,
     "heated": true,
@@ -3573,9 +3840,24 @@
       "source": "sensor.bureau_indoor_temperature",
       "unit": null,
       "value": 19.4
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.bureau_outdoor_temperature",
+      "unit": null,
+      "value": 12.0
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.bureau_0",
+       "name": "Fenêtre du bureau",
+       "open": false
+      }
+     ],
      "open": [],
      "since": "2026-12-20T11:40:00+00:00",
      "total": 1
@@ -3736,6 +4018,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.salon_niveau"
+    },
     "entry_id": "salon",
     "floor": null,
     "heated": true,
@@ -3804,9 +4089,34 @@
       "source": "sensor.salon_indoor_temperature",
       "unit": null,
       "value": 20.6
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.salon_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.salon_0",
+       "name": "Baie du salon",
+       "open": true
+      },
+      {
+       "entity_id": "binary_sensor.salon_1",
+       "name": "Fenêtre sud",
+       "open": false
+      },
+      {
+       "entity_id": "binary_sensor.salon_2",
+       "name": "Fenêtre ouest",
+       "open": false
+      }
+     ],
      "open": [
       "Baie du salon"
      ],
@@ -3975,6 +4285,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.salon_niveau"
+    },
     "entry_id": "salon",
     "floor": null,
     "heated": true,
@@ -4043,9 +4356,34 @@
       "source": "sensor.salon_indoor_temperature",
       "unit": null,
       "value": 21.8
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.salon_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.salon_0",
+       "name": "Baie du salon",
+       "open": false
+      },
+      {
+       "entity_id": "binary_sensor.salon_1",
+       "name": "Fenêtre sud",
+       "open": false
+      },
+      {
+       "entity_id": "binary_sensor.salon_2",
+       "name": "Fenêtre ouest",
+       "open": false
+      }
+     ],
      "open": [],
      "since": "2026-12-20T11:40:00+00:00",
      "total": 3
@@ -4151,6 +4489,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.bureau_niveau"
+    },
     "entry_id": "bureau",
     "floor": null,
     "heated": true,
@@ -4219,9 +4560,24 @@
       "source": "sensor.bureau_indoor_temperature",
       "unit": null,
       "value": 19.4
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.bureau_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.bureau_0",
+       "name": "Fenêtre du bureau",
+       "open": false
+      }
+     ],
      "open": [],
      "since": "2026-12-20T11:40:00+00:00",
      "total": 1
@@ -4327,6 +4683,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.cuisine_niveau"
+    },
     "entry_id": "cuisine",
     "floor": null,
     "heated": true,
@@ -4401,6 +4760,14 @@
       "unit": null,
       "value": 22.0
      },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.cuisine_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
+     },
      "pm25": {
       "detail": null,
       "quality": "valid",
@@ -4411,6 +4778,7 @@
      }
     },
     "openings": {
+     "list": [],
      "open": [],
      "since": null,
      "total": 0
@@ -4509,6 +4877,10 @@
     "asleep": false,
     "bedroom": true,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.bleue_niveau",
+     "night": "sensor.bleue_nuit"
+    },
     "entry_id": "bleue",
     "floor": null,
     "heated": true,
@@ -4667,9 +5039,24 @@
       "source": "sensor.bleue_indoor_temperature",
       "unit": null,
       "value": 20.1
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.bleue_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.bleue_0",
+       "name": "Fenêtre de la chambre",
+       "open": false
+      }
+     ],
      "open": [],
      "since": "2026-12-20T11:40:00+00:00",
      "total": 1
@@ -4775,6 +5162,10 @@
     "asleep": false,
     "bedroom": true,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.nord_niveau",
+     "night": "sensor.nord_nuit"
+    },
     "entry_id": "nord",
     "floor": null,
     "heated": true,
@@ -4933,9 +5324,18 @@
       "source": "sensor.nord_indoor_temperature",
       "unit": null,
       "value": 20.3
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.nord_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
      }
     },
     "openings": {
+     "list": [],
      "open": [],
      "since": null,
      "total": 0
@@ -5041,6 +5441,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.garage_niveau"
+    },
     "entry_id": "garage",
     "floor": null,
     "heated": false,
@@ -5085,9 +5488,18 @@
       "source": "sensor.garage_indoor_temperature",
       "unit": null,
       "value": 9.0
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.garage_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
      }
     },
     "openings": {
+     "list": [],
      "open": [],
      "since": null,
      "total": 0
@@ -5193,6 +5605,10 @@
     "asleep": false,
     "bedroom": true,
     "computed_at": "2026-12-20T07:30:00+00:00",
+    "entities": {
+     "level": "sensor.nord_niveau",
+     "night": "sensor.nord_nuit"
+    },
     "entry_id": "nord",
     "floor": null,
     "heated": true,
@@ -5351,9 +5767,18 @@
       "source": "sensor.nord_indoor_temperature",
       "unit": null,
       "value": 20.3
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T07:30:00+00:00",
+      "source": "sensor.nord_outdoor_temperature",
+      "unit": null,
+      "value": 4.0
      }
     },
     "openings": {
+     "list": [],
      "open": [],
      "since": null,
      "total": 0
@@ -5459,6 +5884,10 @@
     "asleep": false,
     "bedroom": true,
     "computed_at": "2026-12-20T07:30:00+00:00",
+    "entities": {
+     "level": "sensor.bleue_niveau",
+     "night": "sensor.bleue_nuit"
+    },
     "entry_id": "bleue",
     "floor": null,
     "heated": true,
@@ -5617,9 +6046,24 @@
       "source": "sensor.bleue_indoor_temperature",
       "unit": null,
       "value": 20.1
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T07:30:00+00:00",
+      "source": "sensor.bleue_outdoor_temperature",
+      "unit": null,
+      "value": 4.0
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.bleue_0",
+       "name": "Fenêtre de la chambre",
+       "open": false
+      }
+     ],
      "open": [],
      "since": "2026-12-20T05:50:00+00:00",
      "total": 1
@@ -5786,6 +6230,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.salon_niveau"
+    },
     "entry_id": "salon",
     "floor": null,
     "heated": true,
@@ -5854,9 +6301,34 @@
       "source": "sensor.salon_indoor_temperature",
       "unit": null,
       "value": 21.8
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.salon_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.salon_0",
+       "name": "Baie du salon",
+       "open": false
+      },
+      {
+       "entity_id": "binary_sensor.salon_1",
+       "name": "Fenêtre sud",
+       "open": false
+      },
+      {
+       "entity_id": "binary_sensor.salon_2",
+       "name": "Fenêtre ouest",
+       "open": false
+      }
+     ],
      "open": [],
      "since": "2026-12-20T11:40:00+00:00",
      "total": 3
@@ -6017,6 +6489,10 @@
     "asleep": false,
     "bedroom": true,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.amis_niveau",
+     "night": "sensor.amis_nuit"
+    },
     "entry_id": "amis",
     "floor": null,
     "heated": true,
@@ -6153,9 +6629,18 @@
       "source": "sensor.amis_indoor_temperature",
       "unit": null,
       "value": 20.4
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.amis_outdoor_temperature",
+      "unit": null,
+      "value": 8.0
      }
     },
     "openings": {
+     "list": [],
      "open": [],
      "since": null,
      "total": 0
@@ -6322,6 +6807,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.salon_niveau"
+    },
     "entry_id": "salon",
     "floor": null,
     "heated": true,
@@ -6390,9 +6878,34 @@
       "source": "sensor.salon_indoor_temperature",
       "unit": null,
       "value": 21.8
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.salon_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.salon_0",
+       "name": "Baie du salon",
+       "open": false
+      },
+      {
+       "entity_id": "binary_sensor.salon_1",
+       "name": "Fenêtre sud",
+       "open": false
+      },
+      {
+       "entity_id": "binary_sensor.salon_2",
+       "name": "Fenêtre ouest",
+       "open": false
+      }
+     ],
      "open": [],
      "since": "2026-12-20T11:40:00+00:00",
      "total": 3
@@ -6553,6 +7066,10 @@
     "asleep": false,
     "bedroom": true,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.bleue_niveau",
+     "night": "sensor.bleue_nuit"
+    },
     "entry_id": "bleue",
     "floor": null,
     "heated": true,
@@ -6698,9 +7215,18 @@
       "source": "sensor.bleue_indoor_temperature",
       "unit": null,
       "value": 17.1
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.bleue_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
      }
     },
     "openings": {
+     "list": [],
      "open": [],
      "since": null,
      "total": 0
@@ -6806,6 +7332,9 @@
     "asleep": false,
     "bedroom": false,
     "computed_at": "2026-12-20T13:20:00+00:00",
+    "entities": {
+     "level": "sensor.salon_niveau"
+    },
     "entry_id": "salon",
     "floor": null,
     "heated": true,
@@ -6863,9 +7392,34 @@
       "source": "sensor.salon_indoor_temperature",
       "unit": null,
       "value": 17.8
+     },
+     "outdoor_temperature": {
+      "detail": null,
+      "quality": "valid",
+      "received_at": "2026-12-20T13:20:00+00:00",
+      "source": "sensor.salon_outdoor_temperature",
+      "unit": null,
+      "value": 6.0
      }
     },
     "openings": {
+     "list": [
+      {
+       "entity_id": "binary_sensor.salon_0",
+       "name": "Baie du salon",
+       "open": false
+      },
+      {
+       "entity_id": "binary_sensor.salon_1",
+       "name": "Fenêtre sud",
+       "open": false
+      },
+      {
+       "entity_id": "binary_sensor.salon_2",
+       "name": "Fenêtre ouest",
+       "open": false
+      }
+     ],
      "open": [],
      "since": "2026-12-20T11:40:00+00:00",
      "total": 3

@@ -25,6 +25,7 @@
 - **C'est voulu**, sur la carte et sur la notification : Confort n'en parle plus de la journée.
 - **Le panneau de réglages des cartes** est rangé en trois familles : grandes, à la carte, petites. Chaque partie d'une carte a son groupe : ce qu'elle montre, dans quel ordre et sous quelle forme.
 - **Les parties des grandes cartes se replient** d'un appui sur leur titre, avec l'essentiel à côté. Une tuile se déplie d'un appui.
+- **Un appui sur une mesure ouvre son historique** dans Home Assistant : température, humidité, air, dehors, fenêtres, niveau et note de la nuit.
 - **L'air se lit en anneaux** : CO₂, particules et COV, un quart d'anneau par niveau, avec une flèche quand ça monte ou baisse. Les échelles restent au choix.
 - **La température en grand du logement se choisit** : dehors, la moyenne de toute la maison ou celle des pièces chauffées.
 - Deux entités par pièce : « Niveau de confort » et « Note de la nuit ».

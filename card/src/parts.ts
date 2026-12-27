@@ -6,6 +6,10 @@ import {number,say} from './view';
 import type {Advice,Level,Part,PartKey,View} from './types';
 
 export type Piece=TemplateResult|typeof nothing;
+/** The entity behind a measure, for its history: what the card's `data-see` elements open on a tap (card.ts). */
+const SOURCES:Record<string,string>={temperature:'indoor_temperature',humidity:'indoor_humidity',outdoor:'outdoor_temperature'};
+export const entity=(x:string|null|undefined):string|undefined=>x&&/^[a-z_]+\.[a-z0-9_]+$/.test(x)?x:undefined;
+export const source=(v:View,key:string)=>entity(v.observations?.[SOURCES[key]??key]?.source);
 /** The limits of each level (engine/level.py); card/tests/card.test.mjs checks that both say the same. */
 export const COLD={awake:[20,18,16],asleep:[17,15,13]},HOT={awake:[26,28,30],asleep:[24,26,28]},CO2=[1000,1500,2000],PM25=[15,35,75],VOC=1.5;
 /** The humidity's own words: the level only counts it past 70 % or under 30 %, and once it lasts (engine/level.py). */
@@ -16,15 +20,15 @@ const LETTER_TONE:Record<string,number>={A:0,B:0,C:1,D:2,E:3};
 
 /** Four bars, filled up to the level; empty without one. Always beside its word, so silent for a screen reader. */
 export const bars=(level:number|null)=>html`<span class="niv" data-tone=${level??''} aria-hidden="true">${[0,1,2,3].map(i=>html`<i class=${level!=null&&i<=level?'o':''}></i>`)}</span>`;
-export const chip=(level:number|null):Piece=>level==null?nothing:html`<span class="nw-chip niveau" data-tone=${level}>${bars(level)}${t(WORDS[level])}</span>`;
+export const chip=(level:number|null,see?:string):Piece=>level==null?nothing:html`<span class="nw-chip niveau" data-tone=${level} data-see=${see??nothing} role=${see?'button':nothing} tabindex=${see?0:nothing}>${bars(level)}${t(WORDS[level])}</span>`;
 /** The room's level, and « Personne » beside it when nobody is there: the level itself never changes for it. */
-export const state=(l:Level):Piece=>l.level==null?nothing:html`<div class="etat">${chip(l.level)}${l.nobody?html`<span class="nw-chip repere">${t('Personne')}</span>`:nothing}</div>`;
+export const state=(l:Level,see?:string):Piece=>l.level==null?nothing:html`<div class="etat">${chip(l.level,see)}${l.nobody?html`<span class="nw-chip repere">${t('Personne')}</span>`:nothing}</div>`;
 export const letter=(l:string,small=false)=>html`<span class="lettre ${small?'p':''}" data-tone=${LETTER_TONE[l]??3}>${l}</span>`;
 
 /** A card's top line: its name, its level, the big temperature. */
-export function head(title:string,mark:Piece,temperature:number|null,under:string):TemplateResult {
+export function head(title:string,mark:Piece,temperature:number|null,under:string,see?:string):TemplateResult {
   return html`<div class="haut"><div><h2 class="nw-title">${title}</h2>${mark}</div>
-    ${temperature==null?under?html`<span class="sous">${under}</span>`:nothing:html`<div class="nw-reading"><span class="nw-temp">${number(temperature)}<sup>°C</sup></span><span class="sous">${under}</span></div>`}</div>`;
+    ${temperature==null?under?html`<span class="sous">${under}</span>`:nothing:html`<div class="nw-reading" data-see=${see??nothing} role=${see?'button':nothing} tabindex=${see?0:nothing}><span class="nw-temp">${number(temperature)}<sup>°C</sup></span><span class="sous">${under}</span></div>`}</div>`;
 }
 
 const PICTURES:Record<string,string>={rain:'rain',gust:'air',forgotten:'cold',air:'open',smoke:'pm',nothing:'check'};
@@ -46,10 +50,10 @@ export const section=(title:string,aside:string,body:unknown,panel=true)=>html`<
  *  `words`: what each stretch is called, written in it; the stretch of the pin has its word on the right.
  *  `marks`: what is written under it, the limits themselves by default. */
 function scale(name:string,word:string,limits:number[],tones:(number|string)[],value:number,bubble:string,unit:string,words:string[]=[],
-    marks=limits.slice(1,-1).map((v,i,all):[number,string]=>[v,number(v)+(i===all.length-1?' '+unit:'')])):TemplateResult {
+    see?:string,marks=limits.slice(1,-1).map((v,i,all):[number,string]=>[v,number(v)+(i===all.length-1?' '+unit:'')])):TemplateResult {
   const low=limits[0],high=limits[limits.length-1],at=(v:number)=>100*(v-low)/(high-low),x=Math.max(2,Math.min(98,at(value)));
   let stretch=tones.length-1;while(stretch>0&&value<limits[stretch])stretch--;
-  return html`<div class="mesure"><div class="q"><b>${name}</b><span>${word}</span></div>
+  return html`<div class="mesure" data-see=${see??nothing} role=${see?'button':nothing} tabindex=${see?0:nothing}><div class="q"><b>${name}</b><span>${word}</span></div>
     <div class="nw-scale" role="img" aria-label="${name} : ${bubble}, ${word}" data-tone=${tones[stretch]}>
       <div class="nw-scale-lane">${tones.map((tone,i)=>html`<i class="nw-scale-part" data-tone=${tone} style="flex:${limits[i+1]-limits[i]}">${words[i]&&i!==stretch?html`<span>${words[i]}</span>`:nothing}</i>`)}</div>
       <span class="nw-scale-pin ${x<14?'edge-l':x>86?'edge-r':''}" style="left:${x}%">${bubble}</span><span class="nw-scale-stem" style="left:${x}%"></span><span class="nw-dot" style="left:${x}%"></span>
@@ -81,14 +85,14 @@ function told(key:PartKey,p:Part,v:View):{name:string;said:string;value:string} 
 /** One of a room's measures, on its own scale. */
 export function measure(key:PartKey,v:View):Piece {
   const p=v.level.parts[key];if(!p)return nothing;
-  const {name,said,value}=told(key,p,v),on=(limits:number[],tones:(number|string)[],unit:string,at=p.value,words:string[]=[])=>scale(name,said,limits,tones,at,value,unit,words);
+  const see=source(v,key),{name,said,value}=told(key,p,v),on=(limits:number[],tones:(number|string)[],unit:string,at=p.value,words:string[]=[])=>scale(name,said,limits,tones,at,value,unit,words,see);
   switch(key){
     case 'temperature':{const when=v.asleep?'asleep':'awake',cold=[...COLD[when]].reverse(),hot=HOT[when];return on([cold[0]-2,...cold,...hot,hot[2]+2],[3,2,1,0,1,2,3],'°C');}
     case 'humidity':return on([15,...HUMIDITY,95],['h0','h1','h2','h3'],'%',p.value,HUMID.map(w=>t(w)));
     case 'co2':return on([400,...CO2,2600],[0,1,2,3],'ppm');
     case 'pm25':return on([0,...PM25,100],[0,1,2,3],'µg/m³');
     // Each sensor has its own figures: the room's usual one and the limit are both written.
-    case 'voc':{const usual=p.usual||1;return scale(name,said,[0,VOC*usual,2*usual],[0,1],p.value,value,'',[],[[usual,t('{n} d’habitude',{n:vocs(usual)})],[VOC*usual,vocs(VOC*usual)]]);}
+    case 'voc':{const usual=p.usual||1;return scale(name,said,[0,VOC*usual,2*usual],[0,1],p.value,value,'',[],see,[[usual,t('{n} d’habitude',{n:vocs(usual)})],[VOC*usual,vocs(VOC*usual)]]);}
   }
 }
 /** The air's measures, the ones the rings can show. */
@@ -112,11 +116,11 @@ export function rings(keys:AirKey[],v:View,name:string,turn?:()=>void):Piece {
   if(!list.length)return nothing;
   const level=Math.max(...list.map(x=>x.p.level)),soon=Math.max(...list.map(x=>x.tone)),{size,width,gap,quarter}=RING;
   const label=list.map(x=>`${x.name} : ${x.value}, ${x.said}${x.p.trend?`, ${x.p.trend==='up'?t('monte'):t('baisse')}`:''}`).join(' ; ');
-  return html`<div class="mesure">${airHead(name,turn,t('voir les seuils'))}<div class="anneaux" role="img" aria-label=${label}>
+  return html`<div class="mesure">${airHead(name,turn,t('voir les seuils'))}<div class="anneaux" role="group" aria-label=${label}>
     <svg viewBox="0 0 ${size} ${size}" aria-hidden="true">${list.map(({key,p,tone},i)=>{
       const r=size/2-width/2-3-i*(width+gap),end=Math.max(9,placed(key,p)*quarter),[x,y]=spot(r,end);
-      return svg`<g stroke-width=${width}>${[0,1,2,3].slice(0,key==='voc'?2:4).map(n=>svg`<path class="fond" data-tone=${n} d=${arc(r,n*quarter+(n?1.6:0),(n+1)*quarter-1.6)}></path>`)}<path class="plein" data-tone=${tone} d=${arc(r,0,end)}></path><circle cx=${x} cy=${y} r=${width/2-2.2}></circle></g>`;})}</svg>
-    ${list.map(({key,name,value,p},i)=>{const [figure,...unit]=value.split(' ');return html`<p style="top:${3+i*(width+gap)}px">${key==='voc'?t('COV'):name} <b>${figure}</b>${unit.length?html`<small>${unit.join(' ')}</small>`:nothing}${p.trend?html`<i>${p.trend==='up'?'↑':'↓'}</i>`:nothing}</p>`;})}
+      return svg`<g stroke-width=${width} data-see=${source(v,key)??nothing}>${[0,1,2,3].slice(0,key==='voc'?2:4).map(n=>svg`<path class="fond" data-tone=${n} d=${arc(r,n*quarter+(n?1.6:0),(n+1)*quarter-1.6)}></path>`)}<path class="plein" data-tone=${tone} d=${arc(r,0,end)}></path><circle cx=${x} cy=${y} r=${width/2-2.2}></circle></g>`;})}</svg>
+    ${list.map(({key,name,value,p},i)=>{const [figure,...unit]=value.split(' '),see=source(v,key);return html`<p data-see=${see??nothing} role=${see?'button':nothing} tabindex=${see?0:nothing} style="top:${3+i*(width+gap)}px">${key==='voc'?t('COV'):name} <b>${figure}</b>${unit.length?html`<small>${unit.join(' ')}</small>`:nothing}${p.trend?html`<i>${p.trend==='up'?'↑':'↓'}</i>`:nothing}</p>`;})}
     <div class="centre">${bars(soon)}<b>${t(WORDS[soon])}</b>${soon>level?html`<small>${t('si ça dure')}</small>`:nothing}</div></div></div>`;
 }
 /** The line above the air: its name, and what turns the rings into scales or back. */
@@ -125,7 +129,7 @@ export const airHead=(name:string,turn:(()=>void)|undefined,said:string):Piece=>
 export function figure(key:PartKey,v:View):Piece {
   const p=v.level.parts[key];if(!p)return nothing;
   const {name,said,value}=told(key,p,v);
-  return v.heated?line(bars(p.level),name,said,value):line(icon(({temperature:'temp',humidity:'drop',co2:'air',pm25:'pm',voc:'air'} as const)[key]),name,'',value);
+  return v.heated?line(bars(p.level),name,said,value,'',source(v,key)):line(icon(({temperature:'temp',humidity:'drop',co2:'air',pm25:'pm',voc:'air'} as const)[key]),name,'',value,'',source(v,key));
 }
 
 /** The hours under a strip, each at its own place: [where it falls from 0 to 1, what is written]. The first and the last keep inside. */
@@ -139,13 +143,13 @@ export function nightMarks(from:string,to:string,written:(x:string)=>string):[nu
   return [[0,written(from)],...inside,[1,written(to)]];
 }
 /** A strip of ten-minute slots (engine/journal.py): the same levels in a row make one bar. */
-export function strip(slots:string,label:string,thin=false):TemplateResult {
+export function strip(slots:string,label:string,thin=false,see?:string):TemplateResult {
   const runs:[string,number][]=[];
   for(const c of slots){const last=runs[runs.length-1];if(last&&last[0]===c)last[1]++;else runs.push([c,1]);}
-  return html`<div class="ruban ${thin?'fin':''}" role="img" aria-label=${label}>${runs.map(([c,n])=>html`<i data-tone=${/\d/.test(c)?c:''} style="flex:${n}"></i>`)}</div>`;
+  return html`<div class="ruban ${thin?'fin':''}" role=${see?'button':'img'} tabindex=${see?0:nothing} data-see=${see??nothing} aria-label=${label}>${runs.map(([c,n])=>html`<i data-tone=${/\d/.test(c)?c:''} style="flex:${n}"></i>`)}</div>`;
 }
 /** The share of each level, and its legend. */
 export const shares=(parts:number[])=>html`<div class="parts" aria-hidden="true">${parts.map((p,i)=>p?html`<i data-tone=${i} style="flex:${p}"></i>`:nothing)}</div>
   <div class="leg">${parts.map((p,i)=>html`<span data-tone=${i}><i></i>${t(WORDS[i])}<b>${p} %</b></span>`)}</div>`;
-export const line=(mark:Piece,name:string,said:string,value:unknown='',under='')=>html`<div class="ligne">${mark}<div><b>${name}</b>${said?html`<small>${said}</small>`:nothing}</div><div class="v">${value}${under?html`<small>${under}</small>`:nothing}</div></div>`;
+export const line=(mark:Piece,name:string,said:string,value:unknown='',under='',see?:string)=>html`<div class="ligne" data-see=${see??nothing} role=${see?'button':nothing} tabindex=${see?0:nothing}>${mark}<div><b>${name}</b>${said?html`<small>${said}</small>`:nothing}</div><div class="v">${value}${under?html`<small>${under}</small>`:nothing}</div></div>`;
 export const lines=(list:Piece[])=>html`<div class="lignes">${list}</div>`;

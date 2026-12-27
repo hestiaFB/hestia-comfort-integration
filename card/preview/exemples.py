@@ -113,7 +113,7 @@ def home(rooms, *, now=NOON, outdoor=6.0, empty=False, raining=False, gust=None,
         judged, seen, asleep, _ = facts[r.id]
         partners = [x for x in rooms if unit and r.id in unit[1] and x.id in unit[1] and x is not r]
         readings = {k: v for k, v in (("indoor_temperature", seen["temperature"]), ("co2", seen["co2"]), ("pm25", seen["pm25"]), ("voc", seen["voc"]),
-                                      ("indoor_humidity", r.humidity)) if v is not None}
+                                      ("indoor_humidity", r.humidity), ("outdoor_temperature", outdoor)) if v is not None}
         views.append({
             "version": VIEW_VERSION, "entry_id": r.id, "area_id": r.id, "title": r.title, "computed_at": now.isoformat(),
             "volume": [{"entry_id": x.id, "title": x.title} for x in partners], "volume_name": unit[0] if partners else None, "unit": r.id, "inherited": {},
@@ -121,7 +121,9 @@ def home(rooms, *, now=NOON, outdoor=6.0, empty=False, raining=False, gust=None,
             "level": {**judged, "state": words.state(judged), "measure": words.measure(judged)}, "advice": found[r.id],
             **lived(r, books[r.id], now), "humidity": {"value": r.humidity, "label": label(r.humidity)},
             "openings": {"total": len(r.windows), "open": list(r.windows[:r.open]),
+                         "list": [{"entity_id": f"binary_sensor.{r.id}_{n}", "name": name, "open": n < r.open} for n, name in enumerate(r.windows)],
                          "since": (now - timedelta(minutes=r.opened_since if r.open else 100)).isoformat() if r.windows else None},
+            "entities": {"level": f"sensor.{r.id}_niveau", **({"night": f"sensor.{r.id}_nuit"} if r.bedroom else {})},
             "outdoor": outdoor, "observations": {k: {"value": v, "quality": "valid", "source": f"sensor.{r.id}_{k}", "received_at": now.isoformat(),
                                                      "detail": None, "unit": None} for k, v in readings.items()},
             "missing": [], "starting": False, "verdict": {}, "vmc": {"slow": False, "fast": False, "reason": None}, "floor": None})

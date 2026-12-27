@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import area_registry as ar, floor_registry as fr
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er, floor_registry as fr
 from homeassistant.config_entries import ConfigEntries, ConfigEntry, ConfigEntryState
 from custom_components.hestia_comfort.coordinator import ComfortCoordinator
 from custom_components.hestia_comfort.websocket import _texts, ws_entries, ws_subscribe
@@ -28,6 +28,9 @@ class WebsocketTests(unittest.IsolatedAsyncioTestCase):
         await self.hass.config_entries.async_initialize()
         await fr.async_load(self.hass)
         await ar.async_load(self.hass)
+        dr.async_setup(self.hass)
+        await dr.async_load(self.hass)
+        await er.async_load(self.hass)
         self.conn = Mock(subscriptions={})
 
     async def asyncTearDown(self):

@@ -8,6 +8,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
@@ -242,6 +243,7 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
                 "humidity": {"value": number("indoor_humidity"), "label": humidity_label(number("indoor_humidity"), self.settings)},
                 "openings": self._opened(readings, now), "outdoor": number("outdoor_temperature"),
                 "observations": {k: asdict(r) for k, r in readings.items()}, "missing": missing,
+                "entities": self._own_entities(),
                 "starting": (now - self.started).total_seconds() < STARTUP_GRACE_SECONDS}
         view["verdict"] = verdict(view, self.home.language)
         # What the VMC should do now (engine/ventilation.py): « VMC conseillée » and « Turbo conseillé ».
@@ -250,11 +252,21 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         view["vmc"] = {**ventilation.advise(self.air, self.config, self.vmc_memory, now, running), "running": any(running)}
         return view
 
+    def _own_entities(self):
+        """Its own sensors a tap on the card opens: the level and the night's note, when they are there and enabled."""
+        registry, found = er.async_get(self.hass), {}
+        for key in ("level", "night"):
+            entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{self.entry_id}_{key}")
+            if entity_id and (item := registry.async_get(entity_id)) and not item.disabled_by:
+                found[key] = entity_id
+        return found
+
     def _opened(self, readings, now):
         """The room's windows as they are shown: how many are open, their names, since when."""
         opened = [e for e in self.windows if readings[f"window:{e}"].value is True]
         since = [at for e in (opened or self.windows) if (at := self._since(e))]
         return {"total": len(self.windows), "open": [self.window_name(e) for e in opened],
+                "list": [{"entity_id": e, "name": self.window_name(e), "open": e in opened} for e in self.windows],
                 "since": (min(since) if opened else max(since)).isoformat() if since else None}
 
     def _air(self, readings, night, now):

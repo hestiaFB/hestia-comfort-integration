@@ -31,6 +31,8 @@ export const EN:Record<string,string>={
  'très élevée':'very high',
  'Humidité':'Humidity',
  'fermées {since}':'closed {since}',
+ 'ouverte':'open',
+ 'fermée':'closed',
  'fermée {since}':'closed {since}',
  'Fenêtres':'Windows',
  'Fenêtre':'Window',

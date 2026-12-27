@@ -112,6 +112,16 @@ class AdapterTests(AdapterFixture):
             await coordinator._changed(Event("state_changed", {"entity_id": "binary_sensor.window", "old_state": State("binary_sensor.window", old), "new_state": State("binary_sensor.window", new)}))
         self.assertNotIn("binary_sensor.window", coordinator.window_since)
 
+    async def test_the_view_says_what_a_tap_opens(self):
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        self.assertEqual((await self.view(coordinator))["entities"], {})
+        registry = er.async_get(self.hass)
+        level = registry.async_get_or_create("sensor", "hestia_comfort", f"{self.entry.entry_id}_level")
+        registry.async_get_or_create("sensor", "hestia_comfort", f"{self.entry.entry_id}_night", disabled_by=er.RegistryEntryDisabler.USER)
+        data = await self.view(coordinator)
+        self.assertEqual(data["entities"], {"level": level.entity_id})
+        self.assertEqual([(w["entity_id"], w["open"]) for w in data["openings"]["list"]], [("binary_sensor.window", False)])
+
     async def test_a_window_named_like_its_device_is_said_once(self):
         coordinator = ComfortCoordinator(self.hass, self.entry)
         for name, said in (("Fenêtre sud Fenêtre sud", "Fenêtre sud"), ("Fenêtre Fenêtre sud", "Fenêtre Fenêtre sud"), ("Velux", "Velux")):

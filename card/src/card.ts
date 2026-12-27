@@ -103,8 +103,17 @@ export class HestiaComfortCard extends LitElement {
   private up=()=>clearTimeout(this.timer);
   private tap=(e:Event)=>{
     if(this.held){this.held=false;e.preventDefault();return;}
-    if(!(e.target as HTMLElement).closest('button,a'))this.press('tap');
+    if(!(e.target as HTMLElement).closest('button,a,[data-see]'))this.press('tap');
   };
+  /** A measure opens its entity in Home Assistant, with its history. Ours is closed first: it would stay over it.
+   *  Heard on the way down, before the tap changes what is drawn. */
+  private see=(e:Event)=>{
+    const from=(e.target as Element).closest<HTMLElement>('[data-see]'),key=(e as KeyboardEvent).key;
+    if(!from||this.held||(e.type==='keydown'&&key!=='Enter'&&key!==' '))return;
+    e.preventDefault();if(this.shown)this.close();
+    this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:from.dataset.see},bubbles:true,composed:true}));
+  };
+  protected createRenderRoot(){const root=super.createRenderRoot();root.addEventListener('click',this.see,true);root.addEventListener('keydown',this.see,true);return root;}
   private draw(now:Date):TemplateResult|null {
     const c=this.config!,acts=this.acts(),v=this.view!,look=lookOf(c),open=pressOf(c,'tap')==='toggle'?this.wide:null;
     const title=c.title||(isHome(c.format,c.entry_id)?t('Mon logement'):v.title);

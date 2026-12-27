@@ -287,3 +287,16 @@ test('the rings say each measure, where it goes and the least good level; one ta
   assert.doesNotMatch(words(cards.piece(v,'x','air',{...plain('air'),measure_style:'scales'},acts,now)),/voir les/);
   assert.equal(plain('temperature').measure_style,'scales');
 });
+test('a tap on a measure opens its own entity; nothing to open, nothing to tap',()=>{
+  const opens=x=>{const found=[];const walk=x=>{if(Array.isArray(x))x.forEach(walk);else if(x?.strings){x.values.forEach((v,i)=>{if(x.strings[i].endsWith('data-see=')&&typeof v==='string')found.push(v);walk(v);});}};walk(x);return [...new Set(found)];};
+  const v=room('fumee','cuisine'),every={...acts,folds:{why:true,today:true,week:true,know:true}};
+  assert.deepEqual(opens(cards.room(v,'x',plain('full'),every,now)).sort(),['sensor.cuisine_co2','sensor.cuisine_indoor_humidity','sensor.cuisine_indoor_temperature','sensor.cuisine_niveau','sensor.cuisine_outdoor_temperature','sensor.cuisine_pm25','sensor.cuisine_voc']);
+  // A folded tile keeps its tap to unfold.
+  assert.deepEqual(opens(cards.tile(v,'x',plain('tile'),acts,now,false)),[]);
+  for(const source of [null,'hestia','weather'])assert.deepEqual(opens(cards.piece({...v,observations:{indoor_humidity:{source}}},'x','humidity',plain('humidity'),acts,now)),[]);
+});
+test('several windows unfold, a line each; one alone opens its history',()=>{
+  const of=(list,folds={})=>words(cards.piece({...room('repas','salon'),openings:{total:list.length,open:list.filter(w=>w.open).map(w=>w.name),since:null,list}},'x','know',plain('know'),{...acts,folds},now));
+  const two=[{entity_id:'binary_sensor.a',name:'Baie',open:true},{entity_id:'binary_sensor.b',name:'Velux',open:false}];
+  assert.doesNotMatch(of(two),/Velux/);assert.match(of(two,{windows:true}),/Baie .*ouverte .*Velux .*fermée/);assert.doesNotMatch(of(two.slice(0,1),{windows:true}),/ouverte/);
+});
