@@ -10,6 +10,7 @@ export const SOCLE_EN:Record<string,string>={
  'Tout est suivi, rien à régler.':'All followed, nothing to set.','Vos briques sont reliées entre elles':'Your bricks are linked together','Votre logement, connecté':'Your home, connected','Vos briques Hestia-FB et les points à compléter, au même endroit.':'Your Hestia-FB bricks and what is left to complete, in one place.',
  'Version {version}':'Version {version}','Ouvrir {tab}':'Open {tab}','Tout est suivi':'All followed','À faire':'To do','État inconnu':'Unknown state',
  'À découvrir':'To discover','Installée. Ses réglages restent dans Paramètres, en attendant qu’elle rejoigne ce panneau.':'Installed. Its settings stay in Settings until it joins this panel.',
+ 'Compléments':'Add-ons','Un complément de {tab}.':'An add-on of {tab}.','Ouvrir':'Open',
  'Ouvrir ses réglages':'Open its settings','Voir':'See',
  'La météo de votre station : prévisions, alertes, qualité de l’air et pollens.':'Your station’s weather: forecasts, alerts, air quality and pollen.',
  'Le confort de chaque pièce et le bon moment pour ouvrir, fermer ou aérer.':'Each room’s comfort, and the right time to open, close or air it.',

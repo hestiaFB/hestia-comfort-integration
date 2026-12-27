@@ -11,6 +11,7 @@ export const SOCLE_DE:Record<string,string>={
  'Tout est suivi, rien à régler.':'Alles wird verfolgt, nichts einzustellen.','Vos briques sont reliées entre elles':'Ihre Bausteine sind miteinander verbunden','Votre logement, connecté':'Ihr Zuhause, vernetzt','Vos briques Hestia-FB et les points à compléter, au même endroit.':'Ihre Hestia-FB-Bausteine und was noch zu ergänzen ist, an einem Ort.',
  'Version {version}':'Version {version}','Ouvrir {tab}':'{tab} öffnen','Tout est suivi':'Alles wird verfolgt','À faire':'Zu tun','État inconnu':'Unbekannter Zustand',
  'À découvrir':'Zu entdecken','Installée. Ses réglages restent dans Paramètres, en attendant qu’elle rejoigne ce panneau.':'Installiert. Die Einstellungen bleiben unter Einstellungen, bis der Baustein in dieses Panel kommt.',
+ 'Compléments':'Ergänzungen','Un complément de {tab}.':'Eine Ergänzung zu {tab}.','Ouvrir':'Öffnen',
  'Ouvrir ses réglages':'Einstellungen öffnen','Voir':'Ansehen',
  'La météo de votre station : prévisions, alertes, qualité de l’air et pollens.':'Das Wetter Ihrer Station: Vorhersagen, Warnungen, Luftqualität und Pollen.',
  'Le confort de chaque pièce et le bon moment pour ouvrir, fermer ou aérer.':'Der Komfort jedes Raumes und der richtige Moment zum Öffnen, Schließen oder Lüften.',
