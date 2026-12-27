@@ -109,8 +109,8 @@ export function nights(rooms:View[]):TemplateResult {
 const alive=(rooms:Room[])=>rooms.filter((r):r is View=>!absent(r));
 /** The least comfortable first; the rooms without a level last. */
 const sorted=(rooms:Room[])=>[...rooms].sort((a,b)=>weight(b)-weight(a)||a.title.localeCompare(b.title));
-/** A room whose mark explains its level comes after the others of the same level. */
-const weight=(r:Room)=>absent(r)?-2:(acting(r.advice)&&r.advice.room===r.entry_id?10:0)+(r.level.level??-1)-(r.level.marks?.length?.5:0);
+/** A room where nobody is comes after the others of the same level. */
+const weight=(r:Room)=>absent(r)?-2:(acting(r.advice)&&r.advice.room===r.entry_id?10:0)+(r.level.level??-1)-(r.level.nobody?.5:0);
 const SHOWN=3;
 function row(r:Room,acts:Acts):TemplateResult {
   const body=absent(r)?line(bars(null),r.title,t('ne répond pas')):line(bars(r.level.level),r.title,saidOf(r),say(r.level.measure));

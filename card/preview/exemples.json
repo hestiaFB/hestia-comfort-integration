@@ -94,11 +94,11 @@
     "level": {
      "cause": "co2",
      "level": 1,
-     "marks": [],
      "measure": {
       "en": "1,240 ppm",
       "fr": "1 240 ppm"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 1,
@@ -321,11 +321,11 @@
     "level": {
      "cause": null,
      "level": 0,
-     "marks": [],
      "measure": {
       "en": "21.8 °C",
       "fr": "21,8 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -491,11 +491,11 @@
     "level": {
      "cause": "cold",
      "level": 1,
-     "marks": [],
      "measure": {
       "en": "19.4 °C",
       "fr": "19,4 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -661,11 +661,11 @@
     "level": {
      "cause": null,
      "level": 0,
-     "marks": [],
      "measure": {
       "en": "22 °C",
       "fr": "22 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -836,11 +836,11 @@
     "level": {
      "cause": null,
      "level": 0,
-     "marks": [],
      "measure": {
       "en": "20.1 °C",
       "fr": "20,1 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -1096,11 +1096,11 @@
     "level": {
      "cause": null,
      "level": 0,
-     "marks": [],
      "measure": {
       "en": "20.3 °C",
       "fr": "20,3 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -1411,11 +1411,11 @@
     "level": {
      "cause": "hot",
      "level": 2,
-     "marks": [],
      "measure": {
       "en": "28.6 °C",
       "fr": "28,6 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -1547,767 +1547,6 @@
   ],
   "version": 2
  },
- "eco": {
-  "home": {
-   "advice": {
-    "gesture": "none",
-    "kicker": {
-     "en": "Now",
-     "fr": "Maintenant"
-    },
-    "line": {
-     "en": "Chambre bleue: uncomfortable, cold (eco), 17.1 °C.",
-     "fr": "Chambre bleue : inconfortable, froid (éco), 17,1 °C."
-    },
-    "mood": "calm",
-    "note": null,
-    "place": null,
-    "rank": 9,
-    "room": null,
-    "subject": "nothing",
-    "title": {
-     "en": "Nothing to do",
-     "fr": "Rien à faire"
-    },
-    "wanted": false
-   },
-   "week": {
-    "hours": 472,
-    "letter": "B",
-    "score": 72,
-    "shares": [
-     26,
-     54,
-     20,
-     0
-    ],
-    "weak": {
-     "cause": "cold",
-     "moment": "afternoon",
-     "room": "Chambre bleue"
-    },
-    "words": [
-     {
-      "en": "Good overall",
-      "fr": "Bien, dans l’ensemble"
-     },
-     {
-      "en": "The weak point: the cold, Chambre bleue, in the afternoon.",
-      "fr": "Le point faible : le froid, Chambre bleue, l’après-midi."
-     }
-    ]
-   }
-  },
-  "rooms": [
-   {
-    "advice": {
-     "gesture": "none",
-     "kicker": {
-      "en": "Now",
-      "fr": "Maintenant"
-     },
-     "line": {
-      "en": "It is cold: 17.1 °C.",
-      "fr": "Il fait froid : 17,1 °C."
-     },
-     "mood": "calm",
-     "note": null,
-     "rank": 9,
-     "room": "bleue",
-     "subject": "nothing",
-     "title": {
-      "en": "Nothing to do",
-      "fr": "Rien à faire"
-     },
-     "wanted": false
-    },
-    "area_id": "bleue",
-    "asleep": false,
-    "bedroom": true,
-    "computed_at": "2026-12-20T13:20:00+00:00",
-    "entry_id": "bleue",
-    "floor": null,
-    "heated": true,
-    "humidity": {
-     "label": "normal",
-     "value": 55
-    },
-    "inherited": {},
-    "level": {
-     "cause": "cold",
-     "level": 2,
-     "marks": [
-      {
-       "key": "heating",
-       "text": {
-        "en": "eco",
-        "fr": "éco"
-       }
-      }
-     ],
-     "measure": {
-      "en": "17.1 °C",
-      "fr": "17,1 °C"
-     },
-     "parts": {
-      "co2": {
-       "level": 0,
-       "value": 620
-      },
-      "temperature": {
-       "level": 2,
-       "side": "cold",
-       "value": 17.1
-      }
-     },
-     "state": {
-      "en": "uncomfortable, cold (eco)",
-      "fr": "inconfortable, froid (éco)"
-     },
-     "unmeasured": [],
-     "why": null,
-     "word": "uncomfortable"
-    },
-    "missing": [],
-    "night": {
-     "cause": null,
-     "co2": 780.0,
-     "day": "2026-12-20",
-     "from": "22:00",
-     "humidity": 55.0,
-     "letter": "A",
-     "score": 100,
-     "share": 0.0,
-     "strip": "000000000000000000000000000000000000000000000000000000",
-     "strong": false,
-     "temperature": 17.1,
-     "temperature_level": 0,
-     "to": "07:00",
-     "unmeasured": [],
-     "words": [
-      {
-       "en": "Fresh air, good temperature",
-       "fr": "Air frais, bonne température"
-      },
-      {
-       "en": "17.1 °C on average.",
-       "fr": "17,1 °C en moyenne."
-      }
-     ]
-    },
-    "nights": [
-     {
-      "cause": null,
-      "co2": 780.0,
-      "day": "2026-12-20",
-      "letter": "A",
-      "strong": false,
-      "temperature": 17.1
-     },
-     {
-      "cause": null,
-      "co2": 780.0,
-      "day": "2026-12-19",
-      "letter": "A",
-      "strong": false,
-      "temperature": 17.1
-     },
-     {
-      "cause": null,
-      "co2": 782.2,
-      "day": "2026-12-18",
-      "letter": "A",
-      "strong": false,
-      "temperature": 17.1
-     },
-     {
-      "cause": null,
-      "co2": 780.0,
-      "day": "2026-12-17",
-      "letter": "A",
-      "strong": false,
-      "temperature": 17.1
-     },
-     {
-      "cause": null,
-      "co2": 780.0,
-      "day": "2026-12-16",
-      "letter": "A",
-      "strong": false,
-      "temperature": 17.1
-     },
-     {
-      "cause": null,
-      "co2": 782.2,
-      "day": "2026-12-15",
-      "letter": "A",
-      "strong": false,
-      "temperature": 17.1
-     },
-     {
-      "cause": null,
-      "co2": 780.0,
-      "day": "2026-12-14",
-      "letter": "A",
-      "strong": false,
-      "temperature": 17.1
-     },
-     {
-      "cause": null,
-      "co2": 800.0,
-      "day": "2026-12-13",
-      "letter": "A",
-      "strong": false,
-      "temperature": 17.1
-     }
-    ],
-    "observations": {
-     "co2": {
-      "detail": null,
-      "quality": "valid",
-      "received_at": "2026-12-20T13:20:00+00:00",
-      "source": "sensor.bleue_co2",
-      "unit": null,
-      "value": 620
-     },
-     "indoor_humidity": {
-      "detail": null,
-      "quality": "valid",
-      "received_at": "2026-12-20T13:20:00+00:00",
-      "source": "sensor.bleue_indoor_humidity",
-      "unit": null,
-      "value": 55
-     },
-     "indoor_temperature": {
-      "detail": null,
-      "quality": "valid",
-      "received_at": "2026-12-20T13:20:00+00:00",
-      "source": "sensor.bleue_indoor_temperature",
-      "unit": null,
-      "value": 17.1
-     }
-    },
-    "openings": {
-     "open": [],
-     "since": "2026-12-20T11:40:00+00:00",
-     "total": 1
-    },
-    "outdoor": 6.0,
-    "starting": false,
-    "title": "Chambre bleue",
-    "today": {
-     "high": 17.1,
-     "low": 16.5,
-     "strip": "00000000000000000000000000000000000000000022222222222222222222222222222222222222----------------------------------------------------------------"
-    },
-    "unit": "bleue",
-    "verdict": {},
-    "version": 2,
-    "vmc": {
-     "fast": false,
-     "reason": null,
-     "slow": false
-    },
-    "volume": [],
-    "volume_name": null,
-    "week": {
-     "days": [
-      {
-       "day": "2026-12-14",
-       "strip": "000000000000000000000000000000000000000000222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222000000000000"
-      },
-      {
-       "day": "2026-12-15",
-       "strip": "000000000000000000000000000000000000000000222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222000000000000"
-      },
-      {
-       "day": "2026-12-16",
-       "strip": "000000000000000000000000000000000000000000222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222000000000000"
-      },
-      {
-       "day": "2026-12-17",
-       "strip": "000000000000000000000000000000000000000000222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222000000000000"
-      },
-      {
-       "day": "2026-12-18",
-       "strip": "000000000000000000000000000000000000000000222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222000000000000"
-      },
-      {
-       "day": "2026-12-19",
-       "strip": "000000000000000000000000000000000000000000222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222000000000000"
-      },
-      {
-       "day": "2026-12-20",
-       "strip": "00000000000000000000000000000000000000000022222222222222222222222222222222222222----------------------------------------------------------------"
-      }
-     ],
-     "hours": 157,
-     "letter": "C",
-     "score": 63,
-     "shares": [
-      39,
-      0,
-      61,
-      0
-     ],
-     "weak": {
-      "cause": "cold",
-      "moment": "afternoon",
-      "room": "Chambre bleue"
-     },
-     "words": [
-      {
-       "en": "Average",
-       "fr": "Moyen"
-      },
-      {
-       "en": "The weak point: the cold, Chambre bleue, in the afternoon.",
-       "fr": "Le point faible : le froid, Chambre bleue, l’après-midi."
-      }
-     ]
-    }
-   },
-   {
-    "advice": {
-     "gesture": "none",
-     "kicker": {
-      "en": "Now",
-      "fr": "Maintenant"
-     },
-     "line": {
-      "en": "It is a little cool: 18.6 °C.",
-      "fr": "Il fait un peu frais : 18,6 °C."
-     },
-     "mood": "calm",
-     "note": null,
-     "rank": 9,
-     "room": "nord",
-     "subject": "nothing",
-     "title": {
-      "en": "Nothing to do",
-      "fr": "Rien à faire"
-     },
-     "wanted": false
-    },
-    "area_id": "nord",
-    "asleep": false,
-    "bedroom": true,
-    "computed_at": "2026-12-20T13:20:00+00:00",
-    "entry_id": "nord",
-    "floor": null,
-    "heated": true,
-    "humidity": {
-     "label": "normal",
-     "value": 54
-    },
-    "inherited": {},
-    "level": {
-     "cause": "cold",
-     "level": 1,
-     "marks": [
-      {
-       "key": "heating",
-       "text": {
-        "en": "set to 18 °C",
-        "fr": "réglé à 18 °C"
-       }
-      }
-     ],
-     "measure": {
-      "en": "18.6 °C",
-      "fr": "18,6 °C"
-     },
-     "parts": {
-      "co2": {
-       "level": 0,
-       "value": 640
-      },
-      "temperature": {
-       "level": 1,
-       "side": "cold",
-       "value": 18.6
-      }
-     },
-     "state": {
-      "en": "acceptable, a little cool (set to 18 °C)",
-      "fr": "acceptable, un peu frais (réglé à 18 °C)"
-     },
-     "unmeasured": [],
-     "why": null,
-     "word": "acceptable"
-    },
-    "missing": [],
-    "night": {
-     "cause": null,
-     "co2": 780.0,
-     "day": "2026-12-20",
-     "from": "22:00",
-     "humidity": 54.0,
-     "letter": "A",
-     "score": 100,
-     "share": 0.0,
-     "strip": "000000000000000000000000000000000000000000000000000000",
-     "strong": false,
-     "temperature": 18.6,
-     "temperature_level": 0,
-     "to": "07:00",
-     "unmeasured": [],
-     "words": [
-      {
-       "en": "Fresh air, good temperature",
-       "fr": "Air frais, bonne température"
-      },
-      {
-       "en": "18.6 °C on average.",
-       "fr": "18,6 °C en moyenne."
-      }
-     ]
-    },
-    "nights": [
-     {
-      "cause": null,
-      "co2": 780.0,
-      "day": "2026-12-20",
-      "letter": "A",
-      "strong": false,
-      "temperature": 18.6
-     },
-     {
-      "cause": null,
-      "co2": 780.0,
-      "day": "2026-12-19",
-      "letter": "A",
-      "strong": false,
-      "temperature": 18.6
-     },
-     {
-      "cause": null,
-      "co2": 782.2,
-      "day": "2026-12-18",
-      "letter": "A",
-      "strong": false,
-      "temperature": 18.6
-     },
-     {
-      "cause": null,
-      "co2": 780.0,
-      "day": "2026-12-17",
-      "letter": "A",
-      "strong": false,
-      "temperature": 18.6
-     },
-     {
-      "cause": null,
-      "co2": 780.0,
-      "day": "2026-12-16",
-      "letter": "A",
-      "strong": false,
-      "temperature": 18.6
-     },
-     {
-      "cause": null,
-      "co2": 782.2,
-      "day": "2026-12-15",
-      "letter": "A",
-      "strong": false,
-      "temperature": 18.6
-     },
-     {
-      "cause": null,
-      "co2": 780.0,
-      "day": "2026-12-14",
-      "letter": "A",
-      "strong": false,
-      "temperature": 18.6
-     },
-     {
-      "cause": null,
-      "co2": 800.0,
-      "day": "2026-12-13",
-      "letter": "A",
-      "strong": false,
-      "temperature": 18.6
-     }
-    ],
-    "observations": {
-     "co2": {
-      "detail": null,
-      "quality": "valid",
-      "received_at": "2026-12-20T13:20:00+00:00",
-      "source": "sensor.nord_co2",
-      "unit": null,
-      "value": 640
-     },
-     "indoor_humidity": {
-      "detail": null,
-      "quality": "valid",
-      "received_at": "2026-12-20T13:20:00+00:00",
-      "source": "sensor.nord_indoor_humidity",
-      "unit": null,
-      "value": 54
-     },
-     "indoor_temperature": {
-      "detail": null,
-      "quality": "valid",
-      "received_at": "2026-12-20T13:20:00+00:00",
-      "source": "sensor.nord_indoor_temperature",
-      "unit": null,
-      "value": 18.6
-     }
-    },
-    "openings": {
-     "open": [],
-     "since": null,
-     "total": 0
-    },
-    "outdoor": 6.0,
-    "starting": false,
-    "title": "Chambre nord",
-    "today": {
-     "high": 18.6,
-     "low": 18.0,
-     "strip": "00000000000000000000000000000000000000000011111111111111111111111111111111111111----------------------------------------------------------------"
-    },
-    "unit": "nord",
-    "verdict": {},
-    "version": 2,
-    "vmc": {
-     "fast": false,
-     "reason": null,
-     "slow": false
-    },
-    "volume": [],
-    "volume_name": null,
-    "week": {
-     "days": [
-      {
-       "day": "2026-12-14",
-       "strip": "000000000000000000000000000000000000000000111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111000000000000"
-      },
-      {
-       "day": "2026-12-15",
-       "strip": "000000000000000000000000000000000000000000111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111000000000000"
-      },
-      {
-       "day": "2026-12-16",
-       "strip": "000000000000000000000000000000000000000000111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111000000000000"
-      },
-      {
-       "day": "2026-12-17",
-       "strip": "000000000000000000000000000000000000000000111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111000000000000"
-      },
-      {
-       "day": "2026-12-18",
-       "strip": "000000000000000000000000000000000000000000111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111000000000000"
-      },
-      {
-       "day": "2026-12-19",
-       "strip": "000000000000000000000000000000000000000000111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111000000000000"
-      },
-      {
-       "day": "2026-12-20",
-       "strip": "00000000000000000000000000000000000000000011111111111111111111111111111111111111----------------------------------------------------------------"
-      }
-     ],
-     "hours": 157,
-     "letter": "B",
-     "score": 82,
-     "shares": [
-      39,
-      61,
-      0,
-      0
-     ],
-     "weak": {
-      "cause": "cold",
-      "moment": "afternoon",
-      "room": "Chambre nord"
-     },
-     "words": [
-      {
-       "en": "Good overall",
-       "fr": "Bien, dans l’ensemble"
-      },
-      {
-       "en": "The weak point: the cold, Chambre nord, in the afternoon.",
-       "fr": "Le point faible : le froid, Chambre nord, l’après-midi."
-      }
-     ]
-    }
-   },
-   {
-    "advice": {
-     "gesture": "none",
-     "kicker": {
-      "en": "Now",
-      "fr": "Maintenant"
-     },
-     "line": {
-      "en": "It is a little cool: 19.4 °C.",
-      "fr": "Il fait un peu frais : 19,4 °C."
-     },
-     "mood": "calm",
-     "note": null,
-     "rank": 9,
-     "room": "bureau",
-     "subject": "nothing",
-     "title": {
-      "en": "Nothing to do",
-      "fr": "Rien à faire"
-     },
-     "wanted": false
-    },
-    "area_id": "bureau",
-    "asleep": false,
-    "bedroom": false,
-    "computed_at": "2026-12-20T13:20:00+00:00",
-    "entry_id": "bureau",
-    "floor": null,
-    "heated": true,
-    "humidity": {
-     "label": "normal",
-     "value": 48
-    },
-    "inherited": {},
-    "level": {
-     "cause": "cold",
-     "level": 1,
-     "marks": [],
-     "measure": {
-      "en": "19.4 °C",
-      "fr": "19,4 °C"
-     },
-     "parts": {
-      "co2": {
-       "level": 0,
-       "value": 760
-      },
-      "temperature": {
-       "level": 1,
-       "side": "cold",
-       "value": 19.4
-      }
-     },
-     "state": {
-      "en": "acceptable, a little cool",
-      "fr": "acceptable, un peu frais"
-     },
-     "unmeasured": [],
-     "why": null,
-     "word": "acceptable"
-    },
-    "missing": [],
-    "night": null,
-    "nights": [],
-    "observations": {
-     "co2": {
-      "detail": null,
-      "quality": "valid",
-      "received_at": "2026-12-20T13:20:00+00:00",
-      "source": "sensor.bureau_co2",
-      "unit": null,
-      "value": 760
-     },
-     "indoor_humidity": {
-      "detail": null,
-      "quality": "valid",
-      "received_at": "2026-12-20T13:20:00+00:00",
-      "source": "sensor.bureau_indoor_humidity",
-      "unit": null,
-      "value": 48
-     },
-     "indoor_temperature": {
-      "detail": null,
-      "quality": "valid",
-      "received_at": "2026-12-20T13:20:00+00:00",
-      "source": "sensor.bureau_indoor_temperature",
-      "unit": null,
-      "value": 19.4
-     }
-    },
-    "openings": {
-     "open": [],
-     "since": "2026-12-20T11:40:00+00:00",
-     "total": 1
-    },
-    "outdoor": 6.0,
-    "starting": false,
-    "title": "Bureau",
-    "today": {
-     "high": 19.4,
-     "low": 18.8,
-     "strip": "11111111111111111111111111111111111111111111111111111111111111111111111111111111----------------------------------------------------------------"
-    },
-    "unit": "bureau",
-    "verdict": {},
-    "version": 2,
-    "vmc": {
-     "fast": false,
-     "reason": null,
-     "slow": false
-    },
-    "volume": [],
-    "volume_name": null,
-    "week": {
-     "days": [
-      {
-       "day": "2026-12-14",
-       "strip": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-      },
-      {
-       "day": "2026-12-15",
-       "strip": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-      },
-      {
-       "day": "2026-12-16",
-       "strip": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-      },
-      {
-       "day": "2026-12-17",
-       "strip": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-      },
-      {
-       "day": "2026-12-18",
-       "strip": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-      },
-      {
-       "day": "2026-12-19",
-       "strip": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-      },
-      {
-       "day": "2026-12-20",
-       "strip": "11111111111111111111111111111111111111111111111111111111111111111111111111111111----------------------------------------------------------------"
-      }
-     ],
-     "hours": 157,
-     "letter": "B",
-     "score": 70,
-     "shares": [
-      0,
-      100,
-      0,
-      0
-     ],
-     "weak": {
-      "cause": "cold",
-      "moment": "night",
-      "room": "Bureau"
-     },
-     "words": [
-      {
-       "en": "Good overall",
-       "fr": "Bien, dans l’ensemble"
-      },
-      {
-       "en": "The weak point: the cold, Bureau, at night.",
-       "fr": "Le point faible : le froid, Bureau, la nuit."
-      }
-     ]
-    }
-   }
-  ],
-  "version": 2
- },
  "fumee": {
   "home": {
    "advice": {
@@ -2390,11 +1629,11 @@
     "level": {
      "cause": "pm25",
      "level": 2,
-     "marks": [],
      "measure": {
       "en": "52 µg/m³",
       "fr": "52 µg/m³"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -2608,8 +1847,8 @@
     "level": {
      "cause": null,
      "level": null,
-     "marks": [],
      "measure": null,
+     "nobody": false,
      "parts": {},
      "state": {
       "en": "waiting for measurements",
@@ -2743,11 +1982,11 @@
     "level": {
      "cause": "cold",
      "level": 2,
-     "marks": [],
      "measure": {
       "en": "16.2 °C",
       "fr": "16,2 °C"
      },
+     "nobody": false,
      "parts": {
       "temperature": {
        "level": 2,
@@ -2958,11 +2197,11 @@
     "level": {
      "cause": "co2",
      "level": 2,
-     "marks": [],
      "measure": {
       "en": "1,620 ppm",
       "fr": "1 620 ppm"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 2,
@@ -3136,11 +2375,11 @@
     "level": {
      "cause": null,
      "level": 0,
-     "marks": [],
      "measure": {
       "en": "22 °C",
       "fr": "22 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -3371,11 +2610,11 @@
     "level": {
      "cause": null,
      "level": 0,
-     "marks": [],
      "measure": {
       "en": "20.4 °C",
       "fr": "20,4 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -3625,11 +2864,11 @@
     "level": {
      "cause": "cold",
      "level": 1,
-     "marks": [],
      "measure": {
       "en": "19.4 °C",
       "fr": "19,4 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -3850,11 +3089,11 @@
     "level": {
      "cause": null,
      "level": 0,
-     "marks": [],
      "measure": {
       "en": "20.6 °C",
       "fr": "20,6 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -4083,11 +3322,11 @@
     "level": {
      "cause": "co2",
      "level": 2,
-     "marks": [],
      "measure": {
       "en": "1,620 ppm",
       "fr": "1 620 ppm"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 2,
@@ -4253,11 +3492,11 @@
     "level": {
      "cause": "cold",
      "level": 1,
-     "marks": [],
      "measure": {
       "en": "19.4 °C",
       "fr": "19,4 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -4423,11 +3662,11 @@
     "level": {
      "cause": null,
      "level": 0,
-     "marks": [],
      "measure": {
       "en": "22 °C",
       "fr": "22 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -4598,11 +3837,11 @@
     "level": {
      "cause": null,
      "level": 0,
-     "marks": [],
      "measure": {
       "en": "20.1 °C",
       "fr": "20,1 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -4858,11 +4097,11 @@
     "level": {
      "cause": null,
      "level": 0,
-     "marks": [],
      "measure": {
       "en": "20.3 °C",
       "fr": "20,3 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -5118,11 +4357,11 @@
     "level": {
      "cause": null,
      "level": null,
-     "marks": [],
      "measure": {
       "en": "9 °C",
       "fr": "9 °C"
      },
+     "nobody": false,
      "parts": {
       "temperature": {
        "level": 3,
@@ -5270,11 +4509,11 @@
     "level": {
      "cause": null,
      "level": 0,
-     "marks": [],
      "measure": {
       "en": "20.3 °C",
       "fr": "20,3 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -5530,11 +4769,11 @@
     "level": {
      "cause": null,
      "level": 0,
-     "marks": [],
      "measure": {
       "en": "20.1 °C",
       "fr": "20,1 °C"
      },
+     "nobody": false,
      "parts": {
       "co2": {
        "level": 0,
@@ -5845,11 +5084,11 @@
     "level": {
      "cause": null,
      "level": 0,
-     "marks": [],
      "measure": {
       "en": "20.4 °C",
       "fr": "20,4 °C"
      },
+     "nobody": false,
      "parts": {
       "temperature": {
        "level": 0,
@@ -6064,8 +5303,8 @@
      "fr": "Maintenant"
     },
     "line": {
-     "en": "Chambre bleue: uncomfortable, cold (eco, nobody there), 17.1 °C.",
-     "fr": "Chambre bleue : inconfortable, froid (éco, personne), 17,1 °C."
+     "en": "Chambre bleue: uncomfortable, cold (nobody there), 17.1 °C.",
+     "fr": "Chambre bleue : inconfortable, froid (personne), 17,1 °C."
     },
     "mood": "calm",
     "note": null,
@@ -6144,26 +5383,11 @@
     "level": {
      "cause": "cold",
      "level": 2,
-     "marks": [
-      {
-       "key": "heating",
-       "text": {
-        "en": "eco",
-        "fr": "éco"
-       }
-      },
-      {
-       "key": "nobody",
-       "text": {
-        "en": "nobody there",
-        "fr": "personne"
-       }
-      }
-     ],
      "measure": {
       "en": "17.1 °C",
       "fr": "17,1 °C"
      },
+     "nobody": true,
      "parts": {
       "co2": {
        "level": 0,
@@ -6176,8 +5400,8 @@
       }
      },
      "state": {
-      "en": "uncomfortable, cold (eco, nobody there)",
-      "fr": "inconfortable, froid (éco, personne)"
+      "en": "uncomfortable, cold (nobody there)",
+      "fr": "inconfortable, froid (personne)"
      },
      "unmeasured": [],
      "why": null,
@@ -6411,19 +5635,11 @@
     "level": {
      "cause": "cold",
      "level": 2,
-     "marks": [
-      {
-       "key": "nobody",
-       "text": {
-        "en": "nobody there",
-        "fr": "personne"
-       }
-      }
-     ],
      "measure": {
       "en": "17.8 °C",
       "fr": "17,8 °C"
      },
+     "nobody": true,
      "parts": {
       "temperature": {
        "level": 2,

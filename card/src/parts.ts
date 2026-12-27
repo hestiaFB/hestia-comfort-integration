@@ -14,9 +14,8 @@ const LETTER_TONE:Record<string,number>={A:0,B:0,C:1,D:2,E:3};
 /** Four bars, filled up to the level; empty without one. Always beside its word, so silent for a screen reader. */
 export const bars=(level:number|null)=>html`<span class="niv" data-tone=${level??''} aria-hidden="true">${[0,1,2,3].map(i=>html`<i class=${level!=null&&i<=level?'o':''}></i>`)}</span>`;
 export const chip=(level:number|null):Piece=>level==null?nothing:html`<span class="nw-chip niveau" data-tone=${level}>${bars(level)}${t(WORDS[level])}</span>`;
-/** The room's level, and what explains it (engine/marks.py): said beside it, the level itself never changes for it. */
-export const state=(l:Level):Piece=>l.level==null?nothing:html`<div class="etat">${chip(l.level)}${(l.marks??[]).map(m=>html`<span class="nw-chip repere">${upper(say(m.text))}</span>`)}</div>`;
-const upper=(s:string)=>s.charAt(0).toUpperCase()+s.slice(1);
+/** The room's level, and « Personne » beside it when nobody is there: the level itself never changes for it. */
+export const state=(l:Level):Piece=>l.level==null?nothing:html`<div class="etat">${chip(l.level)}${l.nobody?html`<span class="nw-chip repere">${t('Personne')}</span>`:nothing}</div>`;
 export const letter=(l:string,small=false)=>html`<span class="lettre ${small?'p':''}" data-tone=${LETTER_TONE[l]??3}>${l}</span>`;
 
 /** A card's top line: its name, its level, the big temperature. */

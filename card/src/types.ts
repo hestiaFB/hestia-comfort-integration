@@ -7,10 +7,8 @@ export type Subject='nothing'|'rain'|'gust'|'forgotten'|'air'|'smoke'|'airing';
 /** The one advice of a room or of the home (engine/house.py `advice`). `place` is the home's only: the air it is about. */
 export interface Advice {rank:number;subject:Subject;gesture:string;mood:Mood;title:Text;line:Text;room:string|null;kicker:Text;note:Text|null;wanted:boolean;place?:string|null}
 export interface Part {level:number;value:number;side?:'cold'|'hot'|null;usual?:number}
-/** What explains the level, beside it: the heating kept low, nobody there (engine/marks.py). */
-export interface Mark {key:'heating'|'nobody';text:Text}
 export type PartKey='temperature'|'co2'|'pm25'|'voc';
-export interface Level {level:number|null;word:string|null;cause:string|null;parts:Partial<Record<PartKey,Part>>;unmeasured:string[];why:string|null;marks:Mark[];state:Text;measure:Text|null}
+export interface Level {level:number|null;word:string|null;cause:string|null;parts:Partial<Record<PartKey,Part>>;unmeasured:string[];why:string|null;nobody?:boolean;state:Text;measure:Text|null}
 export interface NightLine {day:string;letter:string;cause:string|null;strong:boolean;temperature:number|null;co2:number|null}
 export interface Night extends NightLine {strip:string;from:string;to:string;words:[Text,Text|null]}
 export interface Week {letter:string;score:number;shares:number[];hours:number;words:[Text,Text|null];days?:{day:string;strip:string}[]}

@@ -6,6 +6,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "hestia_comfort"))
 from engine import words  # noqa: E402
+from engine.house import home_advice  # noqa: E402
 from engine.level import Memory, co2_level, judge, letter, score, temperature_level  # noqa: E402
 
 NOW = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
@@ -25,6 +26,15 @@ class Level(unittest.TestCase):
         self.assertEqual(co2_level(1470, 2), 2)
         self.assertEqual(co2_level(1449, 2), 1)
         self.assertEqual(co2_level(400, 3), 0)
+
+    def test_nobody_is_said_beside_the_level_and_named_last(self):
+        found = {**judge(Memory(), NOW, temperature=15.5, co2=600), "nobody": True}
+        self.assertEqual(words.state(found)["fr"], "très inconfortable, très froid (personne)")
+        self.assertEqual(words.state(found)["en"], "very uncomfortable, very cold (nobody there)")
+        calm = [("Bureau", {"rank": 9, "subject": "nothing", "mood": "calm"})]
+        rooms = [("Chambre", found), ("Bureau", judge(Memory(), NOW, temperature=17.5))]
+        self.assertTrue(home_advice(calm, rooms)["line"]["fr"].startswith("Bureau : inconfortable"))
+        self.assertTrue(home_advice(calm, rooms[:1])["line"]["fr"].startswith("Chambre : très inconfortable"))
 
     def test_the_worst_counts_never_the_mean(self):
         found = judge(Memory(), NOW, temperature=21, co2=2200)

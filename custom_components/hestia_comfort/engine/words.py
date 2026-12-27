@@ -47,14 +47,14 @@ CAUSES = {"cold": (N_("un peu frais"), N_("froid"), N_("très froid")), "hot": (
 
 
 def state(level: dict) -> dict:
-    """A room's state in one phrase: « confortable », « acceptable, un peu frais », « inconfortable, froid (éco) »."""
+    """A room's state in one phrase: « confortable », « acceptable, un peu frais », « inconfortable, froid (personne) »."""
     if level["level"] is None:
         return both(N_("non chauffé, sans niveau")) if level["why"] == "unheated" else both(N_("mesures en attente"))
     word = both(LEVEL_WORDS[level["level"]])
     if level["cause"]:
         cause = both(CAUSES[level["cause"]][level["level"] - 1])
-        aside = {k: ", ".join(m["text"][k] for m in level.get("marks") or ()) for k in LANGUAGES}
-        return {k: f"{word[k]}, {cause[k]}" + (f" ({aside[k]})" if aside[k] else "") for k in LANGUAGES}
+        nobody = both(N_("personne")) if level.get("nobody") else None
+        return {k: f"{word[k]}, {cause[k]}" + (f" ({nobody[k]})" if nobody else "") for k in LANGUAGES}
     if "air" in level["unmeasured"]:
         return both(N_("confortable, air non mesuré"))
     return word

@@ -101,6 +101,7 @@ export const EN:Record<string,string>={
  'Type de carte':'Kind of card',
  'Format':'Format',
  'Confortable':'Comfortable',
+ 'Personne':'Nobody there',
  'Acceptable':'Acceptable',
  'Inconfortable':'Uncomfortable',
  'Très inconfortable':'Very uncomfortable',

@@ -493,7 +493,7 @@ def nothing(unit: Unit, out: Outside, m: Memory | None = None) -> dict:
 
 def home_advice(units: list[tuple[str, dict]], levels: list[tuple[str, dict]]) -> dict | None:
     """The home's advice: the first true among its units (name, advice); else « Rien à faire », with the least comfortable
-    room (name, level) when one is uncomfortable; a room whose mark already explains it (engine/marks.py) comes after."""
+    room (name, level) when one is uncomfortable; one where nobody is comes after the others."""
     if not units:
         return None
     name, first = min(units, key=lambda u: u[1]["rank"])
@@ -504,7 +504,7 @@ def home_advice(units: list[tuple[str, dict]], levels: list[tuple[str, dict]]) -
     if not rated:
         return {**first, "place": None, "mood": "calm" if first["mood"] == "calm" else "neutral"}
     title = both(N_("Rien à faire"))
-    room, worst = max(rated, key=lambda r: (r[1]["level"] >= 2, not r[1].get("marks"), r[1]["level"]))
+    room, worst = max(rated, key=lambda r: (r[1]["level"] >= 2, not r[1].get("nobody"), r[1]["level"]))
     if worst["level"] < 2:
         line = (both(N_("Toutes les pièces sont confortables.")) if worst["level"] == 0
                 else both(N_("Toutes les pièces sont confortables ou acceptables.")))

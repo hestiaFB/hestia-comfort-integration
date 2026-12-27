@@ -13,7 +13,7 @@ Un nouveau moteur, écrit de zéro. L'ancien apprenait, prévoyait et demandait 
 ### Nouveautés
 
 - Le niveau de confort de chaque pièce : le pire de la température et de l'air. Les mêmes limites partout, rien à apprendre.
-- Un repère à côté du niveau, « Éco » ou « Personne », quand il explique la pièce. Il ne change jamais le niveau.
+- « Personne » à côté du niveau quand la pièce est vide. Le niveau ne change ni pour ça, ni pour le mode du thermostat.
 - La note de chaque nuit, dans chaque chambre, et la note de la semaine.
 - Pendant une aération, le CO₂ dit quand refermer. Sans contact de fenêtre, une aération se voit à la baisse du CO₂.
 

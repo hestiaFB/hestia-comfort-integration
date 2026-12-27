@@ -15,7 +15,7 @@
 ### Nouveautés
 
 - **Le niveau de confort** : confortable, acceptable, inconfortable ou très inconfortable. C'est le pire de la température et de l'air, jamais une moyenne qui cacherait un problème. L'air compte le CO₂, les particules et les odeurs (COV) si la pièce les mesure.
-- **Un repère à côté du niveau** quand Confort sait pourquoi la pièce est ainsi : « Éco » si son chauffage est baissé, « Personne » si elle est vide. Le niveau, lui, dit toujours le vrai confort.
+- « **Personne** » s'affiche à côté du niveau d'une pièce vide qui n'est pas confortable. Le niveau, lui, dit toujours le vrai confort.
 - **La note de la nuit**, de A à E, pour chaque chambre, avec sa cause : « Air renfermé les trois quarts de la nuit ».
 - **Vous pouvez refermer** : fenêtre ouverte, Confort suit le CO₂ et dit quand l'air est renouvelé.
 - **Qui est prévenu** : Confort écrit lui-même sur les téléphones choisis. Une notification s'efface seule quand elle ne sert plus.

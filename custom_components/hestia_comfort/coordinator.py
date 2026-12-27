@@ -14,7 +14,7 @@ from homeassistant.util import dt as dt_util
 from . import cover_link, weather_link
 from .configuration import DATA_CONFIG
 from .const import DOMAIN, OPEN_DEBOUNCE_SECONDS, SOURCES, STARTUP_GRACE_SECONDS, VIEW_VERSION
-from .engine import level as levels, marks, shower, ventilation, words
+from .engine import level as levels, shower, ventilation, words
 from .engine.household import Sleep, use_of
 from .engine.journal import MEASURES as JOURNAL, SLOT, Journal, RoomNights, from_history, summary
 from .engine.settings import Opening, Settings, absolute_humidity, humidity_label
@@ -218,7 +218,8 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         level = levels.judge(self.level_memory, now, temperature=number("indoor_temperature"), co2=number("co2"), pm25=number("pm25"), voc=number("voc"),
                              voc_usual=self.journal.usual_voc(local.date().isoformat()), asleep=asleep, heated=self.heated)
         outside = self.home.outside(self, readings, now)
-        level["marks"] = marks.marks(level, self._heating_low(asleep), outside.empty or (not asleep and self.room_vacant(now)))
+        # Said beside a level that is not comfortable; the level itself never changes for it, nor for the thermostat.
+        level["nobody"] = bool(level["level"]) and (outside.empty or (not asleep and self.room_vacant(now)))
         self.facts = room_facts(self, readings, level, asleep)
         advice = self.home.step(self, outside)
         self._keep_humidity(now, number("indoor_humidity"))
@@ -323,11 +324,6 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         await self.async_request_refresh()
 
     # ---- Small helpers ----
-
-    def _heating_low(self, asleep):
-        """The mark of a thermostat that asks for less than a comfortable temperature, or None."""
-        state = self.hass.states.get(self.sources["heating"]) if self.sources.get("heating") else None
-        return marks.heating(state.state, state.attributes, asleep, self.hass.config.units.temperature_unit == "°F") if state else None
 
     def _vmc_running(self):
         """(slow speed on, fast speed on) as their entities say, None when unknown: a VMC stopped by hand is seen."""

@@ -93,7 +93,7 @@ class AdapterTests(AdapterFixture):
         self.assertIn("night", room_keys(coordinator)["sensor"])
         self.assertIsNone(ComfortSensor(coordinator, self.entry, "night").native_value)
 
-    async def test_a_room_kept_low_keeps_its_level_and_says_why(self):
+    async def test_an_empty_room_keeps_its_level_and_says_nobody(self):
         self.hass.states.async_set("sensor.inside", "17.1", {"unit_of_measurement": "°C", "device_class": "temperature"})
         self.hass.states.async_set("sensor.co2", "600", {"unit_of_measurement": "ppm"})
         self.hass.states.async_set("climate.test", "heat", {"hvac_action": "idle", "preset_mode": "eco", "temperature": 17})
@@ -107,9 +107,8 @@ class AdapterTests(AdapterFixture):
             return level["level"], level["state"]["fr"]
         now = dt_util.utcnow()
         self.hass.states.get("binary_sensor.seen").last_changed = now - timedelta(minutes=29)
-        self.assertEqual(await seen(now), (2, "inconfortable, froid (éco)"))
-        self.assertEqual(await seen(now + timedelta(minutes=1)), (2, "inconfortable, froid (éco, personne)"))
-        self.hass.states.async_set("climate.test", "heat", {"hvac_action": "heating", "preset_mode": "comfort", "temperature": 20})
+        self.assertEqual(await seen(now), (2, "inconfortable, froid"))
+        self.assertEqual(await seen(now + timedelta(minutes=1)), (2, "inconfortable, froid (personne)"))
         self.hass.states.async_set("binary_sensor.seen", "on")
         self.assertEqual(await seen(dt_util.utcnow()), (2, "inconfortable, froid"))
 
