@@ -1,8 +1,8 @@
 # Versions du moteur de conseil
 
-Le moteur de conseil (`custom_components/hestia_comfort/advisor/`) a son propre numéro, à part de celui de l'intégration : `VERSION` dans `advisor/__init__.py`.
+Le moteur de conseil (`custom_components/hestia_comfort/engine/`) a son propre numéro, à part de celui de l'intégration : `VERSION` dans `engine/__init__.py`.
 
-Il est écrit dans chaque instantané, dans le journal des conseils, dans les avis « Ce conseil ne va pas » et dans le rapport de chaque nuit. Le panneau l'affiche dans « Versions et liens ». On sait ainsi, conseil par conseil, quelle version l'a donné, et on peut comparer avant et après une amélioration.
+Le panneau l'affiche dans « Versions et liens ». On sait ainsi, conseil par conseil, quelle version l'a donné, et on peut comparer avant et après une amélioration.
 
 ## La règle
 
@@ -19,6 +19,17 @@ Chaque changement du moteur monte son numéro et ajoute une ligne ci-dessous, la
 Chaque version a aussi sa ligne en mots simples dans [CHANGELOG-MOTEUR.md](../../CHANGELOG-MOTEUR.md), le changelog du moteur publié avec Confort (règle dans [RELEASES.md](../../RELEASES.md)). Ici, le détail technique ; là-bas, ce que la famille voit changer.
 
 ## Historique
+
+### 4.0.0 — 27 décembre 2026
+
+Moteur refait de zéro (Frank, 26/12 : « repart vraiment sur une feuille blanche »). L'ancien (`advisor/`, et le moteur 2.x encore calculé en double) est supprimé ; ses fichiers restent dans l'historique git, étiquette `v3.5.0b4`.
+- `engine/level.py` : le niveau (0 à 3), pire de la température et de l'air ; hystérésis par mesure (`MARGINS`), 20 min pour PM2.5 et COV (`LASTING`), COV contre 1,5 × la médiane de 14 jours, « acceptable » au plus. Pièce non chauffée : pas de niveau.
+- `engine/house.py` : un conseil par air (« unité »), le premier vrai par `rank` ; `Memory` par unité, gardée au redémarrage (`home.py`, magasin `hestia_comfort.house`) ; notifications (`Notice`) avec leurs repos : `HOME_AIR_REST`, `SAME_REST`, `REMINDERS`, `SAID_PER_OPENING`, habitude `HABIT_*`.
+- `engine/journal.py` : la suite des niveaux de chaque pièce, d'où viennent la journée, la nuit, la semaine et les notes A à E (100, 70, 40, 10 points ; 85, 70, 55, 40).
+- `engine/words.py` : chaque phrase sort en français et en anglais (`{fr, en}`) ; `engine/i18n_en.py`.
+- Vue version 2 (`VIEW_VERSION`), commandes `hestia_comfort/respond` et `hestia_comfort/set_notify`.
+- Gardés de la 3.x : VMC et turbo (`ventilation.py`), douche (`shower.py`), lumière du conseil (`light_plan.py`), bilan sur douze mois (`review.py`).
+- Tests : test_level, test_house, test_journal, test_card_examples.
 
 ### 3.25.0 — 19 décembre 2026
 

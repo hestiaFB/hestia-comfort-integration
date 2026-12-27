@@ -1,33 +1,55 @@
-# Repères d’interprétation — 16 octobre 2026
+# Les repères
 
-Repères établis pour la bêta 0.9 et toujours en vigueur dans Hestia Confort 3.1. Le capteur, ses seuils modifiables et « Pourquoi ces valeurs ? » partagent le même cadre. La plage de température et l’humidité restent dans Température et humidité ; CO₂, PM2.5, COV et délai de présence dans Air et présence. Réglages / autres conserve l’identité de la pièce et les paramètres transversaux. L’aide sur les cartes reste une évolution ultérieure.
+Les limites de Hestia Confort 4. Elles sont les mêmes pour toutes les maisons : rien n’est appris, rien ne se règle pièce par pièce.
 
-| Mesure | Proposition Hestia-FB | Justification et portée |
+## Le niveau de confort
+
+Une pièce prend le **pire** de ses niveaux, jamais leur moyenne.
+
+| Mesure | Confortable | Acceptable | Inconfortable | Très inconfortable |
+|---|---|---|---|---|
+| Température, éveillé | 20 à 26 °C | 18 à 28 °C | 16 à 30 °C | au-delà |
+| Température, chambre qui dort | 17 à 24 °C | 15 à 26 °C | 13 à 28 °C | au-delà |
+| CO₂ | sous 1 000 ppm | dès 1 000 | dès 1 500 | dès 2 000 |
+| Particules PM2.5, pendant 20 minutes | sous 15 µg/m³ | dès 15 | dès 35 | dès 75 |
+| Odeurs (COV), pendant 20 minutes | comme d’habitude | 1,5 fois l’habitude de la pièce | jamais | jamais |
+
+- Une pièce **non chauffée** (un garage) n’a pas de niveau.
+- L’**humidité** a sa ligne sur la carte. Elle ne change pas le niveau.
+- L’indice COV dépend du capteur : il se compare seulement à l’habitude de la pièce, la médiane de ses 14 derniers jours.
+- Pour ne pas clignoter sur une limite, un niveau ne redescend qu’une fois la mesure nettement repassée : 0,3 °C, 50 ppm, 3 µg/m³.
+
+## Quand Confort parle
+
+| Raison | Quand | Notification |
 |---|---|---|
-| CO₂ | 800 / 1 000 / 1 500 ppm | Le HCSP donne un objectif de renouvellement d’air à 800 et une valeur d’action rapide à 1 500 dans les ERP. Hestia-FB adapte ces repères au logement et choisit 1 000 comme palier intermédiaire ; ce n’est pas une certification de qualité de l’air. |
-| PM2.5 | 15 µg/m³ | Repère opérationnel Hestia-FB sur la mesure reçue, inspiré de la moyenne OMS sur 24 heures. Le moteur ne calcule pas cette moyenne : un pic ne démontre pas un dépassement de l’exposition journalière. |
-| Humidité haute | 60 % | Borne haute de la plage 40–60 % conseillée par l’ADEME ; l’aération dépend aussi de l’air extérieur. |
-| COV IKEA VINDSTYRKA identifiée | indice 150 | Exemple de déclenchement d’une action donné par Sensirion, repris par Hestia-FB. L’indice relatif se réajuste à son historique ; 100 n’atteste pas un air sain, et 150 n’est pas une limite sanitaire. |
-| Autres COV | Pas de seuil automatique sans profil reconnu | Une unité ne suffit pas à identifier un fabricant, un mélange de gaz ou sa calibration. Les seuils personnels existants sont conservés ; aucune conversion générique indice/concentration. |
+| Pluie | une fenêtre ouverte que la pluie peut atteindre | oui |
+| Rafales | une fenêtre ouverte, dès 45 km/h | dès 60 km/h |
+| Fenêtre oubliée | moins de 10 °C dehors, pièce chauffée, ouverte 20 minutes ou plus et 2 °C perdus, ou 20 minutes après « Vous pouvez refermer » | oui |
+| Air chargé | 1 500 ppm depuis dix minutes, tout est fermé | oui, puis deux rappels au plus au-dessus de 2 000 ppm |
+| Fumée | 35 µg/m³ depuis 20 minutes | dès 75 µg/m³ |
+| Refermer | l’air est sous 900 ppm, ou ne s’améliore plus | non |
 
-## Comment le moteur 3 s’en sert
+Jamais de notification quand la maison est vide. Jamais pour l’air d’une chambre qui dort. Jamais plus d’une pour l’air de toute la maison en trois heures, sauf les rappels.
 
-- **Votre plage** : ces repères bornent la plage de chaque pièce. Au-dessus, le créneau suivant cherche le geste qui aide le plus (aérer, VMC, purificateur).
-- **L’urgence** est plus haute, pour ne parler qu’en cas de vrai écart, à toute heure : CO₂ au-dessus de 1 400 ppm (fin sous 1 100), particules fines au-dessus de 25 µg/m³ (fin sous 15), COV au-dessus de l’indice 250 (fin sous 150), humidité 8 points au-dessus de la normale de la pièce et jamais sous 70 % (fin à 3 points de sa normale), si l’air du dehors est plus sec.
-- **La normale de la pièce** : apprise chaque nuit. Une pièce humide par nature n’a pas de conseil chaque jour pour son humidité.
+## Les notes de A à E
 
-Sources primaires consultées :
+Chaque moment vaut 100, 70, 40 ou 10 points selon son niveau. La note est leur moyenne : A dès 85, B dès 70, C dès 55, D dès 40, sinon E.
+
+Le **Bilan** du logement sur douze mois a son propre calcul, celui de la norme EN 16798-1 ([le bilan](guide.md#le-bilan-du-logement)).
+
+## D’où viennent ces limites
+
+- **CO₂** : le HCSP demande d’agir à 1 500 ppm dans les lieux recevant du public. Hestia-FB reprend cette valeur pour le logement et choisit 1 000 et 2 000 autour.
+- **Particules** : 15 µg/m³ est la moyenne sur 24 heures conseillée par l’OMS et 75 son premier objectif intermédiaire ; 35 est un choix de Hestia-FB entre les deux. Elles sont comparées à la mesure du moment : ce n’est pas une mesure de l’exposition sur une journée.
+- **Température** : des choix de Hestia-FB, autour des plages de la norme EN 16798-1, plus fraîches la nuit.
+- **Humidité** : l’ADEME conseille 40 à 60 %. « Trop humide » part de 60 %, réglable pour chaque pièce.
+- **COV** : un indice relatif, propre à chaque capteur. Il ne mesure pas un danger.
+
+Sources :
 
 - [HCSP, avis du 21 janvier 2022](https://www.hcsp.fr/hcspi/Explore.cgi/avisrapportsdomaine?clefr=1154).
 - [OMS, lignes directrices 2021](https://www.who.int/fr/news-room/questions-and-answers/item/who-global-air-quality-guidelines).
 - [ADEME, Respirer un air sain chez soi](https://agirpourlatransition.ademe.fr/particuliers/proteger-sante/eviter-polluants/respirer-air-sain-chez-soi).
 - [Sensirion, What is Sensirion’s VOC Index?](https://sensirion.com/en/media/documents/02232963/6294E043/Info_Note_VOC_Index.pdf).
 - [UBA / AIR, limites d’interprétation des COV totaux](https://www.umweltbundesamt.de/en/topics/health/commissions-working-groups/german-committee-on-indoor-air-guide-values).
-
-## Migration et personnalisation
-
-À la demande de Frank, les nouveaux repères CO₂/PM2.5/humidité remplacent aussi ceux des pièces existantes. Cette opération se produit une seule fois au chargement de chaque pièce, avant le coordinateur et son écouteur de modifications. `air_reference_version: 1` est persisté dans les options. Les températures personnelles, sources, ouvrants et autres réglages sont conservés. Un indice COV 150 n’est appliqué qu’au profil IKEA identifié, avec l’unité exacte. Le chemin MQTT peut fonctionner avant restauration de l’état grâce à la propriété technique explicite et au modèle d’appareil.
-
-Les sauvegardes suivantes conservent le marqueur ; une valeur personnalisée ou un seuil COV volontairement vidé n’est pas rétabli à chaque redémarrage. Le choix d’un autre capteur COV réinitialise le seuil et propose celui du modèle uniquement s’il est reconnu. Une unité modifiée invalide le seuil précédent. Les boutons « Utiliser… » restent disponibles pour revenir aux repères proposés.
-
-Les paramètres sans référence sanitaire restent explicitement des choix Hestia-FB : plage personnelle 20–24 °C l’hiver et jusqu’à 26 °C l’été (passage progressif selon la température extérieure des 7 derniers jours), présence 5 minutes, rafales 45 km/h, gel 1 °C, soleil de façade estimé 250 W/m², faible lumière 100 lux, facteur de vitrage modélisé 0,7, ancienneté maximale des mesures numériques 30 minutes. Ces explications ne leur attribuent pas une origine officielle inventée.

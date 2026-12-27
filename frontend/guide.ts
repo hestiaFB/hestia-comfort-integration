@@ -42,7 +42,7 @@ const ASK:Partial<Record<GuideTopic,[string,string]>>={
  sleep:[fr('Quand dormez-vous ?'),fr('Hestia-FB note chaque nuit de chaque chambre, et ne prévient pas pour le CO₂ d’une chambre qui dort.')],
  notify:[fr('Qui prévenir ?'),fr('Rarement, et seulement pour ce qui compte : la pluie par une fenêtre ouverte, un air vraiment chargé, de la fumée. Personne n’est prévenu tant que vous n’avez rien choisi.')],
  lights:[fr('Une lumière pour montrer le conseil ?'),fr('Elle prend la couleur du conseil : bleu tout va bien, vert à saisir, orange un geste. Facultatif.')],
- measures:[fr('Quelle température suivre ?'),fr('La mesure de l’air de cette pièce, la seule obligatoire. L’humidité permet de conseiller contre l’air trop humide ou trop sec.')],
+ measures:[fr('Quelle température suivre ?'),fr('La mesure de l’air de cette pièce, la seule obligatoire. L’humidité est montrée sur sa carte et sert à la VMC.')],
  air:[fr('Mesurez-vous l’air de la pièce ?'),fr('Le CO₂ dit quand aérer, les particules et les COV quand l’air se charge. Tout est facultatif.')],
  presence:[fr('La pièce a-t-elle un capteur de présence ?'),fr('Il dit que quelqu’un est là, même quand son téléphone n’y est pas. Facultatif.')],
  openings:[fr('Quelles fenêtres et portes ?'),fr('Leur contact dit quand elles sont ouvertes : c’est ce qui permet de prévenir sous la pluie, et de dire quand refermer.')],

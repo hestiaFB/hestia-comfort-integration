@@ -2,7 +2,7 @@
 
 Commencez par l’**Accueil Hestia-FB** : il dit ce qui va, et ce qui reste à régler en orange.
 
-Puis ouvrez **Confort → Accueil**. Quand quelque chose est à régler, l’encadré **À régler** liste chaque problème, avec un bouton vers le bon réglage. Le tableau **Vos pièces** montre où en est l’apprentissage de chaque pièce.
+Puis ouvrez l’onglet **Confort** : **À régler** liste chaque problème, avec un lien vers le bon réglage.
 
 - [Un capteur ne répond pas](#un-capteur-ne-répond-pas)
 - [Mesures en chargement ou absentes](#mesures-en-chargement-ou-absentes)
@@ -11,7 +11,7 @@ Puis ouvrez **Confort → Accueil**. Quand quelque chose est à régler, l’enc
 - [L’extérieur et Hestia Weather](#lextérieur-et-hestia-weather)
 - [La qualité de l’air](#la-qualité-de-lair)
 - [Un conseil semble faux](#un-conseil-semble-faux)
-- [Volets et Adaptive Cover Pro](#volets-et-adaptive-cover-pro)
+- [Pas de notification](#pas-de-notification)
 - [Le bilan n’a pas encore de note](#le-bilan-na-pas-encore-de-note)
 - [Les journaux](#les-journaux)
 - [Signaler un problème](#signaler-un-problème)
@@ -30,15 +30,13 @@ Home Assistant dit que ce capteur est indisponible ou inconnu.
 
 Ce qui manque reste inconnu : Hestia-FB conseille avec le reste. Seule la température de la pièce est indispensable.
 
-Beaucoup de capteurs n’envoient une valeur que quand elle change. Une valeur stable reste valable tant que l’appareil donne signe de vie, et au plus 3 heures (réglable dans **La pièce → Réglages avancés**).
+Beaucoup de capteurs n’envoient une valeur que quand elle change. Une valeur stable reste valable tant que l’appareil donne signe de vie, et au plus 3 heures.
 
 ## Mesures en chargement ou absentes
 
-**Mesures en chargement** : Home Assistant vient de démarrer. Les capteurs arrivent un à un. Attendez quelques minutes.
+**Mesures en attente**, en gris : aucun capteur de la pièce ne répond. Juste après un démarrage, attendez quelques minutes. Sinon, voir [un capteur ne répond pas](#un-capteur-ne-répond-pas).
 
-**Mesures absentes**, en gris : les capteurs de la pièce restent muets. Ce n’est pas un conseil. Voir [un capteur ne répond pas](#un-capteur-ne-répond-pas).
-
-Un capteur secondaire muet (le CO₂, par exemple) ne change pas le conseil. Sa tuile passe en pointillés.
+Un capteur secondaire muet (le CO₂, par exemple) enlève seulement les conseils qui en dépendent. La carte dit « air non mesuré ».
 
 ## Calcul arrêté dans une pièce
 
@@ -60,29 +58,23 @@ La carte est fournie par l’intégration : rien à installer à part.
 
 ## L’extérieur et Hestia Weather
 
-**« Extérieur à configurer »** : sans l’extérieur, Hestia-FB ne peut pas dire s’il vaut mieux ouvrir ou fermer. Réglez-le dans **Confort → Réglages généraux**.
+**« Extérieur à configurer »** : sans lui, Confort ne voit ni la pluie, ni le vent, ni une fenêtre oubliée au froid. Appuyez sur la ligne pour le régler.
 
 **Hestia Weather est installé, mais n’est pas proposé** :
 
 - vérifiez que Hestia Weather a au moins un lieu (onglet **Météo** du panneau Hestia-FB) ;
-- Confort 3.1 a besoin de Hestia Weather 3.2.0 ou plus récent (4.2.0 conseillée, pour le ciel de maintenant) ;
+- Confort 4 a besoin de Hestia Weather 3.2.0 ou plus récent ;
 - après l’installation de Weather, redémarrez Home Assistant.
-
-Une fois relié, l’encadré **Extensions** de l’Accueil indique Hestia Weather « liée », et **Versions et liens** le cite dans ses liaisons. Weather affiche aussi « Relié à Hestia Confort ».
 
 **La liaison s’est coupée toute seule** : elle se règle des deux côtés. Un interrupteur éteint dans Hestia Weather (**Réglages → Extensions → Hestia Confort**), ou **Vos propres capteurs** choisi dans Confort, la coupe des deux côtés. Rallumez-la depuis l’un ou l’autre.
 
-**Une mesure du dehors à changer** : avec Hestia Weather, elles sont reprises de sa station et ne se choisissent pas dans Confort. Changez la station dans Hestia Weather, ou choisissez **Vos propres capteurs** dans Réglages généraux.
-
-**Pas d’anticipation** (« Refermez avant la pluie », « Aérez vers 22 h ») : elle vient des prévisions de Hestia Weather.
+**Une mesure du dehors à changer** : avec Hestia Weather, elles sont reprises de sa station et ne se choisissent pas dans Confort. Changez la station dans Hestia Weather, ou choisissez **Vos propres capteurs**.
 
 ## La qualité de l’air
 
 **« Pollution · ne répond pas »** : la source de l’indice ne donne plus de valeur.
 
-Le conseil reste valable. Hestia-FB le signale dans **Détails** et sur l’Accueil Hestia-FB.
-
-Seule la pluie reste une protection : si son capteur se tait, Hestia-FB demande de vérifier dehors.
+Le conseil reste valable : cet indice ne sert qu’à ne pas ouvrir contre la fumée quand le dehors est pollué.
 
 **Atmo France est en panne** : avec Hestia Weather 2.5.7 ou plus, choisissez une station WAQI dans **Weather → Qualité de l’air**. Confort suit ce choix, sans autre réglage.
 
@@ -90,45 +82,26 @@ Seule la pluie reste une protection : si son capteur se tait, Hestia-FB demande 
 
 ## Un conseil semble faux
 
-Ouvrez **Détails** sur la carte. Vous y voyez :
-
-- les mesures utilisées, leur source et leur âge ;
-- ce qui manque ;
-- l’apprentissage de la pièce (« Séchage »).
+Regardez **Pourquoi** sur la carte **Pièce complète** : chaque mesure y est sur son échelle.
 
 Vérifiez aussi les réglages de la pièce :
 
-- **l’exposition** des fenêtres : elle décide du soleil et de la pluie ;
-- **abrité** : une fenêtre abritée peut rester ouverte sous la pluie ;
-- **votre plage** de température et le seuil d’humidité ;
-- **Pièce chauffée** (onglet Chauffage), à éteindre si la pièce n’a pas de chauffage ;
-- les **Extensions** des Réglages généraux : une extension coupée n’est lue dans aucune pièce.
+- **l’exposition** et **abrité** d’une fenêtre : ils décident si la pluie l’atteint ;
+- **Pièce chauffée** (onglet Chauffage), à éteindre pour un garage ;
+- **Usage** (onglet La pièce) : une chambre a d’autres limites la nuit ;
+- **Sommeil** (Réglages) : l’heure du coucher et du lever.
 
-Une pastille **« Au mieux »** n’est pas une erreur : une mesure sort de votre plage, mais aucun geste ne ferait mieux. « À savoir » dit pourquoi.
+« **Rien à faire** » alors que la pièce est inconfortable ? Aucun geste simple n’est sûr d’aider, ou Confort se retient : la maison est vide, la chambre dort, ou vous avez dit « C’est voulu ». La carte le dit avec la mesure.
 
-« **Rien à faire** » alors qu’il fait chaud ? Dehors n’est pas plus frais, ou ouvrir n’aiderait pas. Hestia-FB ne parle que pour un geste utile.
+Le conseil « Aérez » demande 1 500 ppm de CO₂ depuis dix minutes. Entre 1 000 et 1 500, la pièce est « acceptable », sans rien demander.
 
-Le conseil ne change pas pendant que vous le lisez ? C’est voulu : un geste au plus par créneau (matin, après-midi, soir), choisi au début du créneau. Seules une urgence ou la sécurité (pluie, rafales, alarme) parlent entre deux.
+## Pas de notification
 
-Une urgence ne revient pas tout de suite après avoir été ignorée : elle se met de côté deux heures, sauf si la mesure s’aggrave.
+1. **Réglages → Qui est prévenu** : un téléphone est-il choisi ?
+2. Aucun téléphone dans la liste ? Installez l’application Home Assistant dessus, ouvrez-la une fois, puis rechargez la page.
+3. Confort écrit rarement : la carte dit souvent quelque chose sans notifier ([quand Confort parle](SEUILS.md#quand-confort-parle)).
 
-Un conseil faux reste possible : les conseils ne sont pas infaillibles. Signalez-le avec **Ce conseil ne va pas** sur la carte, c’est ce qui l’améliore le plus.
-
-La durée d’aération change ? La pièce apprend. Les premiers jours, elle reste prudente. Son état d’apprentissage et la précision de ses prévisions sont dans **Vos pièces**, sur l’Accueil Confort.
-
-## Volets et Adaptive Cover Pro
-
-**« Piloté par Adaptive Cover Pro » n’apparaît pas** dans le panneau :
-
-- la fenêtre doit avoir **Volet connecté** et le bon volet choisi ;
-- ce volet doit faire partie des volets réglés dans Adaptive Cover Pro ;
-- après avoir ajouté Adaptive Cover Pro, rechargez Hestia Confort (ou redémarrez Home Assistant).
-
-**Hestia-FB dit « automatisme coupé »** alors qu’Adaptive Cover Pro est installé : un de ses interrupteurs est éteint (Integration Enabled, Automatic Control ou Sun Tracking). Le panneau dit lequel.
-
-**Hestia-FB vous demande de fermer le volet** : Adaptive Cover Pro ne le pilote pas en ce moment, et le soleil arrive sur une pièce trop chaude.
-
-Le mode climat ou une autre fonction d’Adaptive Cover Pro est indisponible ? Hestia-FB l’ignore : ce n’est pas un capteur en panne.
+**Deux fois le même message** : une automatisation envoie déjà l’événement `hestia_comfort_conseil`. Gardez l’un ou l’autre.
 
 ## Le bilan n’a pas encore de note
 
@@ -153,18 +126,13 @@ logger:
 
 Retirez-le une fois le problème trouvé : les journaux grossissent vite.
 
-Deux messages connus, sans gravité :
-
-- « Home Assistant statistics could not be read » : la plage d’été ou le minimum de 24 h attendent l’historique ;
-- « Past openings could not be read for … » : la pièce garde ce qu’elle avait appris.
-
 ## Signaler un problème
 
 Ouvrez un ticket sur [GitHub](https://github.com/hestiaFB/hestia-comfort-integration/issues), avec :
 
 - les versions de Home Assistant, Hestia Confort et Hestia Weather ;
 - la pièce concernée et ce que dit la carte ;
-- une capture de **Détails** ;
+- une capture de la carte **Pièce complète** ;
 - le **fichier de diagnostic** de la pièce (ci-dessous) ;
 - les lignes des journaux qui contiennent « comfort ».
 
@@ -174,4 +142,4 @@ Retirez vos informations personnelles avant d’envoyer.
 
 **Paramètres → Appareils et services → Hestia Comfort**, puis, sur la ligne de la pièce, **⋮ → Télécharger les diagnostics**. Glissez le fichier dans le ticket.
 
-Il contient ce que Hestia-FB calcule pour la pièce : le conseil tel que la carte le reçoit, les mesures lues, l’état brut de chaque capteur choisi (et du thermostat), ce que la pièce a appris et les premières heures de prévision. Les coordonnées de la maison sont retirées. Les noms des capteurs restent : relisez-le si certains vous semblent trop personnels.
+Il contient ce que Hestia-FB calcule pour la pièce : le conseil tel que la carte le reçoit, les mesures lues, l’état brut de chaque capteur choisi (et du thermostat). Les coordonnées de la maison sont retirées. Les noms des capteurs restent : relisez-le si certains vous semblent trop personnels.

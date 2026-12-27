@@ -1,3 +1,44 @@
+## 4.0.0b1 — Confort repart de zéro
+
+**Un nouveau moteur, de nouvelles cartes, et bien moins de messages.**
+**Chaque pièce a un niveau de confort vrai, tiré de ses mesures. Confort ne parle que quand un geste compte vraiment.**
+**Première bêta : l'hiver, les alertes et les nuits. Les essais dans la durée et la chaleur de l'été viendront dans les bêtas suivantes.**
+
+### Avant de mettre à jour
+
+- Choisissez **Qui est prévenu** dans **Confort → Réglages**. Personne n'est prévenu tant que vous n'avez rien choisi.
+- Si une automatisation envoie déjà l'événement `hestia_comfort_conseil` sur votre téléphone, n'ajoutez pas ce téléphone, ou coupez l'automatisation : vous auriez deux fois le même message.
+- L'entité « Apprentissage » et les prévisions en diagnostic disparaissent. Une automatisation qui les lit est à revoir.
+- Le geste `later`, `heat`, `covers` ou `ventilation` ne sort plus de l'entité Conseil. Il reste `none`, `open`, `keep_open`, `close`, `hood`, `purify` et `check_sensors`. L'entité « VMC conseillée » marche toujours.
+- Les anciens réglages (plage de chaque pièce, seuils, habitudes) sont gardés mais ne servent plus. Revenir à la version 3 les retrouve.
+
+### Nouveautés
+
+- **Le niveau de confort** : confortable, acceptable, inconfortable ou très inconfortable. C'est le pire de la température et de l'air, jamais une moyenne qui cacherait un problème. L'air compte le CO₂, les particules et les odeurs (COV) si la pièce les mesure.
+- **La note de la nuit**, de A à E, pour chaque chambre, avec sa cause : « Air renfermé les trois quarts de la nuit ».
+- **Vous pouvez refermer** : fenêtre ouverte, Confort suit le CO₂ et dit quand l'air est renouvelé.
+- **Qui est prévenu** : Confort écrit lui-même sur les téléphones choisis. Une notification s'efface seule quand elle ne sert plus.
+- **C'est voulu**, sur la carte et sur la notification : Confort n'en parle plus de la journée.
+- Deux entités par pièce : « Niveau de confort » et « Note de la nuit ».
+
+### Ce qui change
+
+- Un air vraiment chargé est toujours dit. L'ancienne règle pouvait taire une alerte tant que Confort n'avait pas « prouvé » qu'aérer marche dans la pièce.
+- Un seul conseil à la fois, le premier qui compte : la pluie, les rafales, une fenêtre oubliée au froid, un air très chargé, de la fumée, puis refermer. Sinon « Rien à faire », avec la mesure.
+- Les notifications sont rares. Rien quand la maison est vide. Rien pour le CO₂ d'une chambre qui dort. Un problème qui revient chaque jour à la même heure reste sur la carte sans notifier de nouveau, sauf s'il est pire que d'habitude.
+- Les cartes sont refaites. Les grandes : Mon logement et Pièce complète. Les détails : nuits, semaine, air, température. Les petites : tuile, ligne, alerte. Les cartes déjà posées prennent le format le plus proche.
+- Les réglages sont bien plus courts. Les limites sont les mêmes pour toutes les maisons, il n'y a plus de seuil à régler pièce par pièce.
+- L'apprentissage, les prévisions, « À essayer », les conseils par créneau et les alertes d'humidité et de COV sont retirés.
+
+### Corrections
+
+- Un garage ou une pièce non chauffée n'est plus jamais jugé sur son froid (issue 116).
+- La lumière qui suit les conseils ne clignote plus en orange la nuit sans alerte (correction de la 3.5.0b6).
+
+### Moteur de conseil 4.0.0 — en bêta
+
+- Tout nouveau, sans rien reprendre du précédent. Le détail est dans [CHANGELOG-MOTEUR.md](CHANGELOG-MOTEUR.md) et les limites dans [les repères](docs/SEUILS.md).
+
 ## 3.5.0b6 — La LED ne clignote plus en orange la nuit
 
 ### Corrections

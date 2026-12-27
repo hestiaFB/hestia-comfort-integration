@@ -336,7 +336,7 @@ export const PANEL_EN:Record<string,string>={
  "Une lumière pour montrer le conseil ?":"A light to show the advice?",
  "Elle prend la couleur du conseil : bleu tout va bien, vert à saisir, orange un geste. Facultatif.":"It takes the colour of the advice: blue all is well, green worth taking, orange an action. Optional.",
  "Quelle température suivre ?":"Which temperature to follow?",
- "La mesure de l’air de cette pièce, la seule obligatoire. L’humidité permet de conseiller contre l’air trop humide ou trop sec.":"The air measure of this room, the only one required. Humidity lets it advise against air that is too damp or too dry.",
+ "La mesure de l’air de cette pièce, la seule obligatoire. L’humidité est montrée sur sa carte et sert à la VMC.":"The air measure of this room, the only one required. Humidity is shown on its card and serves the ventilation.",
  "Mesurez-vous l’air de la pièce ?":"Do you measure the room’s air?",
  "Quelles fenêtres et portes ?":"Which windows and doors?",
  "Comment la pièce est-elle chauffée ?":"How is the room heated?",
