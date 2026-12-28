@@ -19,7 +19,8 @@ Une pièce prend le **pire** de ses niveaux, jamais leur moyenne.
 - « **Personne** » s’affiche à côté d’un niveau qui n’est pas confortable si la maison est vide, ou si les capteurs de présence de la pièce n’ont vu personne depuis 30 minutes. Le mode du chauffage (éco, hors gel) reste dans Hestia Chauffage.
 - Une pièce **non chauffée** (un garage) n’a pas de niveau.
 - L’indice COV dépend du capteur : il se compare seulement à l’habitude de la pièce, la médiane de ses 14 derniers jours. La carte montre la mesure du capteur, l’habitude de la pièce et la limite.
-- Pour ne pas clignoter sur une limite, un niveau ne redescend qu’une fois la mesure nettement repassée : 0,3 °C, 50 ppm, 3 µg/m³.
+- Une grosse fumée n’attend pas 20 minutes : à 100 µg/m³ ou plus pendant 5 minutes, le niveau passe tout de suite à « très inconfortable ».
+- Pour ne pas clignoter sur une limite, un niveau ne redescend qu’une fois la mesure nettement repassée : 0,3 °C, 50 ppm, 3 µg/m³. Un redémarrage ou un capteur muet moins d’une heure n’y change rien.
 
 ## Quand Confort parle
 
@@ -29,7 +30,7 @@ Une pièce prend le **pire** de ses niveaux, jamais leur moyenne.
 | Rafales | une fenêtre ouverte, dès 45 km/h | dès 60 km/h |
 | Fenêtre oubliée | moins de 10 °C dehors, pièce chauffée, ouverte 20 minutes ou plus et 2 °C perdus, ou 20 minutes après « Vous pouvez refermer » | oui |
 | Air chargé | 1 500 ppm depuis dix minutes, tout est fermé | oui, puis deux rappels au plus au-dessus de 2 000 ppm |
-| Fumée | 35 µg/m³ depuis 20 minutes | dès 75 µg/m³ |
+| Fumée | 35 µg/m³ depuis 20 minutes, ou 100 µg/m³ depuis 5 minutes | dès 75 µg/m³ |
 | Attendre | air chargé ou fumée, mais des rafales dès 60 km/h, ou une pluie qui atteint toutes les fenêtres (sauf au-dessus de 2 000 ppm) | non, elle part quand le temps le permet |
 | Refermer | l’air est sous 900 ppm, ou ne s’améliore plus | non |
 

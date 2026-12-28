@@ -115,7 +115,7 @@ Les pièces extérieures (Jardin, Terrasse…) ne sont pas proposées comme piè
 
 - **Température** : la seule obligatoire.
 - **CO₂** : le plus utile. Sans lui, la pièce n’a pas de conseil d’aération.
-- **Particules fines** et **COV** : ils comptent dans le niveau s’ils durent 20 minutes.
+- **Particules fines** et **COV** : ils comptent dans le niveau s’ils durent 20 minutes. Une grosse fumée compte au bout de 5 minutes.
 - **Humidité** : elle a son échelle sur la carte et sert à la VMC. Elle compte peu dans le niveau : « acceptable » au pire, si elle reste deux heures au-dessus de 70 % ou sous 30 %.
 - **Présence** : elle dit que quelqu’un est là, même quand son téléphone n’y est pas.
 

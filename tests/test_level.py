@@ -1,6 +1,7 @@
 """The comfort level (engine/level.py): the worst of the temperature and the air, the same limits in every home."""
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import json
 import sys
 import unittest
 
@@ -26,6 +27,22 @@ class Level(unittest.TestCase):
         self.assertEqual(co2_level(1470, 2), 2)
         self.assertEqual(co2_level(1449, 2), 1)
         self.assertEqual(co2_level(400, 3), 0)
+
+    def test_a_restart_or_a_silent_moment_does_not_change_the_word(self):
+        # 28 December: a living room at 20.0 °C went from « acceptable » to « comfortable » because Home Assistant restarted.
+        def seen(memory, minutes, **values):
+            return judge(memory, NOW + timedelta(minutes=minutes), **values)["level"]
+        memory = Memory()
+        self.assertEqual([seen(memory, 0, temperature=19.9), seen(memory, 1, temperature=20.1)], [1, 1])
+        again = Memory()
+        again.load(json.loads(json.dumps(memory.dump())))
+        self.assertEqual([seen(again, 3), seen(again, 5, temperature=20.1), seen(again, 6, temperature=20.3)], [None, 1, 0])
+        # An hour later, the margin of the last measure says nothing any more.
+        late = Memory()
+        late.load(memory.dump())
+        self.assertEqual(seen(late, 70, temperature=20.1), 0)
+        air = Memory()
+        self.assertEqual([seen(air, 0, co2=1510), seen(air, 1), seen(air, 2, co2=1460)], [2, None, 2])
 
     def test_the_humidity_counts_little_and_only_once_it_lasts(self):
         def seen(humidity, lasts=None, temperature=21.0):
@@ -68,6 +85,12 @@ class Level(unittest.TestCase):
         # An index nine times its usual is still « acceptable » at most: its scale is its maker's.
         self.assertEqual((found["level"], found["cause"]), (1, "voc"))
         self.assertEqual(judge(Memory(), NOW, temperature=21, voc=900)["level"], 0)
+
+    def test_heavy_smoke_counts_after_five_minutes(self):
+        memory, found = Memory(), []
+        for minute, pm25 in enumerate((250, 250, 250, 250, 250, 250, 90, 60, 20, 5)):
+            found.append(judge(memory, NOW + timedelta(minutes=minute), temperature=21, pm25=pm25)["level"])
+        self.assertEqual(found, [0, 0, 0, 0, 0, 3, 3, 2, 1, 0])
 
     def test_an_unheated_room_has_no_level_and_a_missing_measure_is_said(self):
         self.assertEqual((judge(Memory(), NOW, temperature=6, heated=False)["level"]), None)

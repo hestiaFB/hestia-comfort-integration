@@ -112,6 +112,17 @@ class AdapterTests(AdapterFixture):
             await coordinator._changed(Event("state_changed", {"entity_id": "binary_sensor.window", "old_state": State("binary_sensor.window", old), "new_state": State("binary_sensor.window", new)}))
         self.assertNotIn("binary_sensor.window", coordinator.window_since)
 
+    async def test_the_level_survives_a_restart(self):
+        first = ComfortCoordinator(self.hass, self.entry)
+        await self.view(first)
+        self.hass.states.async_set("sensor.co2", "1470", {"unit_of_measurement": "ppm"})
+        self.assertEqual((await self.view(first))["level"]["level"], 2)
+        await first._journal_store.async_save(first._kept())
+        again = ComfortCoordinator(self.hass, self.entry)
+        with (patch.object(again, "async_config_entry_first_refresh", AsyncMock()), patch.object(again, "_backfill", AsyncMock())):
+            await again.async_start()
+        self.assertEqual((await self.view(again))["level"]["level"], 2)
+
     async def test_the_view_says_what_a_tap_opens(self):
         coordinator = ComfortCoordinator(self.hass, self.entry)
         self.assertEqual((await self.view(coordinator))["entities"], {})

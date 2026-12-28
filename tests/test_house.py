@@ -240,6 +240,22 @@ class Smoke(unittest.TestCase):
         home.live(25, {"name": "Cuisine", "pm25": 120, "kitchen": True, "open": False})
         self.assertEqual(home.subjects(), ["smoke"])
 
+    def test_heavy_smoke_does_not_wait_twenty_minutes(self):
+        # 28 December: a pan that burns, already over when the twenty minutes were.
+        kitchen = {"name": "Cuisine", "kitchen": True, "open": False}
+        home = Home()
+        self.assertEqual(home.live(5, {**kitchen, "pm25": 250})["subject"], "nothing")
+        advice = home.live(1, {**kitchen, "pm25": 250})
+        self.assertEqual((advice["gesture"], advice["mood"], home.subjects()), ("hood", "urgent", ["smoke"]))
+        self.assertIn("5 minutes", advice["line"]["fr"])
+        # It falls: still said, less loudly, until it is gone; and never told twice.
+        self.assertEqual([home.live(2, {**kitchen, "pm25": v})[k] for v, k in ((60, "mood"), (32, "mood"), (20, "subject"))], ["action", "action", "nothing"])
+        self.assertEqual(len(home.said), 1)
+        # A peak of a few minutes is a meal being cooked.
+        home = Home()
+        for v in (180, 250, 220, 140, 90, 60, 50):
+            self.assertEqual(home.live(1, {**kitchen, "pm25": v})["subject"], "nothing")
+
     def test_no_window_when_the_outside_is_polluted(self):
         advice = Home().live(25, {"pm25": 50, "open": False}, polluted=True)
         self.assertNotEqual(advice["subject"], "smoke")

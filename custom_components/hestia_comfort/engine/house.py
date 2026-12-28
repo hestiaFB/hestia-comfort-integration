@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from .i18n import N_
+from .level import HEAVY_LASTS, HEAVY_SMOKE
 from .weather import GUSTS, STORM, WIND_KEPT, rained_on
 from .words import CAUSES, both, ppm, upper
 
@@ -28,6 +29,7 @@ REMINDERS, EPISODE_LONGEST = 2, timedelta(hours=24)
 HOME_AIR_REST = 180 * MINUTE
 # Smoke (PM2.5): on the card from 35, notified from 75, once it lasted.
 SMOKE, SMOKE_NOTIFIED, SMOKE_LASTS, SMOKE_GONE = 35, 75, 20 * MINUTE, 30
+# Heavy smoke (engine/level.py) is told after five minutes only, then held until it is gone.
 # The same notification for the same reason waits this long, in one unit.
 SAME_REST = 180 * MINUTE
 # And a window left open is said twice at most, until it is closed.
@@ -384,12 +386,16 @@ class House:
     def _smoke(self, m, unit, out, said):
         """Fine particles that last: the hood first, the window only when the outside air is not worse."""
         room = max((r for r in unit.rooms if r.pm25 is not None), key=lambda r: r.pm25, default=None)
-        for limit in (SMOKE, SMOKE_NOTIFIED):
-            there = room is not None and room.pm25 >= (SMOKE_GONE if limit == SMOKE and _lasted(m.smoke.get(limit), out.now) else limit)
-            m.smoke[limit] = (m.smoke.get(limit) or out.now) if there else None
-        if room is None or not _lasted(m.smoke[SMOKE], out.now) or out.empty or "smoke" in m.wanted:
+        def since(limit, down):
+            m.smoke[limit] = (m.smoke.get(limit) or out.now) if room is not None and room.pm25 >= down else None
+            return m.smoke[limit]
+        heavy = _lasted(m.smoke.get(HEAVY_SMOKE), out.now, HEAVY_LASTS)
+        heavy = _lasted(since(HEAVY_SMOKE, SMOKE_GONE if heavy else HEAVY_SMOKE), out.now, HEAVY_LASTS)
+        since(SMOKE, SMOKE_GONE if heavy or _lasted(m.smoke.get(SMOKE), out.now) else SMOKE)
+        since(SMOKE_NOTIFIED, SMOKE_NOTIFIED)
+        if room is None or not (heavy or _lasted(m.smoke[SMOKE], out.now)) or out.empty or "smoke" in m.wanted:
             return None
-        strong = _lasted(m.smoke[SMOKE_NOTIFIED], out.now)
+        strong = _lasted(m.smoke[SMOKE_NOTIFIED], out.now) or (heavy and room.pm25 >= SMOKE_NOTIFIED)
         lasted = _round5(out.now - m.smoke[SMOKE])
         if any(r.kitchen for r in unit.rooms):
             gesture, title = "hood", both(N_("Mettez la hotte"))
@@ -476,8 +482,8 @@ def _co2(unit):
     return max((r.co2 for r in unit.rooms if r.co2 is not None), default=None)
 
 
-def _lasted(since, now):
-    return since is not None and now - since >= SMOKE_LASTS
+def _lasted(since, now, long=SMOKE_LASTS):
+    return since is not None and now - since >= long
 
 
 def _round5(lasted):

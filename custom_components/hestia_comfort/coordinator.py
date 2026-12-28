@@ -124,7 +124,9 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
             self._weather_seen = weather_link.fingerprint(self.hass, place)
             self.config_entry.async_on_unload(weather_link.listen(self.hass, place, partial(self._weather_updated, place)))
         try:
-            self.journal = Journal(await self._journal_store.async_load())
+            saved = await self._journal_store.async_load()
+            self.journal = Journal(saved)
+            self.level_memory.load((saved or {}).get("levels"))
         except (AttributeError, TypeError, ValueError):
             _LOGGER.warning("Hestia Confort: the journal of %s could not be read", self.title, exc_info=True)
         await self.async_config_entry_first_refresh()
@@ -294,7 +296,11 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
     def _tidy(self, today, nights):
         self.journal.tidy(today, nights)
         self._shown = None
-        self._journal_store.async_delay_save(self.journal.dump, 60)
+        self._journal_store.async_delay_save(self._kept, 60)
+
+    def _kept(self):
+        """What a restart keeps of the room: its journal, and its levels, so that none changes while its measure does not."""
+        return {**self.journal.dump(), "levels": self.level_memory.dump()}
 
     def _lived(self, local, nights):
         """The day's strip, the last night, the week: rebuilt only when a slot of ten minutes was completed."""

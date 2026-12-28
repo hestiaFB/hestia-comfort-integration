@@ -16,11 +16,17 @@ CO2 = (1000, 1500, 2000)
 PM25 = (15, 35, 75)
 # Particles and VOC count once they have lasted: a peak of a few minutes is not a level.
 LASTING = timedelta(minutes=20)
+# A pan that burns does not wait for them: this much smoke for five minutes counts at once (28 December, sixteen days of a
+# kitchen: the same evenings as the twenty minutes, ten to fifteen minutes sooner).
+HEAVY_SMOKE, HEAVY_LASTS = 100, timedelta(minutes=5)
 # VOC clearly above the room's usual: this many times its median of the last days. Never more than « acceptable »: each
 # sensor's index has its own scale.
 VOC_USUAL = 1.5
 # A level left only once the measure is this far on the good side: the word does not flicker on a limit.
 MARGINS = {"temperature": 0.3, "co2": 50, "pm25": 3, "voc": 0.1, "humidity": 3}
+# How long a level is held without its measure: a sensor silent for a moment or a restart does not lose the margin, and
+# the word does not change while the measure stays where it was (28 December: a living room at 20 °C, at each restart).
+HELD = timedelta(hours=1)
 # The humidity (%) from which a room is too dry or too humid, once it has lasted two hours.
 HUMIDITY, HUMIDITY_LASTING = (30, 70), timedelta(hours=2)
 # On equal levels, the cause said: what a gesture can change first.
@@ -30,8 +36,19 @@ ORDER = ("co2", "pm25", "temperature", "voc", "humidity")
 @dataclass
 class Memory:
     """What a room's level remembers between two readings."""
-    levels: dict = field(default_factory=dict)      # part → its last level
+    levels: dict = field(default_factory=dict)      # part → (its last level, when)
     since: dict = field(default_factory=dict)       # (part, level) → since when the measure is there
+
+    def before(self, part: str, now: datetime) -> int | None:
+        level, at = self.levels.get(part, (None, now))
+        return level if now - at <= HELD else None
+
+    def dump(self) -> dict:
+        """What a restart keeps; the particles and the VOC come back from the journal (`resume`)."""
+        return {part: [level, at.isoformat()] for part, (level, at) in self.levels.items() if part in ("temperature", "co2")}
+
+    def load(self, saved: dict | None):
+        self.levels = {part: (level, datetime.fromisoformat(at)) for part, (level, at) in (saved or {}).items()}
 
 
 def _above(value, limits):
@@ -88,6 +105,14 @@ def _lasting(memory, part, value, limits, margin, now):
     return found
 
 
+def _heavy(memory, pm25, now):
+    """Heavy smoke: each limit counts as lasted, then falls with its own margin."""
+    since = memory.since.setdefault("heavy", now) if pm25 >= HEAVY_SMOKE else memory.since.pop("heavy", None)
+    if pm25 >= HEAVY_SMOKE and now - since >= HEAVY_LASTS:
+        for level in range(1, len(PM25) + 1):
+            memory.since[("pm25", level)] = min(now - LASTING, memory.since.get(("pm25", level), now))
+
+
 def resume(memory: Memory, journal, now: datetime, local: datetime, voc_usual: float | None):
     """After a restart: since when the particles and the VOC are high, from the journal, so that their twenty minutes do
     not start again."""
@@ -106,11 +131,12 @@ def judge(memory: Memory, now: datetime, *, temperature: float | None = None, co
     not there is said (`unmeasured`), never guessed. `humidity_lasts`: the side it has been on for two hours."""
     parts = {}
     if temperature is not None:
-        level, side = temperature_level(temperature, asleep, memory.levels.get("temperature"))
+        level, side = temperature_level(temperature, asleep, memory.before("temperature", now))
         parts["temperature"] = {"level": level, "side": side, "value": temperature}
     if co2 is not None:
-        parts["co2"] = {"level": co2_level(co2, memory.levels.get("co2")), "value": co2}
+        parts["co2"] = {"level": co2_level(co2, memory.before("co2", now)), "value": co2}
     if pm25 is not None:
+        _heavy(memory, pm25, now)
         parts["pm25"] = {"level": _lasting(memory, "pm25", pm25, PM25, MARGINS["pm25"], now), "value": pm25}
     if voc is not None and voc_usual:
         parts["voc"] = {"level": _lasting(memory, "voc", voc / voc_usual, (VOC_USUAL,), MARGINS["voc"], now),
@@ -118,7 +144,7 @@ def judge(memory: Memory, now: datetime, *, temperature: float | None = None, co
     if humidity is not None:
         side = humidity_lasts if humidity_lasts and humidity_side(humidity, humidity_lasts) == humidity_lasts else None
         parts["humidity"] = {"level": int(side is not None), "side": side, "value": humidity}
-    memory.levels = {k: p["level"] for k, p in parts.items()}
+    memory.levels.update({k: (p["level"], now) for k, p in parts.items()})
     unmeasured = [k for k, v in (("temperature", temperature), ("air", co2 if co2 is not None else pm25)) if v is None]
     if not heated or not set(parts) - {"humidity"}:
         return {"level": None, "word": None, "cause": None, "parts": parts, "unmeasured": unmeasured,
