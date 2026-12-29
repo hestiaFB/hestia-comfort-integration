@@ -3,6 +3,9 @@
 export const EN:Record<string,string>={
  'aujourd’hui, {h} h':'today, {h}:00',
  'hier, {h} h':'yesterday, {h}:00',
+ 'la moins confortable :':'least comfortable:',
+ '{room} et {n} autres':'{room} and {n} others',
+ '{room} et 1 autre':'{room} and 1 other',
  'Le confort du logement, heure par heure':'The home’s comfort, hour by hour',
  '{n} pièces très inconfortables':'{n} rooms very uncomfortable',
  '1 pièce très inconfortable':'1 room very uncomfortable',
@@ -17,7 +20,7 @@ export const EN:Record<string,string>={
  'selon les pièces':'across the rooms',
  'le plus haut, {room}':'highest, {room}',
  'hier, aux heures à venir':'yesterday, for the hours to come',
- 'touchez une heure pour ses chiffres':'tap an hour for its figures',
+ 'survolez ou touchez une heure pour ses chiffres':'hover or tap an hour for its figures',
  'Mon logement':'My home',
  'Vos pièces':'Your rooms',
  'Alerte : visible seulement quand il y a un geste à faire.':'Alert: only visible when there is something to do.',

@@ -44,6 +44,7 @@ export class HestiaComfortCard extends LitElement {
   @state() private wide=false;
   /** The hour picked on the home's clock. */
   @state() private hour:number|null=null;
+  @state() private hovered:number|null=null;
   /** The advice just answered « C'est voulu », until the next one comes. */
   @state() private noted:string|null=null;
   private live=new LiveView(v=>{this.view=v;this.problem=undefined;},code=>{this.problem=code;},()=>{this.view=undefined;});
@@ -92,7 +93,7 @@ export class HestiaComfortCard extends LitElement {
   }
   private acts=(modal=false):cards.Acts=>({noted:this.noted,all:this.unfolded||modal,unfold:()=>{this.unfolded=true;},
     folds:modal?this.overFolds:this.folds,fold:(part,open)=>{if(modal)this.overFolds={...this.overFolds,[part]:open};else this.folds={...this.folds,[part]:open};},
-    hour:this.hour,pick:h=>{this.hour=h;},
+    hour:this.hour,pick:h=>{this.hour=h;},hovered:this.hovered,peek:h=>{this.hovered=h;},
     wanted:this.hass?.connection.sendMessagePromise?(a:Advice)=>void this.want(a):undefined,open:modal?undefined:entry=>this.popup(entry)});
   private async want(a:Advice){
     this.noted=a.room+a.subject;

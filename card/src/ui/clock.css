@@ -32,6 +32,7 @@
 .dial .hand{stroke:var(--nw-fg);stroke-width:2;stroke-linecap:round}.dial .tip{fill:var(--nw-fg)}
 .dial .cv{fill:var(--nw-fg);font-size:34px;font-weight:300;letter-spacing:-.03em;text-anchor:middle;font-variant-numeric:tabular-nums}.dial .cu{font-size:16px}
 .dial .cl{fill:var(--nw-fg2);font-size:12px;text-anchor:middle}
+.dial .cs{fill:var(--nw-fg);font-weight:650;font-size:13px}
 .dial .cw{fill:var(--nw-fg);font-size:15px;font-weight:700;text-anchor:middle}
 .dial .bars{transform-box:view-box;transform-origin:50% 50%;animation:horloge-in 1.2s cubic-bezier(.2,.8,.2,1) both}
 @keyframes horloge-in{from{opacity:0;transform:rotate(-20deg) scale(.94)}}
