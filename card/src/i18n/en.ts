@@ -1,6 +1,23 @@
 // The cards in English: every French text of the code, and its English words. card/tests/i18n.test.mjs checks that none is
 // missing and that none is left unused. The engine's sentences come in both languages already (engine/words.py).
 export const EN:Record<string,string>={
+ 'aujourd’hui, {h} h':'today, {h}:00',
+ 'hier, {h} h':'yesterday, {h}:00',
+ 'Le confort du logement, heure par heure':'The home’s comfort, hour by hour',
+ '{n} pièces très inconfortables':'{n} rooms very uncomfortable',
+ '1 pièce très inconfortable':'1 room very uncomfortable',
+ '{n} pièces inconfortables':'{n} rooms uncomfortable',
+ '1 pièce inconfortable':'1 room uncomfortable',
+ '{n} pièces acceptables':'{n} rooms acceptable',
+ '1 pièce acceptable':'1 room acceptable',
+ 'sur {m}':'out of {m}',
+ 'Les {m} pièces sont confortables':'All {m} rooms are comfortable',
+ 'La pièce est confortable':'The room is comfortable',
+ 'à':'to',
+ 'selon les pièces':'across the rooms',
+ 'le plus haut, {room}':'highest, {room}',
+ 'hier, aux heures à venir':'yesterday, for the hours to come',
+ 'touchez une heure pour ses chiffres':'tap an hour for its figures',
  'Mon logement':'My home',
  'Vos pièces':'Your rooms',
  'Alerte : visible seulement quand il y a un geste à faire.':'Alert: only visible when there is something to do.',

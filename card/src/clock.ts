@@ -1,0 +1,121 @@
+// The home's complete card, laid out as Hestia Énergie's (1.3.2): the day's clock on the left, what there is to do right
+// beside it, the day's figures, then the parts that fold. Nothing is decided here either: the levels, the strips and the
+// advice come from the engine (engine/journal.py, engine/house.py); this file only lays them out.
+import {html,nothing,svg,type TemplateResult} from 'lit';
+import {t} from './i18n';
+import {number} from './view';
+import {absent,type Room} from './home-feed';
+import {adviceText,source,WORDS,type Piece,type Said} from './parts';
+import type {PartKey,View} from './types';
+
+/** What the clock knows of an hour: the level of the least comfortable room, and which one. */
+export interface Hour {level:number;room:string}
+const SLOTS=6;
+/** One hour a bar: the highest level of any room over its six slots of ten minutes (engine/journal.py `SLOT`). */
+export function hourly(rooms:View[],strip:(v:View)=>string|undefined):(Hour|null)[] {
+  return Array.from({length:24},(_,h)=>{
+    let found:Hour|null=null;
+    for(const v of rooms){
+      const s=strip(v);if(!s)continue;
+      for(let i=h*SLOTS;i<(h+1)*SLOTS;i++){const c=s[i];if(c&&c>='0'&&c<='3'&&(!found||+c>found.level))found={level:+c,room:v.title};}
+    }
+    return found;
+  });
+}
+/** Yesterday's strip: the week's days end with today (engine/journal.py `week`). */
+const yesterday=(v:View)=>{const d=v.week?.days;return d&&d.length>1?d[d.length-2].strip:undefined;};
+
+/** The hours already lived today, from today's strip; the ones to come, from yesterday's, in grey. */
+export function dayHours(rooms:View[],now:Date):{hour:Hour|null;past:boolean}[] {
+  const today=hourly(rooms,v=>v.today.strip),before=hourly(rooms,yesterday),at=now.getHours();
+  return today.map((h,i)=>i<at||(i===at&&h)?{hour:h,past:true}:{hour:before[i],past:false});
+}
+
+const C=150,R0=70;
+const P=(a:number,r:number)=>[C+r*Math.sin(a),C-r*Math.cos(a)].map(x=>x.toFixed(1)).join(' ');
+const angle=(h:number)=>h/24*2*Math.PI;
+/** The clock: a bar an hour, its colour and its length the level of the least comfortable room. A tap on an hour shows it
+ *  in the middle; `centre`: what the middle shows otherwise. */
+export function clockDial(hours:{hour:Hour|null;past:boolean}[],now:Date,picked:number|null,pick:((h:number|null)=>void)|undefined,
+    centre:{value:string;unit:string;of:string}|null):TemplateResult {
+  const at=now.getHours()+now.getMinutes()/60,a=angle(at),on=picked!==null&&hours[picked]?picked:null;
+  const choose=(h:number)=>pick?.(on===h?null:h);
+  const key=(h:number)=>(e:KeyboardEvent)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(h);}};
+  const bars=hours.map(({hour,past},h)=>{
+    const m=angle(h+.5),len=hour?14+hour.level*12:6,tone=past&&hour?String(hour.level):'';
+    return svg`<g class="h ${on===h?'on':''} ${past?'':'next'}" data-tone=${tone}>
+      <path d="M${P(m,R0+6)}L${P(m,R0+6+len)}"/>
+      ${hour?svg`<path class="hit" data-hour=${h} role="button" tabindex="0" aria-label=${heard(h,hour,past)} @click=${()=>choose(h)} @keydown=${key(h)} d="M${P(m,R0)}L${P(m,R0+64)}"/>`:nothing}</g>`;
+  });
+  const shown=on!==null?hours[on]:null;
+  const middle=shown?.hour?svg`<text class="cl" x="150" y="128">${shown.past?t('aujourd’hui, {h} h',{h:on!}):t('hier, {h} h',{h:on!})}</text>
+      <text class="cw" x="150" y="156" data-tone=${shown.past?shown.hour.level:''}>${t(WORDS[shown.hour.level])}</text>
+      <text class="cl" x="150" y="178">${shown.hour.room}</text>`
+    :centre?svg`<text class="cv" x="150" y="156">${centre.value}<tspan class="cu" dx="2">${centre.unit}</tspan></text><text class="cl" x="150" y="178">${centre.of}</text>`:nothing;
+  return html`<svg class="dial" viewBox="0 0 300 300" role="group" aria-label=${t('Le confort du logement, heure par heure')}>
+    <circle class="ring" cx="150" cy="150" r=${R0}></circle>
+    ${[0,6,12,18].map(h=>{const [x,y]=P(angle(h),R0+80).split(' ').map(Number);return svg`<text class="lb" x=${x} y=${y+4}>${h} h</text>`;})}
+    <g class="bars">${bars}</g>
+    <line class="hand" x1=${P(a,R0-4).split(' ')[0]} y1=${P(a,R0-4).split(' ')[1]} x2=${P(a,R0+62).split(' ')[0]} y2=${P(a,R0+62).split(' ')[1]}></line>
+    <circle class="tip" cx=${P(a,R0+62).split(' ')[0]} cy=${P(a,R0+62).split(' ')[1]} r="4"></circle>
+    <g class="centre" aria-live="polite">${middle}</g></svg>`;
+}
+const heard=(h:number,x:Hour,past:boolean)=>`${past?t('aujourd’hui, {h} h',{h}):t('hier, {h} h',{h})} : ${t(WORDS[x.level]).toLowerCase()}, ${x.room}`;
+
+/** A bar cut in the share of each level. */
+const shareBar=(counts:number[])=>html`<div class="barre" aria-hidden="true">${counts.map((n,i)=>n?html`<i data-tone=${i} style="flex:${n}"></i>`:nothing)}</div>`;
+
+/** How many rooms are not comfortable, out of all the rooms with a level, and the share of each level. */
+export function gauge(rooms:View[]):Piece {
+  const rated=rooms.filter(v=>v.level.level!=null);if(!rated.length)return nothing;
+  const counts=[0,1,2,3].map(l=>rated.filter(v=>v.level.level===l).length),m=rated.length;
+  const bad=counts[2]+counts[3],fair=counts[1];
+  const said=bad?counts[3]===bad?(bad>1?t('{n} pièces très inconfortables',{n:bad}):t('1 pièce très inconfortable'))
+      :bad>1?t('{n} pièces inconfortables',{n:bad}):t('1 pièce inconfortable')
+    :fair?fair>1?t('{n} pièces acceptables',{n:fair}):t('1 pièce acceptable'):'';
+  return html`<div class="jauge">${said?html`<p><b>${said}</b> ${t('sur {m}',{m})}</p>`:html`<p><b>${m>1?t('Les {m} pièces sont confortables',{m}):t('La pièce est confortable')}</b></p>`}${shareBar(counts)}</div>`;
+}
+
+/** The day's figures: temperature, humidity, air. The one the advice is about first, then the least comfortable. */
+type Tile={key:PartKey;level:number;body:TemplateResult};
+const MEASURED:PartKey[]=['temperature','humidity','co2'];
+function tile(key:PartKey,rooms:View[]):Tile|null {
+  const with_=rooms.filter(v=>v.level.parts[key]);if(!with_.length)return null;
+  const values=with_.map(v=>v.level.parts[key]!.value),low=Math.min(...values),high=Math.max(...values);
+  const counts=[0,1,2,3].map(l=>with_.filter(v=>v.level.parts[key]!.level===l).length),level=Math.max(...with_.map(v=>v.level.parts[key]!.level));
+  // The room that counts the most for this measure: the least comfortable, then the highest value.
+  const worst=[...with_].sort((a,b)=>b.level.parts[key]!.level-a.level.parts[key]!.level||b.level.parts[key]!.value-a.level.parts[key]!.value)[0];
+  const see=source(worst,key);
+  const mean=values.reduce((a,b)=>a+b,0)/values.length;
+  let name:string,value:string,unit:string,under:TemplateResult;
+  switch(key){
+    case 'temperature':name=t('Température');value=number(mean);unit='°C';
+      under=values.length>1?html`<b>${number(low)}</b> ${t('à')} <b>${number(high)} °C</b> ${t('selon les pièces')}`:html`${worst.title}`;break;
+    case 'humidity':name=t('Humidité');value=number(mean,0);unit='%';
+      under=values.length>1?html`<b>${number(low,0)}</b> ${t('à')} <b>${number(high,0)} %</b> ${t('selon les pièces')}`:html`${worst.title}`;break;
+    default:name='CO₂';value=number(Math.round(high/10)*10);unit='ppm';
+      under=html`${t('le plus haut, {room}',{room:worst.title})}`;
+  }
+  return {key,level,body:html`<div class="case" data-see=${see??nothing} role=${see?'button':nothing} tabindex=${see?0:nothing}>
+    <span data-tone=${level}><i></i>${name}</span><b>${value}<small>${unit}</small></b>${shareBar(counts)}<small>${under}</small></div>`};
+}
+export function todayTiles(rooms:View[],about:PartKey|undefined):Piece {
+  const tiles=MEASURED.map(k=>tile(k,rooms)).filter((x):x is Tile=>!!x);if(!tiles.length)return nothing;
+  const first=about==='pm25'||about==='voc'?'co2':about;
+  tiles.sort((a,b)=>Number(b.key===first)-Number(a.key===first)||b.level-a.level);
+  return html`<div class="ct"><b>${t('Aujourd’hui')}</b><div class="cases">${tiles.map(x=>x.body)}</div>
+    <div class="nw-legend cles">${WORDS.map((w,i)=>html`<span data-tone=${i}><i></i>${t(w).toLowerCase()}</span>`)}<span class="hier"><i></i>${t('hier, aux heures à venir')}</span>
+    <em>${t('touchez une heure pour ses chiffres')}</em></div></div>`;
+}
+
+/** The whole top of the complete card. `said`: the advice, unless « Rien à faire » is left out. */
+export function clockTop(rooms:Room[],now:Date,top:{title:string;value:number|null;of:string;aside:string},said:Said|null,mood:string,
+    picked:number|null,pick:((h:number|null)=>void)|undefined,about:PartKey|undefined):TemplateResult {
+  const alive=rooms.filter((r):r is View=>!absent(r));
+  const centre=top.value===null?null:{value:number(top.value),unit:'°C',of:top.of};
+  return html`<div class="nw-band crest timed" data-c=${mood}>
+    <div class="nom"><h2>${top.title}</h2>${top.value!==null?html`<p class="deg"><b>${number(top.value)} °C</b> <small>${[top.of,top.aside].filter(Boolean).join(' · ')}</small></p>`:top.aside?html`<p class="deg"><small>${top.aside}</small></p>`:nothing}</div>
+    <div class="clock">${clockDial(dayHours(alive,now),now,picked,pick,centre)}
+      <div class="nw-band-text">${said?adviceText(said):nothing}${gauge(alive)}</div>
+      ${todayTiles(alive,about)}</div></div>`;
+}

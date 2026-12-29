@@ -43,12 +43,14 @@ export function crest(top:Top,said:Said|null,mood:string):TemplateResult {
 }
 /** A figure stays with its unit at the end of a line. */
 const tied=(x:string)=>x.replace(/(\d) (?=°C|ppm|µg|%|km)/g,'$1\u00a0');
-function advised({advice:a,where,see,unit,wanted,noted}:Said):TemplateResult {
-  return html`<div class="nw-band-row" role="status"><div class="nw-band-text">
-    <p class="nw-band-kicker">${where??say(a.kicker)}</p><p class="nw-band-title">${say(a.title)}</p><p class="nw-band-line">${tied(say(a.line))}</p>
+function advised(said:Said):TemplateResult {
+  return html`<div class="nw-band-row" role="status"><div class="nw-band-text">${adviceText(said)}</div>${dial(said.advice,said.see,said.unit)}</div>`;
+}
+/** The advice's words and its answer, without its ring: the complete home card has its clock instead. */
+export function adviceText({advice:a,where,wanted,noted}:Said):TemplateResult {
+  return html`<p class="nw-band-kicker">${where??say(a.kicker)}</p><p class="nw-band-title">${say(a.title)}</p><p class="nw-band-line">${tied(say(a.line))}</p>
     ${a.note?html`<p class="nw-band-note">${tied(say(a.note))}</p>`:nothing}
-    ${noted?html`<p class="nw-band-note">${t('C’est noté, plus rien là-dessus aujourd’hui.')}</p>`:a.wanted&&wanted?html`<div class="rangee"><button type="button" @click=${wanted}>${t('C’est voulu')}</button></div>`:nothing}
-  </div>${dial(a,see,unit)}</div>`;
+    ${noted?html`<p class="nw-band-note">${t('C’est noté, plus rien là-dessus aujourd’hui.')}</p>`:a.wanted&&wanted?html`<div class="rangee"><button type="button" @click=${wanted}>${t('C’est voulu')}</button></div>`:nothing}`;
 }
 export const section=(title:string,aside:string,body:unknown,panel=true)=>html`<section class="sec"><div class="t"><h3>${title}</h3><span>${aside}</span></div>${panel?html`<div class="nw-panel">${body}</div>`:body}</section>`;
 
