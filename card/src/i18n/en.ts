@@ -3,9 +3,9 @@
 export const EN:Record<string,string>={
  'aujourd’hui, {h} h':'today, {h}:00',
  'hier, {h} h':'yesterday, {h}:00',
- 'toutes confortables':'all comfortable',
- '{n} pièces gênées sur {m}':'{n} of {m} rooms not comfortable',
- '1 pièce gênée sur {m}':'1 of {m} rooms not comfortable',
+ 'aucune inconfortable':'none uncomfortable',
+ '{n} inconfortables sur {m}':'{n} of {m} uncomfortable',
+ '1 inconfortable sur {m}':'1 of {m} uncomfortable',
  '{room} et {n} autres':'{room} and {n} others',
  '{room} et 1 autre':'{room} and 1 other',
  'Le confort du logement, heure par heure':'The home’s comfort, hour by hour',

@@ -8,22 +8,24 @@ import {absent,type Room} from './home-feed';
 import {adviceText,source,WORDS,type Piece,type Said} from './parts';
 import type {PartKey,View} from './types';
 
-/** What the clock knows of an hour: the level of the least comfortable room, and which one. */
-/** `off`: the rooms not comfortable that hour, out of `of` measured: the bar's length. */
-export interface Hour {level:number;room:string;others:number;off:number;of:number}
+/** What the clock knows of an hour: the home's mean level (`mean`, and `level` rounded, its colour), how many rooms were
+ *  uncomfortable (`bad`, out of `of`), and the least comfortable one with how many others were as bad. */
+export interface Hour {level:number;mean:number;room:string;others:number;bad:number;of:number}
 const SLOTS=6,HALF=3;
-/** One hour a bar: the highest level of any room over its six slots of ten minutes (engine/journal.py `SLOT`). */
+/** One hour a bar: the mean level of the rooms over its six slots of ten minutes (engine/journal.py `SLOT`). Frank's
+ *  choice (29 December): the whole home at a glance; a room that goes wrong is still named, and the advice still says it. */
 export function hourly(rooms:View[],strip:(v:View)=>string|undefined):(Hour|null)[] {
   return Array.from({length:24},(_,h)=>{
     // Each room's level that hour: the highest one it kept half an hour at least, so that ten minutes do not colour the
-    // whole hour. The home's is the highest of them; the room named is the one that stayed there the longest.
+    // whole hour. The room named is the least comfortable, the one that stayed there the longest.
     const levels=rooms.map(v=>{const s=strip(v)??'',got:number[]=[];
       for(let i=h*SLOTS;i<(h+1)*SLOTS;i++){const c=s[i];if(c&&c>='0'&&c<='3')got.push(+c);}
       got.sort((a,b)=>b-a);const l=got.length?got[Math.min(HALF,got.length)-1]:-1;
       return {v,l,long:got.filter(x=>x>=l).length};});
-    const top=Math.max(-1,...levels.map(x=>x.l));if(top<0)return null;
-    const at=levels.filter(x=>x.l===top).sort((a,b)=>b.long-a.long);
-    return {level:top,room:at[0].v.title,others:at.length-1,off:levels.filter(x=>x.l>=1).length,of:levels.filter(x=>x.l>=0).length};
+    const found=levels.filter(x=>x.l>=0);if(!found.length)return null;
+    const top=Math.max(...found.map(x=>x.l)),at=found.filter(x=>x.l===top).sort((a,b)=>b.long-a.long);
+    const mean=found.reduce((n,x)=>n+x.l,0)/found.length;
+    return {level:Math.min(3,Math.round(mean)),mean,room:at[0].v.title,others:at.length-1,bad:found.filter(x=>x.l>=2).length,of:found.length};
   });
 }
 /** Yesterday's strip: the week's days end with today (engine/journal.py `week`). */
@@ -38,8 +40,7 @@ export function dayHours(rooms:View[],now:Date):{hour:Hour|null;past:boolean}[] 
 const C=150,R0=70;
 const P=(a:number,r:number)=>[C+r*Math.sin(a),C-r*Math.cos(a)].map(x=>x.toFixed(1)).join(' ');
 const angle=(h:number)=>h/24*2*Math.PI;
-/** The clock: a bar an hour, its colour the level of the least comfortable room, its length the share of rooms not
- *  comfortable. A tap on an hour shows it
+/** The clock: a bar an hour, its colour and its length the home's mean level. A tap on an hour shows it
  *  in the middle; `centre`: what the middle shows otherwise. */
 export function clockDial(hours:{hour:Hour|null;past:boolean}[],now:Date,picked:number|null,pick:((h:number|null)=>void)|undefined,
     centre:{value:string;unit:string;of:string}|null,hovered:number|null=null,peek?:(h:number|null)=>void):TemplateResult {
@@ -48,18 +49,18 @@ export function clockDial(hours:{hour:Hour|null;past:boolean}[],now:Date,picked:
   const choose=(h:number)=>pick?.(picked===h?null:h);
   const key=(h:number)=>(e:KeyboardEvent)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(h);}};
   const bars=hours.map(({hour,past},h)=>{
-    const m=angle(h+.5),len=hour?12+38*hour.off/hour.of:6,tone=past&&hour?String(hour.level):'';
+    const m=angle(h+.5),len=hour?14+hour.mean*12:6,tone=past&&hour?String(hour.level):'';
     return svg`<g class="h ${on===h?'on':''} ${past?'':'next'}" data-tone=${tone}>
       <path d="M${P(m,R0+6)}L${P(m,R0+6+len)}"/>
       ${hour?svg`<path class="hit" data-hour=${h} role="button" tabindex="0" aria-label=${heard(h,hour,past)} @click=${()=>choose(h)} @keydown=${key(h)}
         @pointerenter=${(e:PointerEvent)=>{if(e.pointerType==='mouse')peek?.(h);}} @pointerleave=${(e:PointerEvent)=>{if(e.pointerType==='mouse')peek?.(null);}} d="M${P(m,R0)}L${P(m,R0+64)}"/>`:nothing}</g>`;
   });
   const shown=on!==null?hours[on]:null;
-  // The home as a whole: the colour of the least comfortable room, named, and how many rooms were not comfortable.
+  // The home as a whole, then how many rooms were uncomfortable and the least comfortable one: nothing is hidden.
   const middle=shown?.hour?svg`<text class="cl" x="150" y="120">${shown.past?t('aujourd’hui, {h} h',{h:on!}):t('hier, {h} h',{h:on!})}</text>
       <text class="cw" x="150" y="145" data-tone=${shown.past?shown.hour.level:''}>${t(WORDS[shown.hour.level])}</text>
       <text class="cl" x="150" y="166">${share(shown.hour)}</text>
-      ${shown.hour.off?svg`<text class="cl cs" x="150" y="184">${named(shown.hour)}</text>`:nothing}`
+      ${shown.hour.bad?svg`<text class="cl cs" x="150" y="184">${named(shown.hour)}</text>`:nothing}`
     :centre?svg`<text class="cv" x="150" y="156">${centre.value}<tspan class="cu" dx="2">${centre.unit}</tspan></text><text class="cl" x="150" y="178">${centre.of}</text>`:nothing;
   return html`<svg class="dial" viewBox="0 0 300 300" role="group" aria-label=${t('Le confort du logement, heure par heure')}>
     <circle class="ring" cx="150" cy="150" r=${R0}></circle>
@@ -69,9 +70,9 @@ export function clockDial(hours:{hour:Hour|null;past:boolean}[],now:Date,picked:
     <circle class="tip" cx=${P(a,R0+62).split(' ')[0]} cy=${P(a,R0+62).split(' ')[1]} r="4"></circle>
     <g class="centre" aria-live="polite">${middle}</g></svg>`;
 }
-const heard=(h:number,x:Hour,past:boolean)=>`${past?t('aujourd’hui, {h} h',{h}):t('hier, {h} h',{h})} : ${t(WORDS[x.level]).toLowerCase()}, ${share(x)}${x.off?', '+named(x):''}`;
+const heard=(h:number,x:Hour,past:boolean)=>`${past?t('aujourd’hui, {h} h',{h}):t('hier, {h} h',{h})} : ${t(WORDS[x.level]).toLowerCase()}, ${share(x)}${x.bad?', '+named(x):''}`;
 /** How many rooms were not comfortable that hour. */
-const share=(x:Hour)=>!x.off?t('toutes confortables'):x.off>1?t('{n} pièces gênées sur {m}',{n:x.off,m:x.of}):t('1 pièce gênée sur {m}',{m:x.of});
+const share=(x:Hour)=>!x.bad?t('aucune inconfortable'):x.bad>1?t('{n} inconfortables sur {m}',{n:x.bad,m:x.of}):t('1 inconfortable sur {m}',{m:x.of});
 /** The room named, and how many others were as bad that hour. */
 const named=(x:Hour)=>x.others>1?t('{room} et {n} autres',{room:x.room,n:x.others}):x.others?t('{room} et 1 autre',{room:x.room}):x.room;
 
