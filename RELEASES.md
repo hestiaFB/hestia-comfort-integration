@@ -57,7 +57,7 @@ Les mêmes règles pour toutes les briques (Hestia Weather 3.x.x, Hestia Confort
   - Ordre d'arrêt envoyé deux fois en Bluetooth (#92)
   ```
 
-- La release GitHub reprend le texte du CHANGELOG. Titre : « Hestia Weather 3.1.0 — … ». Tag : `v3.1.0`.
+- La release GitHub reprend le texte du CHANGELOG. Titre : le titre de la section du CHANGELOG, sans le numéro (« La carte de la maison prend toute la largeur »), car HACS écrit déjà le tag devant. Tag : `v3.1.0`.
 
 ## Le changelog du moteur de conseil
 
@@ -89,6 +89,6 @@ Quand Frank dit « fusionne et publie » sur une PR prête, c'est un accord comp
 
 1. La PR porte la version montée partout et une section `## <version> — <titre>` en haut du CHANGELOG.
 2. On lui met l'étiquette `publier`, puis on la fusionne.
-3. Une fois Validate vert sur `main`, l'action **Publier** (`.github/workflows/publier.yml`, la même dans chaque brique) crée le tag `vX.Y.Z` et la release : titre « Hestia Confort X.Y.Z — titre » et notes tirés du CHANGELOG, pre-release si la version porte une lettre (`b1`, `rc1`…), Latest sinon.
+3. Une fois Validate vert sur `main`, l'action **Publier** (`.github/workflows/publier.yml`, la même dans chaque brique) crée le tag `vX.Y.Z` et la release : titre sans le numéro et notes, tirés du CHANGELOG, pre-release si la version porte une lettre (`b1`, `rc1`…), Latest sinon.
 
 La release est au nom de hestiaFB par le secret `PUBLIER_TOKEN` (un jeton du compte hestiaFB, droit « Contents » en écriture sur ce dépôt). Sans ce secret, sans section dans le CHANGELOG ou avec un tag déjà là, l'action échoue sans rien publier. Pour réessayer : Actions › Publier › Run workflow.
