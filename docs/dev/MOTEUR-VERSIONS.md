@@ -20,6 +20,14 @@ Chaque version a aussi sa ligne en mots simples dans [CHANGELOG-MOTEUR.md](../..
 
 ## Historique
 
+### 4.0.1 — 30 décembre 2026
+
+Issue 118. Qui dit que la maison est vide (`room/presence.py`, `home_empty`) :
+- `journee_vide` (« Souvent vide ») ne compte plus que si ni l'alarme ni les personnes ne disent rien. En 4.0.0, ces heures passaient avant une alarme désarmée ; en 3.x l'alarme passait avant.
+- Les personnes sont lues sur `person.*` (`someone_home`), plus sur `zone.home` : l'attribut `persons` ne liste que les présents, il est vide quand tout le monde est parti, et l'absence n'était jamais vue. Une personne d'état inconnu et personne à la maison : on ne sait pas.
+- `people.ALARMS` : les alarmes lues d'office, chacune une extension avec son interrupteur : Alarmo, puis Aegis for Ajax (`aegis_ajax`). Aegis crée aussi une alarme par groupe (`_group_` dans l'identifiant unique) : écartées, un groupe armé ne dit pas que la maison est vide.
+- Tests : test_presence.
+
 ### 4.0.0 — 27 décembre 2026
 
 Moteur refait de zéro (Frank, 26/12 : « repart vraiment sur une feuille blanche »). L'ancien (`advisor/`, et le moteur 2.x encore calculé en double) est supprimé ; ses fichiers restent dans l'historique git, étiquette `v3.5.0b4`.

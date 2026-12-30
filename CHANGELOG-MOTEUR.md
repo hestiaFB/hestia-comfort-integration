@@ -4,6 +4,19 @@ Le moteur de conseil de Hestia Confort a son propre numéro de version, à part 
 
 Chaque version de Confort dit quelle version du moteur elle contient. Le détail technique de chaque version est dans [docs/dev/MOTEUR-VERSIONS.md](docs/dev/MOTEUR-VERSIONS.md).
 
+## 4.0.1 — 30 décembre 2026
+
+Dans Confort 4.0.0b2.
+
+### Corrections
+
+- L'alarme, puis les personnes, disent si la maison est vide. Les heures « Souvent vide » ne servent que si ni l'une ni les autres ne parlent.
+- Quand tous les téléphones sont partis, la maison est vide. Avant, sans alarme armée, Confort ne le voyait pas.
+
+### Améliorations
+
+- L'alarme Ajax, par l'extension Aegis, est lue comme Alarmo.
+
 ## 4.0.0 — 27 décembre 2026
 
 Dans Confort 4.0.0b1.

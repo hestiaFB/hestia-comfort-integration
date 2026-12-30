@@ -1,3 +1,15 @@
+## 4.0.0b2 — L'alarme dit s'il y a quelqu'un
+
+### 🚀 Nouveautés
+
+- Nouvelle extension : l'alarme Ajax par Aegis, lue comme Alarmo (#124)
+- La page de chaque extension, comme dans Chauffage : ce qu'elle est, sa version chez vous, pourquoi Confort s'en sert, ce qu'il y lit, ce qu'il n'y fait jamais, et ses liens
+
+### 🐛 Corrections
+
+- Alarme désarmée ou en mode nuit : la maison n'est plus crue vide aux heures « Souvent vide » (#124)
+- Tous les téléphones partis : la maison est bien vue vide, même sans alarme (#124)
+
 ## 4.0.0b1 — Confort repart de zéro
 
 **Un nouveau moteur, de nouvelles cartes, et bien moins de messages.**

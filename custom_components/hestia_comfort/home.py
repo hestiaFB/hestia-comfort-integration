@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .engine import weather, words
 from .engine.house import House, Outside, Room, Unit, Window, home_advice, nothing
-from .engine.household import empty_day, use_of
+from .engine.household import use_of
 from .engine.i18n import N_, code
 from .engine.journal import summary
 from .engine.words import both
@@ -68,7 +68,7 @@ class Home:
         local = dt_util.as_local(now)
         return Outside(now=now, local=local, temperature=number("outdoor_temperature"), raining=raining, rained_at=self.rained_at if not on("rain") else None,
                        gust=number("wind_gust"), wind_from=number("wind_bearing"), polluted=on("pollution"),
-                       empty=coordinator.home_empty() or (empty_day(household(coordinator.home_configuration), local) and not coordinator.someone_seen()))
+                       empty=coordinator.home_empty(local))
 
     @callback
     def step(self, coordinator, outside: Outside) -> dict:

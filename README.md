@@ -115,6 +115,7 @@ Hestia Confort fonctionne seul. Chaque extension est reconnue toute seule et a s
 | [Hestia Weather](https://github.com/hestiaFB/hestia-weather-integration) | Le dehors pour toutes les pièces : température, pluie, vent, pollution |
 | [Versatile Thermostat](https://github.com/jmcollin78/versatile_thermostat) | Confort sait si le chauffage tourne, et le dit pour une fenêtre oubliée |
 | [Alarmo](https://github.com/nielsfaber/alarmo) | Maison vide ou nuit : pas de notification inutile |
+| [Aegis for Ajax](https://github.com/bvis/aegis-hass) | Maison vide ou nuit : pas de notification inutile |
 | [WLED](https://github.com/wled/WLED) | Un bandeau LED à la couleur du conseil |
 | [Adaptive Cover Pro](https://github.com/jrhubott/adaptive-cover-pro) | Les volets, qui serviront aux conseils de chaleur d’une prochaine version |
 

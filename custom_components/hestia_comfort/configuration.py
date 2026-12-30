@@ -20,6 +20,7 @@ from .air_references import AIR_DEFAULTS, AIR_REFERENCE_VERSION
 from .foyer import clean_foyer
 from . import home_sheet
 from .names import shown_name
+from .room.presence import alarm_entity, someone_home
 
 DATA_CONFIG = DOMAIN + "_configuration"
 
@@ -35,7 +36,7 @@ ROOM_CHOICES = {"uses": ("bedroom", "living", "kitchen", "bathroom", "office", "
 ROOM_NUMBERS = {"surface": (2, 200), "height": (1.8, 8)}
 SIDES = ("N", "E", "S", "O")
 FLOWS = {"purifier": (20, 1000), "ventilation_boost": (10, 600)}
-SWITCHABLE = ("versatile_thermostat", "adaptive_cover_pro", "cover_automatic", "cover_extender", "wled", "alarmo")
+SWITCHABLE = ("versatile_thermostat", "adaptive_cover_pro", "cover_automatic", "cover_extender", "wled", "alarmo", "aegis_ajax")
 # A coloured light that shows the advice (« Lumières »): for the whole home or room by room, one look per state of the banner.
 LIGHT_STATES = ("calm", "benefit", "action", "airing", "urgent")
 LIGHT_EFFECTS = ("keep", "off", "solid", "flash")
@@ -122,7 +123,7 @@ class Configuration:
                             "volume": self.volume(e.entry_id)})
         areas = [{"area_id": a.id, "name": a.name, "floor_id": a.floor_id, "outdoor": a.name.strip().casefold() in OUTDOOR_AREAS}
                  for a in ar.async_get(self.hass).areas.values()]
-        return {"version": 1, "revision": self.revision(), "home": {"sources": self.home_sources(), "configured": bool(self.home.get("configured")), "acknowledged": self.home.get("acknowledged", []), "weather": self.home.get("weather"), "alarm": self.home.get("alarm"), "notify": list(self.home.get("notify") or []), "notify_choices": self.notify_choices(), "disabled": list(self.home.get("disabled") or []), "lights": self.home.get("lights") or {"mode": "home", "home": None, "rooms": {}}, "foyer": self.home.get("foyer") or {}, "sheet": home_sheet.sheet_house(self.hass), "sheet_rooms": home_sheet.sheet_rooms(self.hass)}, "hestia_weather": weather_link.status(self.hass), "integrations": {"atmofrance": bool(self.hass.config_entries.async_entries("atmofrance"))}, "rooms": entries, "floors": floor_catalog(self.hass), "areas": sorted(areas, key=lambda a: (a["name"].casefold() != "salon", a["name"].casefold()))}
+        return {"version": 1, "revision": self.revision(), "home": {"sources": self.home_sources(), "configured": bool(self.home.get("configured")), "acknowledged": self.home.get("acknowledged", []), "weather": self.home.get("weather"), "alarm": self.home.get("alarm"), "alarm_read": alarm_entity(self.hass, self.home), "people": someone_home(self.hass) is not None, "notify": list(self.home.get("notify") or []), "notify_choices": self.notify_choices(), "disabled": list(self.home.get("disabled") or []), "lights": self.home.get("lights") or {"mode": "home", "home": None, "rooms": {}}, "foyer": self.home.get("foyer") or {}, "sheet": home_sheet.sheet_house(self.hass), "sheet_rooms": home_sheet.sheet_rooms(self.hass)}, "hestia_weather": weather_link.status(self.hass), "integrations": {"atmofrance": bool(self.hass.config_entries.async_entries("atmofrance"))}, "rooms": entries, "floors": floor_catalog(self.hass), "areas": sorted(areas, key=lambda a: (a["name"].casefold() != "salon", a["name"].casefold()))}
 
     def discover(self, area_id=None, entry_id=None):
         if area_id and not ar.async_get(self.hass).async_get_area(area_id):
@@ -558,7 +559,7 @@ class Configuration:
             return self.snapshot()
 
     async def set_alarm(self, value):
-        """The home's alarm: None to find Alarmo by itself, "" for none, or an `alarm_control_panel` entity."""
+        """The home's alarm: None to find it by itself (people.pick), "" for no Alarmo, or an `alarm_control_panel` entity."""
         if value is not None and not (isinstance(value, str) and (value == "" or value.startswith("alarm_control_panel."))):
             raise ValueError(t("Choisissez une alarme de Home Assistant."))
         async with self.lock:
@@ -609,7 +610,7 @@ class Configuration:
         return self.snapshot()
 
     async def set_extension(self, key, enabled):
-        """Uses a third-party integration or not, for every room: Alarmo found by itself or no alarm; the others listed when off."""
+        """Uses a third-party integration or not, for every room: Alarmo off is kept as the alarm "", the others are listed when off."""
         if key not in SWITCHABLE:
             raise ValueError(t("Extension inconnue."))
         async with self.lock:

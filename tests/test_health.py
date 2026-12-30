@@ -50,7 +50,7 @@ class HealthTests(unittest.TestCase):
         r = report(Facts(rooms=[room(thermostat=True)], weather="Gardanne", weather_installed=True,
                          installed=frozenset({"versatile_thermostat", "adaptive_cover_pro", "better_thermostat"})))
         ext = {e["key"]: e for e in r["extensions"]}
-        self.assertEqual([e["key"] for e in r["extensions"]], ["hestia_weather", "versatile_thermostat", "adaptive_cover_pro", "cover_automatic", "cover_extender", "wled", "alarmo"])
+        self.assertEqual([e["key"] for e in r["extensions"]], ["hestia_weather", "versatile_thermostat", "adaptive_cover_pro", "cover_automatic", "cover_extender", "wled", "alarmo", "aegis_ajax"])
         self.assertEqual((ext["hestia_weather"]["state"], ext["hestia_weather"]["official"]), ("linked", True))
         self.assertEqual((ext["versatile_thermostat"]["state"], ext["versatile_thermostat"]["rooms"]), ("linked", ["Salon"]))
         self.assertEqual((ext["adaptive_cover_pro"]["state"], ext["adaptive_cover_pro"]["level"]), ("found", "none"))
@@ -69,7 +69,11 @@ class HealthTests(unittest.TestCase):
         ext = {e["key"]: e for e in r["extensions"]}
         self.assertEqual((ext["hestia_weather"]["state"], ext["hestia_weather"]["text"]), ("found", "installé, pas relié"))
         self.assertEqual((ext["alarmo"]["state"], ext["alarmo"]["text"]), ("linked", "Alarmo · désarmée"))
+        self.assertEqual(ext["aegis_ajax"]["state"], "missing")
         self.assertEqual(r["others"], [])
+        r = report(Facts(alarm="Maison · nuit", alarm_key="aegis_ajax", installed=frozenset({"alarmo", "aegis_ajax"}), disabled=frozenset({"alarmo"})))
+        ext = {e["key"]: e for e in r["extensions"]}
+        self.assertEqual((ext["alarmo"]["state"], ext["aegis_ajax"]["state"], ext["aegis_ajax"]["text"]), ("off", "linked", "Maison · nuit"))
 
     def test_ages_read_naturally(self):
         self.assertEqual([ago(0.5), ago(12), ago(300)], ["à l’instant", "il y a 12 min", "il y a 5 h"])

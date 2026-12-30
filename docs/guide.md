@@ -81,7 +81,7 @@ Le menu de l’onglet **Confort** :
 - **Vue d’ensemble** : ce qui reste à régler, vos pièces, le guide d’installation.
 - **Pièces** : ouvrir une pièce, en ajouter une.
 - **Réglages** : ce qui vaut pour toute la maison. Qui est prévenu, le sommeil, l’absence, votre maison, la lumière.
-- **Extensions** : Hestia Weather, Versatile Thermostat, Alarmo, WLED, Adaptive Cover Pro. Chacune dit à quoi elle sert et a un interrupteur.
+- **Extensions** : Hestia Weather, Versatile Thermostat, Alarmo, Aegis for Ajax, WLED, Adaptive Cover Pro. Chacune dit à quoi elle sert et a un interrupteur.
 - **Bilan** : la note de confort sur douze mois ([plus bas](#le-bilan-du-logement)).
 
 ### Hestia-FB part de vos pièces Home Assistant
@@ -162,7 +162,7 @@ Confort écrit rarement :
 
 Et il se retient :
 
-- rien quand la maison est vide ;
+- rien quand la maison est vide (l’alarme armée en totale, sinon tous les téléphones partis, sinon les heures « Souvent vide ») ;
 - rien pour l’air d’une chambre qui dort ;
 - une fenêtre ouverte est dite deux fois au plus ;
 - un problème qui revient trois jours sur quatorze à la même heure reste sur la carte, et n’est notifié que s’il est pire que d’habitude.

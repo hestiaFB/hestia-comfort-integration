@@ -1,6 +1,8 @@
 import {LitElement,html,unsafeCSS,nothing,type PropertyValues} from 'lit';
 import {customElement,property,state} from 'lit/decorators.js';
 import {live} from 'lit/directives/live.js';
+import {unsafeHTML} from 'lit/directives/unsafe-html.js';
+import {EXT_INFO,hacsLink} from './extensions-info';
 import styles from './styles.css';
 // The comfort review is shared with its Lovelace card (card/src/review.ts).
 import {kpis,todoLists,listSection,listRow,saveBar,tabBar,numberField,segmented,toggle,moreRow,frame,noteBox,hubStyles,modernStyles,helpTip,pageHead,stepFooter,aboutPage,removeBlock as nkRemoveBlock,pageStyles,hassChanged,setLanguage,addDictionary,wordsReady,t,fr,currentLocale,currentLanguage,type NkLine,type NkLevel} from './socle/ui';
@@ -33,7 +35,7 @@ const roomOrder=[0,1,3,2,4,5];
 const createSections=[...roomSections.filter(x=>x.stage<7),{stage:5,path:'recapitulatif',label:fr('Récapitulatif'),title:fr('Récapitulatif'),icon:'review'}];
 const repository='https://github.com/hestiaFB/hestia-comfort-integration';
 // The third-party integrations by theme on the Extensions page, as in Hestia Weather; one not listed here goes under « Autres ».
-const themes:[string,string[]][]=[[fr('Chauffage'),['versatile_thermostat']],[fr('Volets'),['adaptive_cover_pro','cover_automatic','cover_extender']],[fr('Présence'),['alarmo']],[fr('Lumières'),['wled']],[fr('Autres'),[]]];
+const themes:[string,string[]][]=[[fr('Chauffage'),['versatile_thermostat']],[fr('Volets'),['adaptive_cover_pro','cover_automatic','cover_extender']],[fr('Présence'),['alarmo','aegis_ajax']],[fr('Lumières'),['wled']],[fr('Autres'),[]]];
 let pickerLoad:Promise<string|null>|undefined;
 // Home Assistant loads its entity picker lazily; a card editor makes it available to this page.
 function loadPicker():Promise<string|null>{
@@ -75,6 +77,8 @@ export class ComfortSetup extends LitElement {
  @state() private healthLoading=true;
  // The integration whose page is open under Extensions.
  @state() private extKey?:string;
+ // The version of each extension, from Home Assistant's manifest; null while asked or unknown.
+ @state() private versions:Record<string,string|null>={};
  // « Réglages → Lumière »: the light of the whole home, on its own page.
  @state() private lightPage=false;
  private originalExterior='';
@@ -196,10 +200,8 @@ export class ComfortSetup extends LitElement {
   ${this.roomList()}${this.guideRows()}`;}
  /** The house as Réglages and the guide show it: its settings, and what already says the absences. */
  private habitsContext(house:Foyer=this.foyer()):HabitsContext{const s=this.snapshot!;
-  // As the engine reads it (room/presence.py): the alarm chosen, else Alarmo found by itself; the people of Home Assistant too.
-  const registry=(this.hass as unknown as {entities?:Record<string,{platform?:string;disabled_by?:string|null}>})?.entities??{};
-  const alarm=typeof s.home.alarm==='string'?s.home.alarm||null:Object.entries(registry).find(([id,e])=>id.startsWith('alarm_control_panel.')&&e.platform==='alarmo'&&!e.disabled_by)?.[0]??null;
-  const absences=alarm?(this.hass?.states?.[alarm]?.attributes?.friendly_name as string|undefined)??alarm:null;
+  // As the engine reads it (room/presence.py): the alarm of the extensions, else the people of Home Assistant.
+  const alarm=s.home.alarm_read,absences=alarm?String(this.hass?.states?.[alarm]?.attributes?.friendly_name??alarm):s.home.people?t('les personnes de Home Assistant'):null;
   return {foyer:house,busy:this.busy,absences,sheet:this.sheet(),openSheet:()=>this.openSheet(),change:next=>void this.saveFoyer(next)};}
  /** How many windows take each value of « Votre maison ». */
  private houseUses(house:Foyer=this.foyer()):HouseUses{const windows=(this.snapshot?.rooms??[]).flatMap(r=>r.config.windows.map(w=>r.config.openings?.[w]??{}));
@@ -736,14 +738,36 @@ export class ComfortSetup extends LitElement {
   if(spec&&['atmo_daily','hestia_index','hestia_air'].includes(spec.adapter??''))rows.push(listRow({label:t('Ne pas aérer dès l’indice'),sub:t('Votre prudence, pas une consigne sanitaire.'),
    value:html`<select aria-label=${t('Ne pas aérer dès l’indice')} @change=${(e:Event)=>{this.exteriorDraft={...this.exteriorDraft!,pollution:{...spec,block_from:Number((e.target as HTMLSelectElement).value)}};}}>${[t('Moyen'),t('Dégradé'),t('Mauvais'),t('Très mauvais'),t('Extrêmement mauvais')].map((label,i)=>html`<option value=${i+2} ?selected=${(spec.block_from??4)===i+2}>${label}</option>`)}</select>`}));
   return listSection(t('Le dehors'),rows,{help:html`<p>${t('Une seule source pour toutes les pièces.')}</p>`});}
- /** One integration: used or not in Confort, where it serves, what Confort does without it. */
- private extensionPage(x?:Extension){if(!x)return html`<p class="muted" role="status">${t('Chargement…')}</p>`;const off=x.state==='off',missing=x.state==='missing';
+ /** One extension's page, on the model of Hestia Chauffage's (Frank, 30 Dec. 2026): the extension itself, whether it is
+  *  used here and its version, why Confort uses it, what it reads there, where it serves, what Confort never does with it,
+  *  what happens without it, and its links. The texts are in extensions-info.ts; the version comes from Home Assistant. */
+ private extensionPage(x?:Extension){if(!x)return html`<p class="muted" role="status">${t('Chargement…')}</p>`;const off=x.state==='off',missing=x.state==='missing',info=EXT_INFO[x.key];
   const step=x.key==='versatile_thermostat'?'chauffage':['adaptive_cover_pro','cover_automatic','cover_extender'].includes(x.key)?'ouvertures':'',first=this.snapshot?.rooms[0];
-  return html`${pageHead({back:{label:t('Extensions'),onClick:()=>this.path('extensions')},title:x.name,subtitle:x.use})}
-  ${listSection('',[...(x.beta?[listRow({label:html`<span class="nk-pill">${t('bêta')}</span>`,sub:t('Lecture nouvelle : vos retours sur GitHub la font progresser.')})]:[]),missing?listRow({label:t('Pas installée dans Home Assistant'),value:x.key==='wled'?html`<a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=wled" target="_blank" rel="noreferrer">${t('Ajouter dans Home Assistant')}</a>`:html`<a href=${hacsUrl(x.url)} target="_blank" rel="noreferrer">${t('Installer avec HACS')}</a>`})
+  if(!missing&&!(x.key in this.versions)){this.versions={...this.versions,[x.key]:null};
+   this.hass?.callWS<{version?:string}>({type:'manifest/get',integration:x.key}).then(m=>{this.versions={...this.versions,[x.key]:m?.version??null};}).catch(()=>{});}
+  const version=this.versions[x.key];
+  // Fixed texts of extensions-info.ts, never data: their <b> may be drawn as such.
+  const para=(text:string)=>html`<p class="ext-p">${unsafeHTML(t(text))}</p>`;
+  const box=(title:string,paras:string[])=>html`<section class="nk-lsec"><div class="nk-lsec-h"><h2>${title}</h2></div><div class="nk-list ext-box">${paras.map(para)}</div></section>`;
+  const repo=info?.depot?`https://github.com/${info.depot}`:x.url;
+  const install=x.key==='wled'?html`<a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=wled" target="_blank" rel="noreferrer">${t('Ajouter dans Home Assistant')}</a>`:html`<a href=${info?.depot?hacsLink(info.depot):hacsUrl(x.url)} target="_blank" rel="noreferrer">${t('Installer avec HACS')}</a>`;
+  const links=[
+   ...(!missing?[html`<a class="ext-btn main" href=${'/config/integrations/integration/'+x.key} @click=${(e:Event)=>{e.preventDefault();history.pushState(null,'','/config/integrations/integration/'+x.key);window.dispatchEvent(new CustomEvent('location-changed'));}}>${t('Ouvrir dans Home Assistant')}</a>`]:[]),
+   ...(repo?[html`<a class="ext-btn" href=${repo} target="_blank" rel="noreferrer">${t('Le projet sur GitHub')}</a>`]:[]),
+   ...(info?.depot?[html`<a class="ext-btn" href=${`https://github.com/${info.depot}/issues`} target="_blank" rel="noreferrer">${t('Signaler un problème')}</a>`]:[])];
+  return html`${pageHead({back:{label:t('Extensions'),onClick:()=>this.path('extensions')},title:x.name,subtitle:info?(info.auteur?t('{summary} Par {author}.',{summary:t(info.resume),author:info.auteur}):t(info.resume)):x.use})}
+  ${listSection('',[...(x.beta?[listRow({label:html`<span class="nk-pill">${t('bêta')}</span>`,sub:t('Lecture nouvelle : vos retours sur GitHub la font progresser.')})]:[]),missing?listRow({label:t('Pas installée dans Home Assistant'),sub:x.key==='wled'?undefined:t('Elle s’installe par HACS. Confort la trouve ensuite seul.'),value:install})
    :listRow({label:t('Utiliser dans Confort'),sub:off?t('Confort l’ignore, sans rien désinstaller.'):undefined,value:toggle(t('Utiliser dans Confort'),!off,on=>void this.useExtension(x.key,on),this.busy)})])}
-  ${!missing&&!off?listSection(t('Où elle sert'),x.rooms.length?x.rooms.map(n=>listRow({label:n})):[listRow({label:t('Nulle part pour l’instant.'),value:step&&first?html`<button type="button" class="nk-reset-s" @click=${()=>void this.openRoom(first.entry_id,step)}>${t('Lier dans une pièce')}</button>`:x.key==='wled'?html`<button type="button" class="nk-reset-s" @click=${()=>this.goSettings()}>${t('Régler')}</button>`:undefined})]):nothing}
-  ${x.without?listSection(t('Sans elle'),[listRow({label:x.without})]):nothing}`;}
+  ${info?box(t('L’extension'),info.extension):nothing}
+  ${!missing?listSection(t('Chez vous'),[listRow({label:version?t('Installée, version {v}',{v:version}):t('Installée'),
+    sub:off?t('Coupée dans Confort.'):x.state==='linked'?t('Confort la lit.'):x.text,value:x.state==='linked'?html`<span class="ext-ok">${t('✓ lue')}</span>`:undefined})]):nothing}
+  ${info?box(missing?t('Pourquoi l’installer pour Confort'):t('Pourquoi Confort s’en sert'),info.pourquoi):listSection(t('Pourquoi Confort s’en sert'),[listRow({label:x.use})])}
+  ${info?listSection(t('Ce que Confort lit'),info.lit.map(([what,why])=>listRow({label:html`<b>${t(what)}</b>`,sub:t(why)}))):nothing}
+  ${!missing&&!off?listSection(t('Où elle sert'),x.rooms.length?x.rooms.map(n=>listRow({label:n})):x.state==='linked'?[listRow({label:t('Tout le logement'),value:x.text})]:[listRow({label:t('Nulle part pour l’instant.'),value:step&&first?html`<button type="button" class="nk-reset-s" @click=${()=>void this.openRoom(first.entry_id,step)}>${t('Lier dans une pièce')}</button>`:x.key==='wled'?html`<button type="button" class="nk-reset-s" @click=${()=>this.goSettings()}>${t('Régler')}</button>`:undefined})]):nothing}
+  ${info?listSection(t('Ce que Confort ne fait jamais'),[listRow({label:html`<b>${t(info.jamais[0])}</b>`,sub:t(info.jamais[1])}),
+    ...(info.astuce?[listRow({label:html`<b>${t('Astuce')}</b>`,sub:t(info.astuce)})]:[])]):nothing}
+  ${x.without?listSection(t('Sans elle'),[listRow({label:x.without})]):nothing}
+  ${links.length?html`<section class="nk-lsec"><div class="nk-lsec-h"><h2>${t('Liens')}</h2></div><div class="nk-list"><div class="ext-links">${links}</div></div></section>`:nothing}`;}
  /** Réglages généraux: the rooms to change or add, and how to show their cards; nothing here waits for a save. */
  private settingsPage(){if(this.lightPage)return this.lightScreen();
   return html`${pageHead({title:t('Réglages'),subtitle:t('Ce qui vaut pour toute la maison.'),actions:[{label:t('Le guide de la maison'),onClick:()=>void this.openHouseGuide(),disabled:this.busy}]})}

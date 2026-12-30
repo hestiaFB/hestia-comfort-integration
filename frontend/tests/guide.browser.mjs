@@ -75,6 +75,16 @@ try{for(const engine of [chromium,firefox]){const browser=await engine.launch();
  // The Pièces page offers to add a room with the guide.
  await page.evaluate(()=>{history.pushState(null,'','/hestia/confort/pieces');window.dispatchEvent(new CustomEvent('location-changed'));});
  await panel.getByRole('button',{name:'Ajouter avec le guide',exact:true}).waitFor();checks++;
+ // Aegis for Ajax is an extension like Alarmo (issue 118): it says it serves the whole home, and the weekday question is no longer asked.
+ const go=path=>page.evaluate(p=>{history.pushState(null,'','/hestia/confort/'+p);window.dispatchEvent(new CustomEvent('location-changed'));},path);
+ await go('reglages');await panel.getByRole('button',{name:'Souvent vide',exact:true}).waitFor();
+ await go('extensions');await panel.getByRole('heading',{name:'Présence',exact:true}).waitFor();if(out&&engine===chromium)await page.screenshot({path:out+'/extensions-'+width+'.png',fullPage:true});
+ await go('extensions/aegis_ajax');await panel.getByRole('heading',{name:'Aegis for Ajax',exact:true}).waitFor();await panel.getByText('Maison Ajax · désarmée').waitFor();await noOverflow(panel);
+ if(out&&engine===chromium)await page.screenshot({path:out+'/aegis-'+width+'.png'});
+ await page.evaluate(()=>{state.home.alarm_read='alarm_control_panel.maison';hass={...hass,states:{...hass.states,'alarm_control_panel.maison':{entity_id:'alarm_control_panel.maison',state:'disarmed',attributes:{friendly_name:'Maison Ajax'}}}};shell.hass=hass;});
+ await panel.getByRole('switch',{name:'Utiliser dans Confort',exact:true}).click();
+ await page.waitForFunction(()=>calls.some(c=>c.type==='hestia_comfort/set_extension'&&c.key==='aegis_ajax'&&c.enabled===false));
+ await go('reglages');await panel.getByText('Lu sur Maison Ajax.').waitFor();assert.equal(await panel.getByRole('button',{name:'Souvent vide',exact:true}).count(),0);checks+=5;
  assert.deepEqual(errors,[]);await page.close();
 }}finally{await browser.close();}}}finally{server.close();}
 console.log(JSON.stringify({checks,engines:['Chromium','Firefox'],widths:[1440,390,320]}));
