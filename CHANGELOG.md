@@ -1,59 +1,45 @@
 ## 4.0.0b1 — Confort repart de zéro
 
 **Un nouveau moteur, de nouvelles cartes, et bien moins de messages.**
-**Chaque pièce a un niveau de confort vrai, tiré de ses mesures. Confort ne parle que quand un geste compte vraiment.**
-**Première bêta : l'hiver, les alertes et les nuits. Les essais dans la durée et la chaleur de l'été viendront dans les bêtas suivantes.**
+**Chaque pièce a un vrai niveau de confort, tiré de ses mesures. Confort ne parle que quand un geste compte.**
+**Première bêta : l'hiver, les alertes et les nuits. La chaleur de l'été viendra dans une bêta suivante.**
 
 ### Avant de mettre à jour
 
-- Choisissez **Qui est prévenu** dans **Confort → Réglages**. Personne n'est prévenu tant que vous n'avez rien choisi.
-- Si une automatisation envoie déjà l'événement `hestia_comfort_conseil` sur votre téléphone, n'ajoutez pas ce téléphone, ou coupez l'automatisation : vous auriez deux fois le même message.
-- L'entité « Apprentissage » et les prévisions en diagnostic disparaissent. Une automatisation qui les lit est à revoir.
-- Le geste `later`, `heat`, `covers` ou `ventilation` ne sort plus de l'entité Conseil. Il reste `none`, `open`, `keep_open`, `close`, `hood`, `purify` et `check_sensors`. L'entité « VMC conseillée » marche toujours.
-- Les anciens réglages (plage de chaque pièce, seuils, habitudes) sont gardés mais ne servent plus. Revenir à la version 3 les retrouve.
+- Choisissez **Qui est prévenu** dans **Confort → Réglages** : personne ne l'est par défaut.
+- Si une automatisation envoie déjà l'événement `hestia_comfort_conseil` sur un téléphone, n'ajoutez pas ce téléphone : il aurait deux fois le message.
+- L'entité « Apprentissage », les prévisions et les gestes `later`, `heat`, `covers` et `ventilation` disparaissent : revoyez les automatisations qui les lisent.
+- Vos anciens réglages sont gardés mais ne servent plus. Revenir à la version 3 les retrouve.
 
-### Nouveautés
+### 🚀 Nouveautés
 
-- **Le niveau de confort** : confortable, acceptable, inconfortable ou très inconfortable. C'est le pire de la température et de l'air, jamais une moyenne qui cacherait un problème. L'air compte le CO₂, les particules et les odeurs (COV) si la pièce les mesure.
-- « **Personne** » s'affiche à côté du niveau d'une pièce vide qui n'est pas confortable. Le niveau, lui, dit toujours le vrai confort.
-- **L'humidité** a son échelle sur la carte. Elle compte peu dans le niveau : « acceptable » au pire, et seulement si elle reste deux heures au-dessus de 70 % ou sous 30 %. Une douche ne change rien.
-- **La note de la semaine**, de A à E, pour chaque pièce et pour le logement, avec son point faible : « l'air chargé, le soir ».
-- **La note de la nuit**, de A à E, pour chaque chambre, avec sa cause : « Air renfermé les trois quarts de la nuit ».
-- **Aérer par mauvais temps** : par vent fort, « Aérez » précise que quelques minutes suffisent. En pleine tempête, Confort dit d'attendre. Sous la pluie, il nomme une fenêtre qu'elle n'atteint pas. Il ne dit plus « Aérez » puis « Fermez » aussitôt.
-- **Vous pouvez refermer** : fenêtre ouverte, Confort suit le CO₂ et dit quand l'air est renouvelé.
-- **Qui est prévenu** : Confort écrit lui-même sur les téléphones choisis. Une notification s'efface seule quand elle ne sert plus.
-- **C'est voulu**, sur la carte et sur la notification : Confort n'en parle plus de la journée.
-- **Le panneau de réglages des cartes** est rangé en trois familles : grandes, à la carte, petites. Chaque partie d'une carte a son groupe : ce qu'elle montre, dans quel ordre et sous quelle forme.
-- **Les parties des grandes cartes se replient** d'un appui sur leur titre, avec l'essentiel à côté. Une tuile se déplie d'un appui.
-- **Un appui sur une mesure ouvre son historique** dans Home Assistant : température, humidité, air, dehors, fenêtres, niveau et note de la nuit.
-- **L'air se lit en anneaux** : CO₂, particules et COV, un quart d'anneau par niveau, avec une flèche quand ça monte ou baisse. Les échelles restent au choix.
-- **Le conseil est en haut de chaque carte, en grand et en couleur** : bleu quand il n'y a rien à faire, vert pour une bonne nouvelle, orange pour un geste, rouge quand ça presse. Un anneau montre la mesure en cause et sa place parmi les quatre niveaux. Quand tout va bien, il porte une coche.
-- **Couleurs tamisées** : dans les réglages de chaque carte et du bilan, « Couleurs : Normales / Tamisées ». Tamisées garde le même sens des couleurs, en plus doux. Normales par défaut.
-- **La température du logement se choisit** : dehors, la moyenne de toute la maison ou celle des pièces chauffées.
-- Deux entités par pièce : « Niveau de confort » et « Note de la nuit ».
+- Un niveau de confort par pièce : le pire de la température et de l'air (#117)
+- « Personne » à côté du niveau d'une pièce vide (#117)
+- L'humidité a son échelle, et compte quand elle dure deux heures (#117)
+- Une note de A à E pour chaque nuit et chaque semaine, avec sa cause (#117)
+- Un seul conseil à la fois : pluie, rafales, fenêtre oubliée, air chargé, fumée, puis « Vous pouvez refermer » (#117)
+- « Aérez » tient compte du vent et de la pluie (#117)
+- Une grosse fumée est dite au bout de 4 minutes au lieu de 20 (#117)
+- « Qui est prévenu » : Confort écrit lui-même aux téléphones choisis, rarement (#117)
+- « C'est voulu » : Confort n'en parle plus de la journée (#117)
+- Cartes refaites : le conseil en grand et en couleur, l'air en anneaux, des parties qui se replient (#117)
+- Un appui sur une mesure ouvre son historique (#117)
+- Couleurs normales ou tamisées, au choix sur chaque carte (#117)
+- Température du logement au choix : dehors, moyenne de la maison ou des pièces chauffées (#117)
+- Réglages bien plus courts, plus de seuil à régler pièce par pièce (#117)
+- Deux entités par pièce : « Niveau de confort » et « Note de la nuit » (#117)
+- Retirés : l'apprentissage, les prévisions, « À essayer », les alertes d'humidité et de COV (#117)
 
-### Ce qui change
+### 🐛 Corrections
 
-- Un air vraiment chargé est toujours dit. L'ancienne règle pouvait taire une alerte tant que Confort n'avait pas « prouvé » qu'aérer marche dans la pièce.
-- Une grosse fumée est dite au bout de 4 minutes au lieu de 20 : dès 100 µg/m³ de particules, même si elle va et vient.
-- Un capteur qui se tait garde sa dernière mesure cinq minutes : le niveau ne saute plus à chaque redémarrage.
-- Un seul conseil à la fois, le premier qui compte : la pluie, les rafales, une fenêtre oubliée au froid, un air très chargé, de la fumée, puis refermer. Sinon « Rien à faire », avec la mesure.
-- Les notifications sont rares. Rien quand la maison est vide. Rien pour le CO₂ d'une chambre qui dort. Un problème qui revient chaque jour à la même heure reste sur la carte sans notifier de nouveau, sauf s'il est pire que d'habitude.
-- Les cartes sont refaites. Les grandes : Mon logement et Pièce complète. À la carte : mesures, température, humidité, air, aujourd'hui, nuit, semaine, à savoir, vos pièces. Les petites : tuile, ligne, alerte. Les cartes déjà posées prennent le format le plus proche.
-- Les réglages sont bien plus courts. Les limites sont les mêmes pour toutes les maisons, il n'y a plus de seuil à régler pièce par pièce.
-- L'apprentissage, les prévisions, « À essayer », les conseils par créneau et les alertes d'humidité et de COV sont retirés.
+- Un air très chargé est toujours dit (#117)
+- Un garage ou une pièce non chauffée n'est plus jugé sur son froid (#117)
+- Un salon ouvert sur une cuisine sans radiateur compte de nouveau comme chauffé (#117)
+- Le niveau ne saute plus à chaque redémarrage ni quand un capteur se tait un moment (#117)
+- La lumière ne clignote plus en orange la nuit sans alerte (#115)
+- « Fermée depuis » donne la vraie heure après un redémarrage (#117)
 
-### Corrections
-
-- Un garage ou une pièce non chauffée n'est plus jamais jugé sur son froid (issue 116).
-- Un salon ouvert sur une cuisine sans radiateur compte de nouveau comme chauffé. Dans Ma maison, il prenait le « non chauffé » de la cuisine.
-- La lumière qui suit les conseils ne clignote plus en orange la nuit sans alerte (correction de la 3.5.0b6).
-- « Fermée depuis » donne la vraie heure, même après un redémarrage de Home Assistant.
-- La ligne « Ventilation » dit « en marche » quand la VMC tourne déjà.
-
-### Moteur de conseil 4.0.0 — en bêta
-
-- Tout nouveau, sans rien reprendre du précédent. Le détail est dans [CHANGELOG-MOTEUR.md](CHANGELOG-MOTEUR.md) et les limites dans [les repères](docs/SEUILS.md).
+Moteur de conseil 4.0.0, en bêta : [CHANGELOG-MOTEUR.md](CHANGELOG-MOTEUR.md), limites dans [les repères](docs/SEUILS.md).
 
 ## 3.5.0b6 — La LED ne clignote plus en orange la nuit
 
