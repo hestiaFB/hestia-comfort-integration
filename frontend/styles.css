@@ -183,3 +183,9 @@ details.howto{padding-left:0;margin:6px 0}details.howto summary{cursor:pointer;c
 /* « Participez à l'amélioration du moteur » (fieldtrial.ts) */
 .ft-frame p{margin:0 0 8px}.ft-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
 .ft-raw{max-height:320px;overflow:auto;margin:8px 0 0;padding:12px;font-size:var(--nw-fs-small,12px);line-height:1.4;white-space:pre-wrap;word-break:break-word;border:1px solid var(--nk-border,var(--divider-color));border-radius:8px}
+/* One extension's page (as Hestia Chauffage's): the texts in boxes, « ✓ lue », the links. */
+.ext-box{padding:4px 18px}
+.ext-p{margin:12px 0;max-width:72ch;line-height:1.55}.ext-p b{font-weight:650}.ext-ok{color:var(--success-color,#2f7d4f);font-weight:650;white-space:nowrap}
+.ext-links{display:flex;flex-wrap:wrap;gap:10px;padding:14px 18px}
+.ext-btn{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--divider-color);background:transparent;color:var(--primary-text-color);font:inherit;font-weight:600;font-size:14px;text-decoration:none;cursor:pointer}
+.ext-btn.main{background:var(--nk-button,var(--primary-color));border-color:transparent;color:var(--nk-on-button,#fff)}
