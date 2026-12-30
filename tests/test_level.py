@@ -86,17 +86,17 @@ class Level(unittest.TestCase):
         self.assertEqual((found["level"], found["cause"]), (1, "voc"))
         self.assertEqual(judge(Memory(), NOW, temperature=21, voc=900)["level"], 0)
 
-    def test_heavy_smoke_counts_after_five_minutes(self):
+    def test_heavy_smoke_counts_after_four_minutes(self):
         memory, found = Memory(), []
         for minute, pm25 in enumerate((250, 250, 250, 250, 250, 250, 90, 60, 20, 5)):
             found.append(judge(memory, NOW + timedelta(minutes=minute), temperature=21, pm25=pm25)["level"])
-        self.assertEqual(found, [0, 0, 0, 0, 0, 3, 3, 2, 1, 0])
+        self.assertEqual(found, [0, 0, 0, 0, 3, 3, 3, 2, 1, 0])
 
     def test_heavy_smoke_that_comes_and_goes_adds_up(self):
         def lived(*values):
             memory = Memory()
             return [judge(memory, NOW + timedelta(minutes=m), temperature=21, pm25=v)["level"] for m, v in enumerate(values)]
-        self.assertEqual(lived(180, 160, 140, 120, 60, 70, 130, 110, 90)[-3:], [0, 3, 3])
+        self.assertEqual(lived(180, 160, 140, 60, 70, 130, 110, 90)[-3:], [0, 3, 3])
         # The minutes older than ten no longer count.
         self.assertEqual(max(lived(180, 160, 140, *[20] * 9, 130, 120, 90)), 0)
 

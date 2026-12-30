@@ -249,21 +249,21 @@ class Smoke(unittest.TestCase):
         # 28 December: a pan that burns, already over when the twenty minutes were.
         kitchen = {"name": "Cuisine", "kitchen": True, "open": False}
         home = Home()
-        self.assertEqual(home.live(5, {**kitchen, "pm25": 250})["subject"], "nothing")
+        self.assertEqual(home.live(4, {**kitchen, "pm25": 250})["subject"], "nothing")
         advice = home.live(1, {**kitchen, "pm25": 250})
         self.assertEqual((advice["gesture"], advice["mood"], home.subjects()), ("hood", "urgent", ["smoke"]))
-        self.assertIn("5 minutes", advice["line"]["fr"])
+        self.assertIn("4 minutes", advice["line"]["fr"])
         # It falls: still said, less loudly, until it is gone; and never told twice.
         self.assertEqual([home.live(2, {**kitchen, "pm25": v})[k] for v, k in ((60, "mood"), (32, "mood"), (20, "subject"))], ["action", "action", "nothing"])
         self.assertEqual(len(home.said), 1)
         # Under a hood it comes and goes: the minutes add up, and the smoke is told since its beginning.
         home = Home()
-        for v in (177, 150, 130, 110, 60, 20, 120):
+        for v in (177, 150, 130, 60, 20, 120):
             self.assertEqual(home.live(1, {**kitchen, "pm25": v})["subject"], "nothing")
-        self.assertIn("7 minutes", home.live(1, {**kitchen, "pm25": 110})["line"]["fr"])
+        self.assertIn("6 minutes", home.live(1, {**kitchen, "pm25": 110})["line"]["fr"])
         # A peak of a few minutes is a meal being cooked.
         home = Home()
-        for v in (180, 250, 220, 140, 90, 60, 50):
+        for v in (180, 250, 140, 90, 60, 50):
             self.assertEqual(home.live(1, {**kitchen, "pm25": v})["subject"], "nothing")
 
     def test_no_window_when_the_outside_is_polluted(self):

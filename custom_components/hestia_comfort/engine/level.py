@@ -16,10 +16,10 @@ CO2 = (1000, 1500, 2000)
 PM25 = (15, 35, 75)
 # Particles and VOC count once they have lasted: a peak of a few minutes is not a level.
 LASTING = timedelta(minutes=20)
-# A pan that burns does not wait for them: this much smoke for five minutes of the last ten counts at once (28 December,
-# sixteen days of a kitchen: the same evenings as the twenty minutes, ten to fifteen minutes sooner). Not in a row: a hood
-# makes it come and go (30 December: 4 minutes and a half, then 3, then 2, and not a word).
-HEAVY_SMOKE, HEAVY_LASTS, HEAVY_WITHIN = 100, timedelta(minutes=5), timedelta(minutes=10)
+# A pan that burns does not wait for them: this much smoke for four minutes of the last ten counts at once. Replayed on
+# eighteen days of a kitchen (30 December): ten times, against seven for five minutes in a row, which missed three real
+# peaks. Three minutes, or 75, speak for a meal being cooked.
+HEAVY_SMOKE, HEAVY_LASTS, HEAVY_WITHIN = 100, timedelta(minutes=4), timedelta(minutes=10)
 # VOC clearly above the room's usual: this many times its median of the last days. Never more than « acceptable »: each
 # sensor's index has its own scale.
 VOC_USUAL = 1.5
@@ -41,7 +41,7 @@ class HeavySmoke:
     on: bool = False
 
     def add(self, pm25: float | None, now: datetime) -> datetime | None:
-        """Since when, once it makes five minutes; else None."""
+        """Since when, once it makes four minutes; else None."""
         if self.on:
             self.spans[-1][1] = now
         on = pm25 is not None and pm25 >= HEAVY_SMOKE

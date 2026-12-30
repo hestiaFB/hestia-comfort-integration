@@ -29,7 +29,7 @@ REMINDERS, EPISODE_LONGEST = 2, timedelta(hours=24)
 HOME_AIR_REST = 180 * MINUTE
 # Smoke (PM2.5): on the card from 35, notified from 75, once it lasted.
 SMOKE, SMOKE_NOTIFIED, SMOKE_LASTS, SMOKE_GONE = 35, 75, 20 * MINUTE, 30
-# Heavy smoke (engine/level.py) is told after five minutes of the last ten only, then held until it is gone.
+# Heavy smoke (engine/level.py) is told after four minutes of the last ten only, then held until it is gone.
 # The same notification for the same reason waits this long, in one unit.
 SAME_REST = 180 * MINUTE
 # And a window left open is said twice at most, until it is closed.

@@ -25,7 +25,7 @@ Un nouveau moteur, écrit de zéro. L'ancien apprenait, prévoyait et demandait 
 - Six raisons de parler, dans cet ordre : la pluie, les rafales, une fenêtre oubliée au froid, l'air très chargé, la fumée, l'aération en cours.
 - L'air est signalé à 1 500 ppm de CO₂ depuis dix minutes, avec deux rappels au plus au-dessus de 2 000. Une seule notification à la fois pour l'air de toute la maison.
 - Une habitude (trois jours sur quatorze à la même heure) reste sur la carte et n'est notifiée que si elle est pire que d'habitude.
-- La fumée est signalée à 35 µg/m³ depuis vingt minutes, ou à 100 µg/m³ pendant cinq des dix dernières minutes.
+- La fumée est signalée à 35 µg/m³ depuis vingt minutes, ou à 100 µg/m³ pendant quatre des dix dernières minutes.
 - Une mesure qui manque enlève un conseil, elle n'en crée jamais. Un capteur muet garde sa dernière mesure cinq minutes : ni le niveau ni le conseil ne changent à cause d'un redémarrage.
 - « Laissez ouvert » attend deux minutes d'ouverture, sauf quand Confort a demandé d'aérer.
 
