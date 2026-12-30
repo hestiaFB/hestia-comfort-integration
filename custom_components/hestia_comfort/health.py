@@ -16,7 +16,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .discovery import INDOOR, catalog, effective_area, overview, suggestions
 from .names import shown_name
-from .room.presence import panels
+from .room.presence import alarms_off, panels
 
 GONE = ("unavailable", "unknown")
 COLUMNS = (("indoor_temperature", N_("Température")), ("indoor_humidity", N_("Humidité")), ("co2", N_("CO₂")), ("windows", N_("Ouvrants")), ("heating", N_("Chauffage")))
@@ -77,6 +77,7 @@ class Facts:
     version: str = ""
     alarm: str = ""
     """The home's alarm as read: « Alarmo · désarmée », "" without one."""
+    alarm_key: str = people.ALARMO
     installed: frozenset = frozenset()
     """The integrations of EXTENSIONS and OTHERS that Home Assistant has loaded."""
     disabled: frozenset = frozenset()
@@ -185,14 +186,14 @@ def report(f):
 
     # Extensions: Hestia-FB's own bricks, then other integrations Hestia-FB reads by itself, each making the advice better where it is used.
     vt = [r.title for r in f.rooms if r.thermostat]
-    linked = {"hestia_weather": [f.weather] if f.weather else [], thermostats.PLATFORM: vt, people.PLATFORM: [f.alarm] if f.alarm else [],
+    linked = {"hestia_weather": [f.weather] if f.weather else [], thermostats.PLATFORM: vt, **{key: [f.alarm] if f.alarm and f.alarm_key == key else [] for key in people.ALARMS},
               **{key: [r.title for r in f.rooms if key in r.drivers] for key in cover_link.ADAPTERS}, "wled": f.wled}
     installed = {"hestia_weather": f.weather_installed}
     extensions = []
     for ext in EXTENSIONS:
         found = linked[ext["key"]]
         state = "off" if ext["key"] in f.disabled else "linked" if found else "found" if installed.get(ext["key"], ext["key"] in f.installed) else "missing"
-        text = (t("relié · {place}", place=f.weather) if ext["key"] == "hestia_weather" else f.alarm if ext["key"] == people.PLATFORM
+        text = (t("relié · {place}", place=f.weather) if ext["key"] == "hestia_weather" else f.alarm if ext["key"] in people.ALARMS
                 else _count(len(found), "{n} pièce", "{n} pièces") + " · " + ", ".join(found)) if found and state != "off" else t("désactivée") if state == "off" else t(ext[state])
         extensions.append({**{k: ext[k] for k in ("key", "name", "official", "url")}, "beta": ext.get("beta", False), **{k: t(ext[k]) for k in ("role", "use", "without")},
                            "state": state, "level": "ok" if found else "none", "text": text, "rooms": found if ext["key"] in (thermostats.PLATFORM, "wled") or ext["key"] in cover_link.ADAPTERS else []})
@@ -244,7 +245,12 @@ EXTENSIONS = (
      "use": N_("Bandeaux LED : leurs effets (respiration, vague…) et leurs segments sont proposés dans les notifications lumineuses, un segment par pièce."),
      "without": N_("Sans lui : les notifications lumineuses utilisent les ampoules couleur, sans effets."),
      "found": N_("installé, aucune notification lumineuse"), "missing": N_("non installé")},
-    {"key": people.PLATFORM, "name": people.NAME, "official": False, "url": "https://github.com/nielsfaber/alarmo",
+    {"key": people.ALARMO, "name": people.ALARMS[people.ALARMO], "official": False, "url": "https://github.com/nielsfaber/alarmo",
+     "role": N_("Maison vide, nuit"),
+     "use": N_("Maison vide, nuit, vacances : aucune notification quand personne n’est là, et aucune pour l’air pendant la nuit."),
+     "without": N_("Sans elle : l’absence est lue sur les personnes de la maison."),
+     "found": N_("installée, pas utilisée"), "missing": N_("non installée")},
+    {"key": people.AEGIS, "name": people.ALARMS[people.AEGIS], "official": False, "url": "https://github.com/bvis/aegis-hass",
      "role": N_("Maison vide, nuit"),
      "use": N_("Maison vide, nuit, vacances : aucune notification quand personne n’est là, et aucune pour l’air pendant la nuit."),
      "without": N_("Sans elle : l’absence est lue sur les personnes de la maison."),
@@ -288,8 +294,7 @@ async def facts(hass, version):
     local_entries = {}
     for entity in er.async_get(hass).entities.values():
         local_entries.setdefault(effective_area(hass, entity), []).append(entity)
-    # Alarmo off is no alarm; the others are listed by key.
-    disabled = set(service.home.get("disabled") or []) | ({people.PLATFORM} if service.home.get("alarm") == "" else set())
+    disabled = alarms_off(service.home)
     for entry in service.entries():
         config = {**entry.data, **entry.options}
         sources, windows = config.get("sources", {}), config.get("windows", [])
@@ -338,11 +343,10 @@ async def facts(hass, version):
     link = weather_link.status(hass)
     weather = next((p["title"] for p in link.get("places", []) if p["entry_id"] == service.home.get("weather")), "")
     free = [(a["area_id"], a["name"]) for a in overview(hass, used) if isinstance(a["suggestions"].get("indoor_temperature"), str)]
-    # The alarm as the rooms read it (engine/people.py), under Alarmo's name only when it is Alarmo's.
+    # The alarm as the rooms read it (engine/people.py), under the extension it comes from.
     coordinator = next((c for e in service.entries() if (c := getattr(e, "runtime_data", None)) is not None and hasattr(c, "_alarm")), None)
     found = coordinator._alarm() if coordinator is not None else None
-    if found and dict(panels(hass)).get(found["entity_id"]) != people.PLATFORM:
-        found = None
+    alarm_key = next((platform for entity_id, platform, _ in panels(hass) if found and entity_id == found["entity_id"]), "")
     states = {"disarmed": N_("désarmée"), "armed_away": N_("absence"), "armed_home": N_("à la maison"), "armed_night": N_("nuit"),
               "armed_vacation": N_("vacances"), "armed_custom_bypass": N_("personnalisée"), "triggered": N_("déclenchée")}
     alarm = f"{found['name']} · {t(states[found['state']]) if found['state'] in states else found['state']}" if found else ""
@@ -355,5 +359,5 @@ async def facts(hass, version):
     titles = {e.entry_id: e.title for e in service.entries()}
     wled = ([t("Tout le logement")] if is_wled(lights.get("home")) else []) if lights.get("mode") != "rooms" else \
         [titles.get(k, k) for k, rule in (lights.get("rooms") or {}).items() if is_wled(rule)]
-    return Facts(alarm=alarm, installed=frozenset(installed), disabled=frozenset(disabled), rooms=rooms, exterior=exterior, configured=bool(service.home.get("configured")), weather=weather, wled=wled,
+    return Facts(alarm=alarm, alarm_key=alarm_key, installed=frozenset(installed), disabled=frozenset(disabled), rooms=rooms, exterior=exterior, configured=bool(service.home.get("configured")), weather=weather, wled=wled,
                  weather_installed=bool(link.get("installed") and link.get("places")), free_areas=free, version=version)

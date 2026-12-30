@@ -25,7 +25,7 @@ Chaque version a aussi sa ligne en mots simples dans [CHANGELOG-MOTEUR.md](../..
 Issue 118. Qui dit que la maison est vide (`room/presence.py`, `home_empty`) :
 - `journee_vide` (« Souvent vide ») ne compte plus que si ni l'alarme ni les personnes ne disent rien. En 4.0.0, ces heures passaient avant une alarme désarmée ; en 3.x l'alarme passait avant.
 - Les personnes sont lues sur `person.*` (`someone_home`), plus sur `zone.home` : l'attribut `persons` ne liste que les présents, il est vide quand tout le monde est parti, et l'absence n'était jamais vue. Une personne d'état inconnu et personne à la maison : on ne sait pas.
-- `people.pick` : Alarmo, sinon la seule alarme de la maison ; plusieurs, on ne choisit pas (Aegis en crée une par groupe). `set_alarm` retrouve son choix dans Réglages › Absence.
+- `people.ALARMS` : les alarmes lues d'office, chacune une extension avec son interrupteur : Alarmo, puis Aegis for Ajax (`aegis_ajax`). Aegis crée aussi une alarme par groupe (`_group_` dans l'identifiant unique) : écartées, un groupe armé ne dit pas que la maison est vide.
 - Tests : test_presence.
 
 ### 4.0.0 — 27 décembre 2026

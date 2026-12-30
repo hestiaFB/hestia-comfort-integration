@@ -7,7 +7,7 @@ import {kpis,todoLists,listSection,listRow,saveBar,tabBar,numberField,segmented,
 import {lightEditor,noLights,type Lights,type LightRule,type LightInfo} from './lights';
 import {roomFoyer,sleepSection,FOYER_DEFAULTS,type Foyer} from './foyer';
 import {notifySection,notifySummary} from './prevenir';
-import {alarmRow,habitsStyles,houseSection,weekdaysRow,type HabitsContext,type HouseUses,type Sheet} from './habitudes';
+import {habitsStyles,houseSection,weekdaysRow,type HabitsContext,type HouseUses,type Sheet} from './habitudes';
 import {guideFrame,welcome,askOf,guideScreens,nextScreen,guideStyles,type GuideScreen,type GuideState} from './guide';
 import {overhangSketch} from './sketch';
 import {words,labels,outdoor,roomConfirmKeys,multiple,exposures,kinds,measurement,newRoom,coverage,exteriorSummary,livingArea,defaultOpening,warningText,warningId,stages,outdoorGroups,airSource,airChoices,vocPreset,thresholdSources,type Candidate,type Discovery,type Health,type HealthLine,type Target,type Snapshot,type Hass,type Room,type RoomConfig,type Spec,type Extension,ordinarySize,type Heater,type OpeningMeta} from './model';
@@ -33,7 +33,7 @@ const roomOrder=[0,1,3,2,4,5];
 const createSections=[...roomSections.filter(x=>x.stage<7),{stage:5,path:'recapitulatif',label:fr('Récapitulatif'),title:fr('Récapitulatif'),icon:'review'}];
 const repository='https://github.com/hestiaFB/hestia-comfort-integration';
 // The third-party integrations by theme on the Extensions page, as in Hestia Weather; one not listed here goes under « Autres ».
-const themes:[string,string[]][]=[[fr('Chauffage'),['versatile_thermostat']],[fr('Volets'),['adaptive_cover_pro','cover_automatic','cover_extender']],[fr('Présence'),['alarmo']],[fr('Lumières'),['wled']],[fr('Autres'),[]]];
+const themes:[string,string[]][]=[[fr('Chauffage'),['versatile_thermostat']],[fr('Volets'),['adaptive_cover_pro','cover_automatic','cover_extender']],[fr('Présence'),['alarmo','aegis_ajax']],[fr('Lumières'),['wled']],[fr('Autres'),[]]];
 let pickerLoad:Promise<string|null>|undefined;
 // Home Assistant loads its entity picker lazily; a card editor makes it available to this page.
 function loadPicker():Promise<string|null>{
@@ -196,11 +196,9 @@ export class ComfortSetup extends LitElement {
   ${this.roomList()}${this.guideRows()}`;}
  /** The house as Réglages and the guide show it: its settings, and what already says the absences. */
  private habitsContext(house:Foyer=this.foyer()):HabitsContext{const s=this.snapshot!;
-  // As the engine reads it (room/presence.py): the alarm chosen, else the one found by itself; else the people of Home Assistant.
-  const states=this.hass?.states??{},name=(id:string)=>String(states[id]?.attributes?.friendly_name??id),chosen=s.home.alarm??null,found=s.home.alarm_found??null;
-  const alarm=chosen===null?found:chosen||null,absences=alarm?name(alarm):s.home.people?t('les personnes de Home Assistant'):null;
-  const panels=Object.keys(states).filter(id=>id.startsWith('alarm_control_panel.')).sort().map(id=>[id,name(id)] as [string,string]);
-  return {foyer:house,busy:this.busy,absences,alarm:{panels,chosen,found,set:v=>void this.saveAlarm(v)},sheet:this.sheet(),openSheet:()=>this.openSheet(),change:next=>void this.saveFoyer(next)};}
+  // As the engine reads it (room/presence.py): the alarm of the extensions, else the people of Home Assistant.
+  const alarm=s.home.alarm_read,absences=alarm?String(this.hass?.states?.[alarm]?.attributes?.friendly_name??alarm):s.home.people?t('les personnes de Home Assistant'):null;
+  return {foyer:house,busy:this.busy,absences,sheet:this.sheet(),openSheet:()=>this.openSheet(),change:next=>void this.saveFoyer(next)};}
  /** How many windows take each value of « Votre maison ». */
  private houseUses(house:Foyer=this.foyer()):HouseUses{const windows=(this.snapshot?.rooms??[]).flatMap(r=>r.config.windows.map(w=>r.config.openings?.[w]??{}));
   const said=(n:number,own:number)=>own?t('Repris par {n} ouvrants · {own} différents',{n,own}):t('Repris par {n} ouvrants',{n});
@@ -742,14 +740,14 @@ export class ComfortSetup extends LitElement {
   return html`${pageHead({back:{label:t('Extensions'),onClick:()=>this.path('extensions')},title:x.name,subtitle:x.use})}
   ${listSection('',[...(x.beta?[listRow({label:html`<span class="nk-pill">${t('bêta')}</span>`,sub:t('Lecture nouvelle : vos retours sur GitHub la font progresser.')})]:[]),missing?listRow({label:t('Pas installée dans Home Assistant'),value:x.key==='wled'?html`<a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=wled" target="_blank" rel="noreferrer">${t('Ajouter dans Home Assistant')}</a>`:html`<a href=${hacsUrl(x.url)} target="_blank" rel="noreferrer">${t('Installer avec HACS')}</a>`})
    :listRow({label:t('Utiliser dans Confort'),sub:off?t('Confort l’ignore, sans rien désinstaller.'):undefined,value:toggle(t('Utiliser dans Confort'),!off,on=>void this.useExtension(x.key,on),this.busy)})])}
-  ${!missing&&!off?listSection(t('Où elle sert'),x.rooms.length?x.rooms.map(n=>listRow({label:n})):[listRow({label:t('Nulle part pour l’instant.'),value:step&&first?html`<button type="button" class="nk-reset-s" @click=${()=>void this.openRoom(first.entry_id,step)}>${t('Lier dans une pièce')}</button>`:x.key==='wled'?html`<button type="button" class="nk-reset-s" @click=${()=>this.goSettings()}>${t('Régler')}</button>`:undefined})]):nothing}
+  ${!missing&&!off?listSection(t('Où elle sert'),x.rooms.length?x.rooms.map(n=>listRow({label:n})):x.state==='linked'?[listRow({label:t('Tout le logement'),value:x.text})]:[listRow({label:t('Nulle part pour l’instant.'),value:step&&first?html`<button type="button" class="nk-reset-s" @click=${()=>void this.openRoom(first.entry_id,step)}>${t('Lier dans une pièce')}</button>`:x.key==='wled'?html`<button type="button" class="nk-reset-s" @click=${()=>this.goSettings()}>${t('Régler')}</button>`:undefined})]):nothing}
   ${x.without?listSection(t('Sans elle'),[listRow({label:x.without})]):nothing}`;}
  /** Réglages généraux: the rooms to change or add, and how to show their cards; nothing here waits for a save. */
  private settingsPage(){if(this.lightPage)return this.lightScreen();
   return html`${pageHead({title:t('Réglages'),subtitle:t('Ce qui vaut pour toute la maison.'),actions:[{label:t('Le guide de la maison'),onClick:()=>void this.openHouseGuide(),disabled:this.busy}]})}
   ${notifySection({choices:this.snapshot?.home.notify_choices??[],targets:this.snapshot?.home.notify??[],busy:this.busy,change:next=>void this.saveNotify(next)})}
   ${sleepSection({foyer:this.foyer(),busy:this.busy,change:next=>void this.saveFoyer(next)},this.habitsContext())}
-  ${listSection(t('Absence'),[alarmRow(this.habitsContext()),weekdaysRow(this.habitsContext())])}
+  ${listSection(t('Absence'),[weekdaysRow(this.habitsContext())])}
   ${houseSection({...this.habitsContext(),uses:this.houseUses()})}
   ${this.lightsCard()}
   ${this.errorBlock()}`;}
@@ -816,10 +814,6 @@ export class ComfortSetup extends LitElement {
    :!id?frame(t('Lumière'),html`<p class="hint">${t('Créez d’abord la pièce : sa lumière se règle ensuite ici.')}</p>`,{className:'nk-field-section nk-plain'})
    :lightEditor({hass:this.hass,picker:this.pickerTag===null?undefined:this.lightPicker,wled:this.wledOn(),rule:l.rooms[id]??null,busy:this.busy,info:this.infoOf(l.rooms[id]??null),users:this.lightUsers(),taken:this.snapshot?.rooms.find(r=>r.entry_id!==id&&l.rooms[r.entry_id]&&l.rooms[r.entry_id].entity_id===l.rooms[id]?.entity_id)?.title,change:rule=>{const rooms={...l.rooms};if(rule)rooms[id]={...rule,follow:id};else delete rooms[id];void this.saveLights({...l,rooms});}});
   return light;}
- /** The home's alarm, saved at once, on its own: found by itself (null), none ("") or the one chosen. */
- private async saveAlarm(alarm:string|null){this.busy=true;
-  try{this.snapshot=await this.ws<Snapshot>({type:'hestia_comfort/set_alarm',alarm});this.revision=this.snapshot.revision;await this.loadHealth();}
-  catch(e){this.error=(e as {message?:string}).message??t('Le réglage n’a pas pu être enregistré.');}finally{this.busy=false;}}
  /** A third-party integration used or not, for every room; saved at once, without touching the other settings. */
  private async useExtension(key:string,enabled:boolean){this.busy=true;
   try{this.snapshot=await this.ws<Snapshot>({type:'hestia_comfort/set_extension',key,enabled});this.revision=this.snapshot.revision;await this.loadHealth();}

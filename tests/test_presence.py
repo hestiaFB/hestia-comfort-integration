@@ -20,8 +20,8 @@ class Presence(AdapterFixture):
         self.config = await get_configuration(self.hass)
         self.config.home = {**self.config.home, "foyer": {"journee_vide": {"de": "08:30", "a": "17:30"}}}
 
-    def add_panel(self, platform, name):
-        er.async_get(self.hass).async_get_or_create("alarm_control_panel", platform, name, suggested_object_id=name)
+    def add_panel(self, platform, name, unique_id):
+        er.async_get(self.hass).async_get_or_create("alarm_control_panel", platform, unique_id, suggested_object_id=name)
         self.hass.data.pop(PANELS, None)
 
     def empty(self, local=NOON, alarm=None, **persons):
@@ -54,18 +54,25 @@ class Presence(AdapterFixture):
         self.assertFalse(self.empty(EVENING, "disarmed", ana="not_home", leo="unknown"))
         self.assertFalse(self.empty(EVENING, "disarmed", ana="not_home", leo="home"))
 
-    async def test_the_only_alarm_is_found_and_several_wait_for_a_choice(self):
-        self.assertIsNone(self.config.snapshot()["home"]["alarm_found"])
-        self.add_panel("aegis_ajax", "maison")
-        self.assertEqual(self.config.snapshot()["home"]["alarm_found"], PANEL)
+    async def test_aegis_is_an_extension_like_alarmo_read_for_the_whole_home(self):
+        read = lambda: self.config.snapshot()["home"]["alarm_read"]
+        self.assertIsNone(read())
+        # A group armed does not say that the home is empty; an unknown brand is not read by itself.
+        self.add_panel("aegis_ajax", "etage", "aegis_ajax_alarm_1_group_2")
+        self.add_panel("other_brand", "bureau", "x")
+        self.assertIsNone(read())
+        self.add_panel("aegis_ajax", "maison", "aegis_ajax_alarm_1")
+        self.assertEqual(read(), PANEL)
         self.assertFalse(self.empty(alarm="disarmed"))
-        self.config.home["alarm"] = ""
+        await self.config.set_extension("aegis_ajax", False)
+        self.assertIsNone(read())
         self.assertTrue(self.empty(alarm="disarmed"))
-        self.config.home["alarm"] = None
-        self.add_panel("aegis_ajax", "garage")
-        self.assertIsNone(self.config.snapshot()["home"]["alarm_found"])
-        self.add_panel("alarmo", "alarmo")
-        self.assertEqual(self.config.snapshot()["home"]["alarm_found"], "alarm_control_panel.alarmo")
+        await self.config.set_extension("aegis_ajax", True)
+        # Both: Alarmo is read, Aegis once Alarmo is off.
+        self.add_panel("alarmo", "alarmo", "alarmo")
+        self.assertEqual(read(), "alarm_control_panel.alarmo")
+        await self.config.set_extension("alarmo", False)
+        self.assertEqual(read(), PANEL)
 
     async def test_the_panel_knows_when_the_people_speak(self):
         self.assertFalse(self.config.snapshot()["home"]["people"])

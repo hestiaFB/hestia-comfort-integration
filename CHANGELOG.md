@@ -2,7 +2,7 @@
 
 ### 🚀 Nouveautés
 
-- Choix de l'alarme dans **Réglages → Absence** : Aegis (Ajax) ou une autre, Alarmo reste trouvée seule (#124)
+- Nouvelle extension : l'alarme Ajax par Aegis, lue comme Alarmo (#124)
 
 ### 🐛 Corrections
 

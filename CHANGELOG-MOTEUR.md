@@ -15,7 +15,7 @@ Dans Confort 4.0.0b2.
 
 ### Améliorations
 
-- La seule alarme de la maison est lue d'office, pas seulement Alarmo.
+- L'alarme Ajax, par l'extension Aegis, est lue comme Alarmo.
 
 ## 4.0.0 — 27 décembre 2026
 

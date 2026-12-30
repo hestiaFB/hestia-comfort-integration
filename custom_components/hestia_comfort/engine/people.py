@@ -1,6 +1,6 @@
 """Whether someone is at home, and what the alarm says.
 
-The alarm (Alarmo, the home's only panel, or the one the person chooses) says more than the phones:
+The alarm (Alarmo or Aegis for Ajax, found by themselves) says more than the phones:
 - armed « away » or « vacation »: nobody is at home;
 - armed « night »: people are at home, asleep;
 - disarmed, or armed in part: someone is there, unless every phone left (an alarm forgotten).
@@ -10,8 +10,9 @@ The weekday hours of « Souvent vide » (household.empty_day) speak only when no
 AWAY = ("armed_away", "armed_vacation")
 NIGHT = ("armed_night",)
 ARMED = ("armed_away", "armed_vacation", "armed_night", "armed_home", "armed_custom_bypass", "arming", "pending", "triggered")
-PLATFORM = "alarmo"
-NAME = "Alarmo"
+ALARMO, AEGIS = "alarmo", "aegis_ajax"
+# The alarms Confort reads by itself, each an extension with its switch (health.py), the first one first.
+ALARMS = {ALARMO: "Alarmo", AEGIS: "Aegis for Ajax"}
 
 
 def alarm(state):
@@ -31,8 +32,8 @@ def occupied(panel, someone=None):
     return True if panel else None
 
 
-def pick(panels):
-    """The alarm read when none was chosen, among (entity_id, platform): Alarmo, else the home's only one. With several,
-    nothing says which one is the house (Aegis makes one more for each group): the person chooses."""
-    own = next((entity_id for entity_id, platform in panels if platform == PLATFORM), None)
-    return own or (panels[0][0] if len(panels) == 1 else None)
+def pick(panels, off=()):
+    """The alarm read, among (entity_id, platform, unique_id): the first integration Confort knows that is not turned off.
+    Aegis makes one more panel for each group: a group armed does not say that the home is empty, only the whole one is read."""
+    return next((entity_id for platform in ALARMS if platform not in off for entity_id, of, unique_id in panels
+                 if of == platform and "_group_" not in str(unique_id)), None)
