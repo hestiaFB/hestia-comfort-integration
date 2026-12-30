@@ -1,8 +1,8 @@
 # Versions du moteur de conseil
 
-Le moteur de conseil (`custom_components/hestia_comfort/advisor/`) a son propre numéro, à part de celui de l'intégration : `VERSION` dans `advisor/__init__.py`.
+Le moteur de conseil (`custom_components/hestia_comfort/engine/`) a son propre numéro, à part de celui de l'intégration : `VERSION` dans `engine/__init__.py`.
 
-Il est écrit dans chaque instantané, dans le journal des conseils, dans les avis « Ce conseil ne va pas » et dans le rapport de chaque nuit. Le panneau l'affiche dans « Versions et liens ». On sait ainsi, conseil par conseil, quelle version l'a donné, et on peut comparer avant et après une amélioration.
+Le panneau l'affiche dans « Versions et liens ». On sait ainsi, conseil par conseil, quelle version l'a donné, et on peut comparer avant et après une amélioration.
 
 ## La règle
 
@@ -19,6 +19,23 @@ Chaque changement du moteur monte son numéro et ajoute une ligne ci-dessous, la
 Chaque version a aussi sa ligne en mots simples dans [CHANGELOG-MOTEUR.md](../../CHANGELOG-MOTEUR.md), le changelog du moteur publié avec Confort (règle dans [RELEASES.md](../../RELEASES.md)). Ici, le détail technique ; là-bas, ce que la famille voit changer.
 
 ## Historique
+
+### 4.0.0 — 27 décembre 2026
+
+Moteur refait de zéro (Frank, 26/12 : « repart vraiment sur une feuille blanche »). L'ancien (`advisor/`, et le moteur 2.x encore calculé en double) est supprimé ; ses fichiers restent dans l'historique git, étiquette `v3.5.0b4`.
+- `engine/level.py` : le niveau (0 à 3), pire de la température et de l'air ; hystérésis par mesure (`MARGINS`), 20 min pour PM2.5 et COV (`LASTING`), COV contre 1,5 × la médiane de 14 jours, « acceptable » au plus. Pièce non chauffée : pas de niveau.
+- Grosse fumée (28/12, 16 jours de vrais pics de cuisine) : `HEAVY_SMOKE` 100 µg/m³ pendant `HEAVY_LASTS` 5 min, pour le niveau (`_heavy`) comme pour le conseil (`House._smoke`). Contre la règle de 20 min seule : les mêmes soirs plus un, 10 à 15 min plus tôt. 150 µg/m³ pendant 3 min écarté : parle quand l'air redescend déjà.
+- `Memory.levels` garde le niveau et son heure (`HELD`, 1 h), écrits avec le journal de la pièce : la marge tient à travers un redémarrage ou un capteur muet.
+- `RULES` (`engine/journal.py`) monte à chaque changement des limites du niveau : au démarrage suivant, les jours que l'historique de Home Assistant garde encore sont rejugés (`Journal.replay`). Même chose quand la pièce devient chauffée ou chambre.
+- Humidité : `HUMIDITY` (30, 70 %), 1 au plus ; `Journal.lasting` dit depuis deux heures de quel côté elle est (douze cases de suite, marge de 3 points pour en sortir), pour le niveau du moment comme pour l'historique.
+- `level["nobody"]` : maison vide, ou capteurs de présence de la pièce muets depuis 30 min (`room/presence.py`, `room_vacant`). N'entre ni dans le niveau, ni dans le journal, ni dans les notes. Le mode du thermostat n'est lu nulle part : il reste à Chauffage (choix de Frank, 27/12 : « il ne faut pas tout mélanger »).
+- `engine/house.py` : un conseil par air (« unité »), le premier vrai par `rank` ; `Memory` par unité, gardée au redémarrage (`home.py`, magasin `hestia_comfort.house`) ; notifications (`Notice`) avec leurs repos : `HOME_AIR_REST`, `SAME_REST`, `REMINDERS`, `SAID_PER_OPENING`, habitude `HABIT_*`.
+- Vent et pluie avant d'ouvrir : `House._sky` (attendre, ou ajouter une note), `Memory.asked` et `_borne` (pas de « Fermez » tant que l'aération demandée sert encore), `Memory.gusts` (rafales de la dernière demi-heure, `WIND_KEPT`).
+- `engine/journal.py` : la suite des niveaux de chaque pièce, d'où viennent la journée, la nuit, la semaine et les notes A à E (100, 70, 40, 10 points ; 85, 70, 55, 40).
+- `engine/words.py` : chaque phrase sort en français et en anglais (`{fr, en}`) ; `engine/i18n_en.py`.
+- Vue version 2 (`VIEW_VERSION`), commandes `hestia_comfort/respond` et `hestia_comfort/set_notify`.
+- Gardés de la 3.x : VMC et turbo (`ventilation.py`), douche (`shower.py`), lumière du conseil (`light_plan.py`), bilan sur douze mois (`review.py`).
+- Tests : test_level, test_house, test_journal, test_card_examples.
 
 ### 3.25.0 — 19 décembre 2026
 

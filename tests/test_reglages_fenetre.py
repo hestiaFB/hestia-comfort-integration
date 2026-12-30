@@ -16,23 +16,23 @@ class WindowSettingsTests(AdapterFixture):
 
     async def test_a_window_with_its_own_glazing_still_updates(self):
         data = await self.update({"exposure": "S", "kind": "window", "sheltered": False, "glazing": "triple"})
-        self.assertEqual(data["assessment"]["openings"][0]["exposure"], "S")
+        self.assertEqual(data["openings"]["total"], 1)
 
     async def test_a_manual_shutter_habit_still_updates(self):
         data = await self.update({"exposure": "O", "kind": "window", "sheltered": False, "shutter": "manual",
                                   "shutter_habit": "closed"})
-        self.assertEqual(data["assessment"]["openings"][0]["exposure"], "O")
+        self.assertEqual(data["openings"]["total"], 1)
 
     async def test_an_obstacle_in_front_still_updates(self):
         data = await self.update({"exposure": "E", "kind": "window", "sheltered": False, "obstacle": "high"})
-        self.assertEqual(data["assessment"]["openings"][0]["exposure"], "E")
+        self.assertEqual(data["openings"]["total"], 1)
 
     async def test_every_window_setting_the_panel_saves_at_once(self):
         # What configuration.py keeps for a window, all together (Pour aller plus loin included).
         data = await self.update({"exposure": "SO", "kind": "french", "sheltered": True, "azimuth": 220, "shutter": "manual",
                                   "shutter_habit": "varies", "glazing": "simple", "obstacle": "low", "width": 1.2,
                                   "height": 2.1, "overhang_depth": 0.5, "overhang_gap": 0.2})
-        self.assertEqual(data["assessment"]["openings"][0]["exposure"], "SO")
+        self.assertEqual(data["openings"]["total"], 1)
 
 
 if __name__ == "__main__":

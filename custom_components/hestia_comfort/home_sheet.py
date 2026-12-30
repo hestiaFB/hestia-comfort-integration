@@ -44,6 +44,8 @@ SHEET_SPACES = f"{DOMAIN}_sheet_spaces"
 # Set in Confort's home settings once its own links and unheated rooms went to the sheet: never handed over twice, so
 # that a link taken off the sheet stays off.
 GIVEN = "sheet_given"
+# Set once the open spaces wrongly given as not heated were put right (`async_mend_spaces`).
+SPACES_MENDED = "sheet_spaces_mended"
 # Set once Confort's exact window angles went to the sheet (socle 1.28).
 SIDES_GIVEN = "sheet_sides_given"
 DEFAULT_HEIGHT = 2.5
@@ -225,6 +227,10 @@ async def async_follow(hass, foyer, configuration=None):
             await async_hand_over(hass)
             configuration.home = {**configuration.home, GIVEN: True}
             await configuration.store.async_save(configuration.home)
+        if configuration is not None and not configuration.home.get(SPACES_MENDED):
+            await async_mend_spaces(hass)
+            configuration.home = {**configuration.home, SPACES_MENDED: True}
+            await configuration.store.async_save(configuration.home)
         if configuration is not None and not configuration.home.get(SIDES_GIVEN):
             await async_hand_over_sides(hass)
             configuration.home = {**configuration.home, SIDES_GIVEN: True}
@@ -255,8 +261,29 @@ async def async_hand_over(hass):
             if area in alone and target in alone and target != area:
                 await socle.async_set_room(hass, area, {"open_to": target}, source=DOMAIN)
                 alone -= {area, target}
-        if config.get("heated") is False and sheet.get(area, {}).get("heated", False) is True:
+    # On the sheet, a room open onto another takes that one's heating: a kitchen without a radiator, open onto a heated
+    # living room, is in a heated space, whichever of the two opens onto the other.
+    home = await socle.async_home(hass)
+    warm = {space_of(home, config["area_id"]) for config in by_entry.values() if config.get("heated", True) is not False}
+    for config in by_entry.values():
+        area = config["area_id"]
+        if config.get("heated") is False and sheet.get(area, {}).get("heated", False) is True and space_of(home, area) not in warm:
             await socle.async_set_room(hass, area, {"heated": False}, source=DOMAIN)
+
+
+def space_of(home, area_id):
+    """The sheet's space an area is in, or None."""
+    return next((r.get("space") or r["id"] for r in home["rooms"] if r.get("area_id") == area_id), None)
+
+
+async def async_mend_spaces(hass):
+    """Once: before 4.0, a kitchen marked not heated gave that to the whole space it is the first room of. The living room
+    lost its level (the lab, 27 December). A space of several rooms, one of which has its thermostat in Confort, is heated."""
+    home = await socle.async_home(hass)
+    warm = {space_of(home, config["area_id"]) for _, config in linked_rooms(hass) if (config.get("sources") or {}).get("heating")}
+    for space in home.get("spaces") or ():
+        if len(space["rooms"]) > 1 and not space["heated"] and space["id"] in warm:
+            await socle.async_set_room(hass, space["id"], {"heated": True}, source=DOMAIN)
 
 
 async def async_hand_over_sides(hass):

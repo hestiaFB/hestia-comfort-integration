@@ -4,6 +4,38 @@ Le moteur de conseil de Hestia Confort a son propre numéro de version, à part 
 
 Chaque version de Confort dit quelle version du moteur elle contient. Le détail technique de chaque version est dans [docs/dev/MOTEUR-VERSIONS.md](docs/dev/MOTEUR-VERSIONS.md).
 
+## 4.0.0 — 27 décembre 2026
+
+Dans Confort 4.0.0b1.
+
+Un nouveau moteur, écrit de zéro. L'ancien apprenait, prévoyait et demandait des preuves avant de parler. Il pouvait ainsi taire un air très chargé. Le nouveau part des mesures, et d'elles seules.
+
+### Nouveautés
+
+- Le niveau de confort de chaque pièce : le pire de la température et de l'air. Les mêmes limites partout, rien à apprendre.
+- L'humidité compte dans le niveau quand elle dure deux heures, « acceptable » au pire.
+- « Personne » à côté du niveau quand la pièce est vide. Le niveau ne change ni pour ça, ni pour le mode du thermostat.
+- La note de chaque nuit, dans chaque chambre, et la note de la semaine.
+- « Aérez » regarde le vent et la pluie avant de parler, et « Fermez » ne le contredit pas tant que l'air n'est pas renouvelé.
+- Le CO₂, les particules et les COV disent s'ils montent ou baissent depuis une demi-heure.
+- Pendant une aération, le CO₂ dit quand refermer. Sans contact de fenêtre, une aération se voit à la baisse du CO₂.
+
+### Ce qui change
+
+- Six raisons de parler, dans cet ordre : la pluie, les rafales, une fenêtre oubliée au froid, l'air très chargé, la fumée, l'aération en cours.
+- L'air est signalé à 1 500 ppm de CO₂ depuis dix minutes, avec deux rappels au plus au-dessus de 2 000. Une seule notification à la fois pour l'air de toute la maison.
+- Une habitude (trois jours sur quatorze à la même heure) reste sur la carte et n'est notifiée que si elle est pire que d'habitude.
+- La fumée est signalée à 35 µg/m³ depuis vingt minutes, ou à 100 µg/m³ pendant quatre des dix dernières minutes.
+- Une mesure qui manque enlève un conseil, elle n'en crée jamais. Un capteur muet garde sa dernière mesure cinq minutes : ni le niveau ni le conseil ne changent à cause d'un redémarrage.
+- « Laissez ouvert » attend deux minutes d'ouverture, sauf quand Confort a demandé d'aérer.
+
+### Retiré
+
+- L'apprentissage, les prévisions, la preuve de l'effet, les créneaux, « À essayer ».
+- Les alertes d'humidité et de COV, les conseils de chauffage et de poêle.
+
+Essayé sur 13 logements inventés pendant un an : aucune alerte manquée, une notification par semaine ou moins dans douze d'entre eux. Un appartement de six personnes à la VMC bouchée en a un peu plus de deux par semaine.
+
 ## 3.25.0 — 19 décembre 2026
 
 Dans Confort 3.5.0b2.

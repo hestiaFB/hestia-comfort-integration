@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntries, ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant, State
 from homeassistant.helpers import area_registry as ar, floor_registry as fr, device_registry as dr, entity_registry as er
 from custom_components.hestia_comfort.config_flow import ComfortOptionsFlow, ComfortConfigFlow
 from custom_components.hestia_comfort.coordinator import ComfortCoordinator
@@ -53,13 +53,117 @@ class AdapterFixture(unittest.IsolatedAsyncioTestCase):
 
 
 class AdapterTests(AdapterFixture):
-    async def test_the_thermostat_mode_reaches_the_card(self):
+    async def view(self, coordinator=None):
+        return await (coordinator or ComfortCoordinator(self.hass, self.entry))._async_update_data()
+
+    async def test_a_loaded_room_says_its_level_and_waits_ten_minutes_before_asking(self):
         coordinator = ComfortCoordinator(self.hass, self.entry)
-        data = await coordinator._async_update_data()
-        self.assertEqual((data["observations"]["heating_mode"]["value"], data["observations"]["heating_mode"]["detail"]), ("heat", "hvac"))
-        self.hass.states.async_set("climate.test", "heat", {"hvac_action": "idle", "preset_mode": "frost"})
-        data = await coordinator._async_update_data()
-        self.assertEqual((data["observations"]["heating_mode"]["value"], data["observations"]["heating_mode"]["detail"]), ("frost", "preset"))
+        data = await self.view(coordinator)
+        self.assertEqual((data["version"], data["area_id"]), (2, "salon"))
+        self.assertEqual((data["level"]["level"], data["level"]["cause"], data["level"]["state"]["fr"]), (2, "co2", "inconfortable, air chargé"))
+        # Never « rien à faire » without the measure.
+        self.assertIn("1\u202f700 ppm", data["advice"]["line"]["fr"])
+        later = dt_util.utcnow() + timedelta(minutes=11)
+        with patch("custom_components.hestia_comfort.coordinator.dt_util.utcnow", return_value=later):
+            data = await self.view(coordinator)
+        self.assertEqual((data["advice"]["gesture"], data["advice"]["title"]["en"], data["verdict"]["title"]), ("open", "Air the room", "Air the room"))
+
+    async def test_every_entity_reads_the_view(self):
+        from custom_components.hestia_comfort.entities import room_keys
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        coordinator.data = await self.view(coordinator)
+        values = {}
+        for key in room_keys(coordinator)["sensor"]:
+            sensor = ComfortSensor(coordinator, self.entry, key)
+            values[key] = sensor.native_value
+            sensor.extra_state_attributes  # noqa: B018 - read as Home Assistant reads it
+            if sensor.entity_description.options:
+                self.assertIn(sensor.native_value, [*sensor.entity_description.options, None])
+        self.assertEqual((values["level"], values["heating_action"], values["reason"]), ("uncomfortable", "idle", "nothing"))
+        self.assertNotIn("night", values)
+        for key in room_keys(coordinator)["binary_sensor"]:
+            self.assertIn(ComfortBinary(coordinator, self.entry, key).is_on, (True, False))
+
+    async def test_a_bedroom_has_a_night_note(self):
+        from custom_components.hestia_comfort.entities import room_keys
+        self.hass.config_entries._entries[self.entry.entry_id] = self.entry
+        self.hass.config_entries.async_update_entry(self.entry, options={"name": "Chambre bleue"})
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        coordinator.data = await self.view(coordinator)
+        self.assertIn("night", room_keys(coordinator)["sensor"])
+        self.assertIsNone(ComfortSensor(coordinator, self.entry, "night").native_value)
+
+    async def test_since_when_a_window_is_closed_survives_a_restart(self):
+        from custom_components.hestia_comfort import coordinator as module, recorder_history
+        now = dt_util.utcnow().replace(microsecond=0)
+        def rows(*states):
+            return [recorder_history.Row(now - timedelta(hours=h), now - timedelta(hours=h), s, {}) for h, s in states]
+        with patch.object(recorder_history, "read", return_value={
+                "a": rows((9, "off"), (8, "on"), (6, "off"), (1, "unavailable"), (0, "off")), "b": rows((240, "off"), (1, "unknown"), (0, "off")), "c": rows((3, "unavailable"))}):
+            found = module.history_windows(self.hass, now, ["a", "b", "c"])
+        self.assertEqual(found, {"a": ("off", now - timedelta(hours=6)), "b": ("off", None)})
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        self.assertIsNone((await self.view(coordinator))["openings"]["since"])
+        coordinator.window_since = {"binary_sensor.window": found["a"]}
+        self.assertEqual((await self.view(coordinator))["openings"]["since"], (now - timedelta(hours=6)).isoformat())
+        # Opened then closed again: the state's own hour is the true one.
+        for old, new in (("off", "on"), ("on", "off")):
+            self.hass.states.async_set("binary_sensor.window", new)
+            await coordinator._changed(Event("state_changed", {"entity_id": "binary_sensor.window", "old_state": State("binary_sensor.window", old), "new_state": State("binary_sensor.window", new)}))
+        self.assertNotIn("binary_sensor.window", coordinator.window_since)
+
+    async def test_the_level_survives_a_restart(self):
+        first = ComfortCoordinator(self.hass, self.entry)
+        await self.view(first)
+        self.hass.states.async_set("sensor.co2", "1470", {"unit_of_measurement": "ppm"})
+        self.assertEqual((await self.view(first))["level"]["level"], 2)
+        await first._journal_store.async_save(first._kept())
+        again = ComfortCoordinator(self.hass, self.entry)
+        with (patch.object(again, "async_config_entry_first_refresh", AsyncMock()), patch.object(again, "_backfill", AsyncMock())):
+            await again.async_start()
+        self.assertEqual((await self.view(again))["level"]["level"], 2)
+
+    async def test_the_view_says_what_a_tap_opens(self):
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        self.assertEqual((await self.view(coordinator))["entities"], {})
+        registry = er.async_get(self.hass)
+        level = registry.async_get_or_create("sensor", "hestia_comfort", f"{self.entry.entry_id}_level")
+        registry.async_get_or_create("sensor", "hestia_comfort", f"{self.entry.entry_id}_night", disabled_by=er.RegistryEntryDisabler.USER)
+        data = await self.view(coordinator)
+        self.assertEqual(data["entities"], {"level": level.entity_id})
+        self.assertEqual([(w["entity_id"], w["open"]) for w in data["openings"]["list"]], [("binary_sensor.window", False)])
+
+    async def test_a_window_named_like_its_device_is_said_once(self):
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        for name, said in (("Fenêtre sud Fenêtre sud", "Fenêtre sud"), ("Fenêtre Fenêtre sud", "Fenêtre Fenêtre sud"), ("Velux", "Velux")):
+            self.hass.states.async_set("binary_sensor.window", "on", {"friendly_name": name})
+            self.assertEqual(coordinator.window_name("binary_sensor.window"), said)
+
+    async def test_a_vmc_that_runs_is_said(self):
+        self.hass.config_entries._entries[self.entry.entry_id] = self.entry
+        self.hass.config_entries.async_update_entry(self.entry, options={"sources": {**self.entry.data["sources"], "ventilation": "switch.vmc"}})
+        self.assertFalse((await self.view())["vmc"]["running"])
+        self.hass.states.async_set("switch.vmc", "on")
+        self.assertTrue((await self.view())["vmc"]["running"])
+
+    async def test_an_empty_room_keeps_its_level_and_says_nobody(self):
+        self.hass.states.async_set("sensor.inside", "17.1", {"unit_of_measurement": "°C", "device_class": "temperature"})
+        self.hass.states.async_set("sensor.co2", "600", {"unit_of_measurement": "ppm"})
+        self.hass.states.async_set("climate.test", "heat", {"hvac_action": "idle", "preset_mode": "eco", "temperature": 17})
+        self.hass.states.async_set("binary_sensor.seen", "off")
+        self.hass.config_entries._entries[self.entry.entry_id] = self.entry
+        self.hass.config_entries.async_update_entry(self.entry, options={"presence": ["binary_sensor.seen"]})
+
+        async def seen(at):
+            with patch("custom_components.hestia_comfort.coordinator.dt_util.utcnow", return_value=at):
+                level = (await self.view(ComfortCoordinator(self.hass, self.entry)))["level"]
+            return level["level"], level["state"]["fr"]
+        now = dt_util.utcnow()
+        self.hass.states.get("binary_sensor.seen").last_changed = now - timedelta(minutes=29)
+        self.assertEqual(await seen(now), (2, "inconfortable, froid"))
+        self.assertEqual(await seen(now + timedelta(minutes=1)), (2, "inconfortable, froid (personne)"))
+        self.hass.states.async_set("binary_sensor.seen", "on")
+        self.assertEqual(await seen(dt_util.utcnow()), (2, "inconfortable, froid"))
 
     async def test_a_heating_indicator_says_when_a_silent_thermostat_runs(self):
         # Issue #12: a MOES thermostat in « heat » without hvac_action, its valve open from 03:15 to 08:46.
@@ -67,36 +171,172 @@ class AdapterTests(AdapterFixture):
         self.hass.states.async_set("binary_sensor.vanne", "on")
         self.entry.data["sources"]["heating_indicator"] = "binary_sensor.vanne"
         coordinator = ComfortCoordinator(self.hass, self.entry)
-        heating = lambda data: (data["observations"]["heating"]["value"], data["observations"]["heating"]["detail"], data["assessment"]["heating_action"])
-        self.assertEqual(heating(await coordinator._async_update_data()), ("heating", "indicator", "heating"))
+
+        async def heating():
+            coordinator.data = await self.view(coordinator)
+            sensor = ComfortSensor(coordinator, self.entry, "heating_action")
+            return sensor.native_value, sensor.extra_state_attributes["source"]
+        self.assertEqual(await heating(), ("heating", "indicateur"))
         self.hass.states.async_set("binary_sensor.vanne", "off")
-        self.assertEqual(heating(await coordinator._async_update_data()), ("idle", "indicator", "idle"))
+        self.assertEqual(await heating(), ("idle", "indicateur"))
         # Off is off, whatever the valve says; unavailable is unknown.
         self.hass.states.async_set("binary_sensor.vanne", "on")
         self.hass.states.async_set("climate.test", "off", {})
-        self.assertEqual(heating(await coordinator._async_update_data()), ("off", "hvac_mode", "off"))
+        self.assertEqual(await heating(), ("off", "mode"))
         self.hass.states.async_set("climate.test", "unavailable", {})
-        self.assertEqual((await coordinator._async_update_data())["assessment"]["heating_action"], "unknown")
+        self.assertEqual((await heating())[0], "unknown")
         # A silent indicator leaves the thermostat's own action, then nothing.
         self.hass.states.async_set("climate.test", "heat", {"hvac_action": "idle"})
         self.hass.states.async_set("binary_sensor.vanne", "unavailable")
-        self.assertEqual(heating(await coordinator._async_update_data()), ("idle", "hvac_action", "idle"))
+        self.assertEqual(await heating(), ("idle", "hvac_action"))
         self.hass.states.async_set("climate.test", "heat", {})
-        self.assertEqual((await coordinator._async_update_data())["assessment"]["heating_action"], "unknown")
-        # A « work state » sensor speaks words.
-        self.hass.states.async_set("sensor.work_state", "heating", {"options": ["idle", "heating"]})
-        self.entry.data["sources"]["heating_indicator"] = "sensor.work_state"
-        coordinator = ComfortCoordinator(self.hass, self.entry)
-        self.assertEqual(heating(await coordinator._async_update_data()), ("heating", "indicator", "heating"))
+        self.assertEqual((await heating())[0], "unknown")
 
-    async def test_the_heating_action_says_its_source(self):
-        from types import SimpleNamespace
-        self.hass.states.async_set("binary_sensor.vanne", "on")
-        self.entry.data["sources"]["heating_indicator"] = "binary_sensor.vanne"
+    async def test_a_contact_shows_at_once_but_advice_waits_for_a_real_opening(self):
         coordinator = ComfortCoordinator(self.hass, self.entry)
-        coordinator.data = await coordinator._async_update_data()
-        sensor = SimpleNamespace(coordinator=coordinator, name_key="heating_action")
-        self.assertEqual(ComfortSensor.extra_state_attributes.fget(sensor), {"source": "indicateur", "indicateur": "binary_sensor.vanne"})
+        self.hass.states.async_set("binary_sensor.window", "on")
+        coordinator.opened_since["binary_sensor.window"] = dt_util.utcnow()
+        data = await self.view(coordinator)
+        self.assertEqual(len(data["openings"]["open"]), 1)
+        self.assertEqual(data["advice"]["subject"], "nothing")
+        coordinator.opened_since["binary_sensor.window"] = dt_util.utcnow() - timedelta(seconds=45)
+        self.assertEqual((await self.view(coordinator))["advice"]["subject"], "nothing")
+        with patch("custom_components.hestia_comfort.coordinator.dt_util.utcnow", return_value=dt_util.utcnow() + timedelta(minutes=2)):
+            self.assertEqual((await self.view(coordinator))["advice"]["subject"], "airing")
+
+    async def test_rain_on_an_open_window_is_said_at_once(self):
+        self.hass.states.async_set("binary_sensor.window", "on")
+        self.hass.states.async_set("binary_sensor.rain", "on")
+        data = await self.view()
+        self.assertEqual((data["advice"]["subject"], data["advice"]["mood"], data["verdict"]["gesture"]), ("rain", "urgent", "close"))
+
+    async def test_nothing_is_notified_unless_someone_is_chosen(self):
+        sent, events = [], []
+        self.hass.services.async_register("notify", "mobile_app_pixel", lambda call: sent.append(dict(call.data)))
+        self.hass.bus.async_listen("hestia_comfort_conseil", lambda e: events.append(e.data))
+        self.hass.states.async_set("binary_sensor.window", "on")
+        self.hass.states.async_set("binary_sensor.rain", "on")
+        from custom_components.hestia_comfort.configuration import get_configuration
+        service = await get_configuration(self.hass)
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        await self.view(coordinator)
+        await self.hass.async_block_till_done()
+        self.assertEqual((sent, [e["sujet"] for e in events]), ([], ["rain"]))
+        # Chosen in the settings: the phone is told, with « C'est voulu »; pressed, the card is quiet too.
+        await service.set_notify(["notify.mobile_app_pixel"])
+        coordinator.home.house.memories.clear()
+        await self.view(coordinator)
+        await self.hass.async_block_till_done()
+        self.assertEqual(len(sent), 1)
+        self.hass.config_entries._entries[self.entry.entry_id] = self.entry
+        self.entry.runtime_data = coordinator
+        self.hass.bus.async_fire("mobile_app_notification_action", {"action": sent[0]["data"]["actions"][0]["action"]})
+        await self.hass.async_block_till_done()
+        self.assertNotEqual((await self.view(coordinator))["advice"]["subject"], "rain")
+        await self.hass.async_block_till_done()
+        self.assertEqual(sent[-1]["message"], "clear_notification")
+
+    async def test_a_missing_measure_takes_an_advice_away_and_never_makes_one(self):
+        self.hass.states.async_set("sensor.co2", "unavailable")
+        data = await self.view()
+        self.assertEqual((data["level"]["level"], data["level"]["unmeasured"]), (0, ["air"]))
+        self.assertIn("co2", data["missing"])
+        self.assertEqual(data["advice"]["line"]["fr"], "La température est bonne. L’air n’est pas mesuré.")
+        self.hass.states.async_set("sensor.inside", "unavailable", {"unit_of_measurement": "°F", "device_class": "temperature"})
+        data = await self.view()
+        self.assertEqual((data["verdict"]["gesture"], data["verdict"]["state"]), ("check_sensors", "starting"))
+
+    async def test_a_source_silent_for_a_moment_keeps_its_last_value(self):
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        self.hass.states.async_set("sensor.co2", "1700", {"unit_of_measurement": "ppm"})
+        self.hass.states.async_set("binary_sensor.window", "on")
+        before, start = await self.view(coordinator), dt_util.utcnow()
+        for entity in ("sensor.co2", "binary_sensor.window"):
+            self.hass.states.async_set(entity, "unavailable")
+        for minutes, silent in ((3, False), (6, True)):
+            with patch("custom_components.hestia_comfort.coordinator.dt_util.utcnow", return_value=start + timedelta(minutes=minutes)):
+                data = await self.view(coordinator)
+            self.assertEqual("co2" in data["missing"], silent)
+            self.assertEqual(data["openings"]["list"][0]["open"], not silent)
+            self.assertEqual(data["level"]["level"] == before["level"]["level"], not silent)
+
+    async def test_heavy_smoke_is_counted_at_the_hour_of_each_measure(self):
+        self.entry.data["sources"]["pm25"] = "sensor.pm25"
+        coordinator, start = ComfortCoordinator(self.hass, self.entry), dt_util.utcnow()
+        coordinator._measure_ids = {"sensor.pm25"}
+        for seconds, value in ((0, "177"), (267, "60")):
+            old = self.hass.states.get("sensor.pm25")
+            self.hass.states.async_set("sensor.pm25", value, {"unit_of_measurement": "µg/m³", "device_class": "pm25"})
+            with (patch("custom_components.hestia_comfort.coordinator.dt_util.utcnow", return_value=start + timedelta(seconds=seconds)),
+                  patch.object(coordinator._measure_refresh, "async_call", AsyncMock())):
+                await coordinator._changed(SimpleNamespace(data={"entity_id": "sensor.pm25", "old_state": old, "new_state": self.hass.states.get("sensor.pm25")}))
+        self.assertEqual(coordinator.level_memory.heavy.since, start)
+
+    async def test_a_window_back_from_a_silence_keeps_its_hour(self):
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        coordinator.window_since = {}
+        self.hass.states.async_set("binary_sensor.window", "on")
+        opened = self.hass.states.get("binary_sensor.window").last_changed
+        for state in ("unavailable", "on"):
+            old = self.hass.states.get("binary_sensor.window")
+            self.hass.states.async_set("binary_sensor.window", state)
+            with patch.object(coordinator, "async_request_refresh", AsyncMock()):
+                await coordinator._changed(SimpleNamespace(data={"entity_id": "binary_sensor.window", "old_state": old,
+                                                                 "new_state": self.hass.states.get("binary_sensor.window")}))
+            self.assertEqual(coordinator._since("binary_sensor.window"), opened)
+
+    async def test_clock_expires_unchanged_values(self):
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        await self.view(coordinator)
+        # Beyond the three-hour expiry with no news from the sensor or its device, a measure is no longer current.
+        with patch("custom_components.hestia_comfort.coordinator.dt_util.utcnow", return_value=dt_util.utcnow() + timedelta(hours=4)):
+            expired = await self.view(coordinator)
+        self.assertEqual(expired["observations"]["co2"]["quality"], "stale")
+        self.assertIsNone(expired["level"]["level"])
+        self.assertEqual(expired["verdict"]["state"], "neutral")
+        # The window contact and the heating action are states: hours without change keep them known.
+        self.assertEqual(expired["observations"]["window:binary_sensor.window"]["quality"], "valid")
+        self.assertEqual(expired["observations"]["heating"]["quality"], "valid")
+
+    async def test_state_changes_refresh_and_unload_leaves_nothing_behind(self):
+        self.hass.states.async_set("binary_sensor.window", "on")
+        before = dict(self.hass.bus.async_listeners())
+        self.entry._async_set_state(self.hass, ConfigEntryState.SETUP_IN_PROGRESS, None)
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        await coordinator.async_start()
+        self.hass.states.async_set("binary_sensor.rain", "on")
+        await self.hass.async_block_till_done()
+        self.assertEqual(coordinator.data["advice"]["subject"], "rain")
+        self.hass.states.async_set("sensor.co2", "900", {"unit_of_measurement": "ppm"})
+        await self.hass.async_block_till_done()
+        await self.entry._async_process_on_unload(self.hass)
+        await coordinator.async_shutdown()
+        # The home's own listener (« C'est voulu » on a phone) lives as long as Home Assistant; stores write once more at its stop.
+        kept = ("homeassistant_final_write", "mobile_app_notification_action")
+        self.assertEqual({k: v for k, v in self.hass.bus.async_listeners().items() if k not in kept},
+                         {k: v for k, v in before.items() if k not in kept})
+        self.assertFalse(coordinator.stop_listeners)
+
+    async def test_the_days_before_the_start_come_from_the_recorder(self):
+        from custom_components.hestia_comfort.recorder_history import Row
+        now = dt_util.utcnow()
+
+        class FakeRecorder:
+            async def async_add_executor_job(self, function, *args):
+                return function(*args)
+        rows = {"sensor.inside": [Row(now - timedelta(days=9), now - timedelta(days=9), "68", {})],
+                "sensor.co2": [Row(now - timedelta(days=9), now - timedelta(days=9), "1200", {})]}
+        self.hass.config_entries._entries[self.entry.entry_id] = self.entry
+        self.hass.config_entries.async_update_entry(self.entry, options={"name": "Chambre bleue"})
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        with patch("homeassistant.components.recorder.get_instance", return_value=FakeRecorder()), \
+                patch("custom_components.hestia_comfort.recorder_history.read", return_value=rows), \
+                patch.object(coordinator, "async_request_refresh", AsyncMock()):
+            await coordinator._backfill()
+        data = await self.view(coordinator)
+        self.assertEqual((data["night"]["letter"], data["night"]["temperature"], data["night"]["co2"]), ("B", 20.0, 1200))
+        self.assertGreaterEqual(len(data["nights"]), 7)
+        self.assertEqual(data["week"]["letter"], "B")
 
     async def test_an_unchanged_value_is_current_when_its_device_just_spoke(self):
         from types import SimpleNamespace
@@ -114,59 +354,6 @@ class AdapterTests(AdapterFixture):
         with patch("homeassistant.helpers.entity_registry.async_get", return_value=lonely):
             self.assertEqual(coordinator._reading("sensor.hum", "humidity", now).quality, "stale")
 
-    async def test_a_contact_shows_at_once_but_advice_waits_for_a_real_opening(self):
-        coordinator = ComfortCoordinator(self.hass, self.entry)
-        self.hass.states.async_set("binary_sensor.window", "on")
-        coordinator.opened_since["binary_sensor.window"] = dt_util.utcnow()
-        data = await coordinator._async_update_data()
-        self.assertTrue(data["observations"]["window:binary_sensor.window"]["value"])
-        self.assertFalse(data["assessment"]["openings"][0]["open"])
-        coordinator.opened_since["binary_sensor.window"] = dt_util.utcnow() - timedelta(seconds=45)
-        data = await coordinator._async_update_data()
-        self.assertTrue(data["assessment"]["openings"][0]["open"])
-
-    async def test_an_opening_that_follows_the_advice_counts_at_once(self):
-        # 20 Oct.: « Aérez 4 à 11 min », the salon door opened, and the banner waited 30 s before « Aération en cours ».
-        from types import SimpleNamespace
-        coordinator = ComfortCoordinator(self.hass, self.entry)
-        coordinator.data = {"assessment": {"action": "ouvrir"}}
-        self.hass.states.async_set("binary_sensor.window", "on")
-        event = SimpleNamespace(data={"entity_id": "binary_sensor.window", "old_state": SimpleNamespace(state="off"),
-                                      "new_state": SimpleNamespace(state="on", attributes={})})
-        with patch.object(coordinator, "async_request_refresh", AsyncMock()):
-            await coordinator._changed(event)
-        data = await coordinator._async_update_data()
-        self.assertTrue(data["assessment"]["openings"][0]["open"])
-        # Closed again, the next opening without advice waits for the bounce delay as before.
-        event.data.update(old_state=SimpleNamespace(state="on"), new_state=SimpleNamespace(state="off", attributes={}))
-        with patch.object(coordinator, "async_request_refresh", AsyncMock()), patch("custom_components.hestia_comfort.coordinator.async_call_later", lambda *a: (lambda: None)):
-            await coordinator._changed(event)
-        self.assertNotIn("binary_sensor.window", coordinator.followed)
-
-    async def test_closing_after_a_voc_airing_starts_the_pause_at_once(self):
-        # 28 Oct.: Fenêtre Ouest shut at 23:14:26 after an airing for the VOC, « Aérez » back at 23:14:33: the pause
-        # waited for the measured record, written four minutes after the closing.
-        from types import SimpleNamespace
-        coordinator = ComfortCoordinator(self.hass, self.entry)
-        now = dt_util.utcnow()
-        coordinator.previous = SimpleNamespace(features={"air": {"voc_status": "high"}})
-        coordinator.voc_points.extend([(now - timedelta(minutes=4), 340), (now - timedelta(minutes=2), 323)])
-        coordinator.opened_since["binary_sensor.window"] = now - timedelta(minutes=7)
-        event = SimpleNamespace(data={"entity_id": "binary_sensor.window", "old_state": SimpleNamespace(state="on"),
-                                      "new_state": SimpleNamespace(state="off", attributes={})})
-        with patch.object(coordinator, "async_request_refresh", AsyncMock()), patch("custom_components.hestia_comfort.coordinator.async_call_later", lambda *a: (lambda: None)):
-            await coordinator._changed(event)
-        self.assertIsNotNone(coordinator.voc_aired)
-        self.assertGreater(coordinator.voc_aired["after"], 300)
-        context = coordinator._context(dt_util.utcnow(), {})
-        self.assertEqual(context["voc_aired_at"], coordinator.voc_aired["end"])
-        # Someone going through the door is not an airing.
-        coordinator.voc_aired = None
-        coordinator.opened_since["binary_sensor.window"] = dt_util.utcnow() - timedelta(seconds=40)
-        with patch.object(coordinator, "async_request_refresh", AsyncMock()), patch("custom_components.hestia_comfort.coordinator.async_call_later", lambda *a: (lambda: None)):
-            await coordinator._changed(event)
-        self.assertIsNone(coordinator.voc_aired)
-
     async def test_a_chatty_measure_is_grouped_and_a_window_is_shown_at_once(self):
         coordinator = ComfortCoordinator(self.hass, self.entry)
         coordinator._measure_ids = {"sensor.co2"}
@@ -181,214 +368,12 @@ class AdapterTests(AdapterFixture):
             await coordinator._changed(event("climate.vt", "heat", "off"))
             self.assertEqual(now.await_count, 1)
 
-    async def test_past_openings_are_learned_and_remembered(self):
-        from homeassistant.core import State
-        sources = {**self.entry.data["sources"], "indoor_humidity": "sensor.hum", "outdoor_humidity": "sensor.out_hum"}
-        self.hass.config_entries._entries[self.entry.entry_id] = self.entry
-        self.hass.config_entries.async_update_entry(self.entry, options={"sources": sources})
-        self.hass.config.components.add("recorder")
-        now = dt_util.utcnow()
-        start = now - timedelta(hours=5)
-        def row(entity_id, state, minutes):
-            return State(entity_id, state, last_changed=start + timedelta(minutes=minutes))
-        # Two hours open: the humidity falls from 80 % to 65 % at 20 °C, with 12 °C and 80 % outside.
-        history = {"binary_sensor.window": [row("binary_sensor.window", "off", 0), row("binary_sensor.window", "on", 30),
-                                            row("binary_sensor.window", "off", 150)],
-                   "sensor.inside": [row("sensor.inside", "68", 0)],
-                   "sensor.hum": [row("sensor.hum", str(80 - min(15, m / 8)), m) for m in range(0, 300, 5)],
-                   "sensor.outside": [row("sensor.outside", "12", 0)], "sensor.out_hum": [row("sensor.out_hum", "80", 0)]}
-        class FakeRecorder:
-            async def async_add_executor_job(self, function, *args):
-                return function(*args)
-        begins = []
-        def significant(hass, begin, end, entity_ids, *args):
-            begins.append(begin)
-            return {e: [r for r in history.get(e, []) if r.last_changed < end] for e in entity_ids}
-        coordinator = ComfortCoordinator(self.hass, self.entry)
-        # The history is read through recorder_history.py: entity by entity, compacted.
-        with patch("homeassistant.components.recorder.get_instance", return_value=FakeRecorder()), \
-                patch("homeassistant.components.recorder.history.get_significant_states", significant):
-            await coordinator._learn(now)
-        self.assertEqual(coordinator.drying_model["openings"], 1)
-        self.assertEqual(len((await coordinator._learning_store.async_load())["episodes"]), 1)
-        # A window shut asks for the last day only: the opening already learned stays, merged by its start.
-        from custom_components.hestia_comfort.coordinator import SHORT_SPAN
-        begins.clear()
-        with patch("homeassistant.components.recorder.get_instance", return_value=FakeRecorder()), \
-                patch("homeassistant.components.recorder.history.get_significant_states", significant):
-            await coordinator._learn(now, SHORT_SPAN)
-        self.assertGreaterEqual(min(begins), now - SHORT_SPAN)
-        self.assertEqual(coordinator.drying_model["openings"], 1)
-        # Without the recorder, what was stored is still known.
-        self.hass.config.components.remove("recorder")
-        again = ComfortCoordinator(self.hass, self.entry)
-        await again._learn(now)
-        self.assertEqual(again.drying_model, coordinator.drying_model)
-        # After a restart, the room knows it at once, before the history is read again.
-        restored = ComfortCoordinator(self.hass, self.entry)
-        await restored._restore_learning()
-        self.assertEqual(restored.drying_model, coordinator.drying_model)
-
-    async def test_a_pass_reads_only_what_is_new_and_ten_days_once_a_day(self):
-        # 6 November (PLAN-OPTIMISATION.md, point 19): every start and every six hours read ten days for each room.
-        from homeassistant.core import State
-        from custom_components.hestia_comfort.room.constants import FULL_SPAN, READ_MARGIN
-        sources = {**self.entry.data["sources"], "indoor_humidity": "sensor.hum", "outdoor_humidity": "sensor.out_hum"}
-        self.hass.config_entries._entries[self.entry.entry_id] = self.entry
-        self.hass.config_entries.async_update_entry(self.entry, options={"sources": sources})
-        self.hass.config.components.add("recorder")
-        now = dt_util.utcnow()
-        start = now - timedelta(hours=5)
-        row = lambda entity_id, state, minutes: State(entity_id, state, last_changed=start + timedelta(minutes=minutes))
-        history = {"binary_sensor.window": [row("binary_sensor.window", "off", 0), row("binary_sensor.window", "on", 30),
-                                            row("binary_sensor.window", "off", 150)],
-                   "sensor.inside": [row("sensor.inside", "68", 0)],
-                   "sensor.hum": [row("sensor.hum", str(80 - min(15, m / 8)), m) for m in range(0, 300, 5)],
-                   "sensor.outside": [row("sensor.outside", "12", 0)], "sensor.out_hum": [row("sensor.out_hum", "80", 0)]}
-        class FakeRecorder:
-            async def async_add_executor_job(self, function, *args):
-                return function(*args)
-        begins = []
-        def significant(hass, begin, end, entity_ids, *args):
-            begins.append(begin)
-            return {e: [r for r in history.get(e, []) if r.last_changed < end] for e in entity_ids}
-        async def learn(coordinator, at):
-            begins.clear()
-            with patch("homeassistant.components.recorder.get_instance", return_value=FakeRecorder()), \
-                    patch("homeassistant.components.recorder.history.get_significant_states", significant):
-                await coordinator._learn(at)
-            return min(begins)
-        coordinator = ComfortCoordinator(self.hass, self.entry)
-        # The first pass reads all ten days.
-        self.assertEqual(await learn(coordinator, now), now - FULL_SPAN)
-        # Six hours later: what came since, plus a day. The opening learned stays one opening.
-        later = now + timedelta(hours=6)
-        self.assertEqual(await learn(coordinator, later), now - READ_MARGIN)
-        self.assertEqual(coordinator.drying_model["openings"], 1)
-        # After a restart too: the room knows how far it read.
-        restored = ComfortCoordinator(self.hass, self.entry)
-        await restored._restore_learning()
-        self.assertEqual(await learn(restored, later + timedelta(hours=1)), later - READ_MARGIN)
-        # A day after the last deep pass: ten days again, for the station's shade and the VOC of the airings.
-        self.assertEqual(await learn(restored, now + timedelta(hours=25)), now + timedelta(hours=25) - FULL_SPAN)
-        self.assertEqual(restored.drying_model["openings"], 1)
-
-    async def test_a_restart_reads_the_last_half_hour_for_the_trends(self):
-        # 30 October: after the b4 install the Cuisine had no curve until its sensors spoke again.
-        from custom_components.hestia_comfort.recorder_history import Row
-        now = dt_util.utcnow()
-        row = lambda minutes, value: Row(now - timedelta(minutes=minutes), now - timedelta(minutes=minutes), value, {})
-        class FakeRecorder:
-            async def async_add_executor_job(self, function, *args):
-                if function.__name__ == "read":
-                    return {"sensor.co2": [row(45, "1500"), row(20, "1600"), row(8, "unavailable"), row(5, "1700")]}
-                return {}
-        coordinator = ComfortCoordinator(self.hass, self.entry)
-        with patch("homeassistant.components.recorder.get_instance", return_value=FakeRecorder()):
-            data = await coordinator._async_update_data()
-        curve = data["assessment"]["features"]["trends"]["curves"]["co2"]
-        self.assertEqual(curve["way"], "up")
-        self.assertEqual(curve["points"][0][1], 1500)
-
-    async def _season(self, rows):
-        class FakeRecorder:
-            async def async_add_executor_job(self, function, *args):
-                return {"sensor.outside": rows}
-        coordinator = ComfortCoordinator(self.hass, self.entry)
-        with patch("homeassistant.components.recorder.get_instance", return_value=FakeRecorder()):
-            data = await coordinator._async_update_data()
-        return data["assessment"]["features"]["season"]
-
-    async def test_the_comfort_range_follows_the_recorded_outdoor_mean(self):
-        season = await self._season([{"mean": 21.0}] * 100)
-        self.assertTrue(season["known"])
-        self.assertEqual(season["maximum"], 26)
-
-    async def test_too_few_statistics_keep_the_saved_range(self):
-        season = await self._season([{"mean": 21.0}] * 10)
-        self.assertFalse(season["known"])
-        self.assertEqual(season["maximum"], 24)
-
-    async def test_adaptive_cover_pro_is_recognised_and_read(self):
-        registry = er.async_get(self.hass)
-        for domain, key, value, attributes in (("switch", "automatic_control", "on", {}), ("binary_sensor", "manual_override", "off", {}),
-                                               ("binary_sensor", "sun_infront", "on", {}),
-                                               ("sensor", "target_position", "30", {"unit_of_measurement": "%", "actual_positions": {"cover.volet": 100}, "azimuth_window": 273.0, "position_explanation": "position par défaut"})):
-            entry = registry.async_get_or_create(domain, "adaptive_cover_pro", "acp_" + key, suggested_object_id="volet_" + key)
-            self.hass.states.async_set(entry.entity_id, value, attributes)
-        climate = registry.async_get_or_create("switch", "adaptive_cover_pro", "acp_climate_mode", suggested_object_id="volet_climate_mode")
-        self.hass.states.async_set(climate.entity_id, "unavailable")
-        self.hass.states.async_set("cover.volet", "open", {"current_position": 100})
-        from custom_components.hestia_comfort import cover_link
-        found = cover_link.find(self.hass, "cover.volet")
-        self.assertEqual((found["auto"], found["override"], found["sun"]), ("switch.volet_automatic_control", "binary_sensor.volet_manual_override", "binary_sensor.volet_sun_infront"))
-        entry = ConfigEntry(domain="hestia_comfort", title="Salon", unique_id="salon2", version=1, minor_version=1, source="user",
-            data=self.entry.data, options={"openings": {"binary_sensor.window": {"shutter": "connected", "cover_entity": "cover.volet"}}},
-            discovery_keys={}, subentries_data=[])
-        data = await ComfortCoordinator(self.hass, entry)._async_update_data()
-        shutter = data["assessment"]["features"]["shutters"][0]
-        self.assertEqual((shutter["driver"], shutter["automatic"], shutter["sun_front"], shutter["target"]), ("adaptive_cover_pro", True, True, 30))
-        self.assertIsNone(shutter["advice"])
-        # A feature it leaves unavailable (climate mode) is not a sensor that stopped answering.
-        self.assertFalse(any(k.startswith("shutter_") for k in data["assessment"]["missing"]))
-        self.assertEqual(data["assessment"]["openings"][0]["exposure"], "O")
     async def test_adaptive_cover_pro_window_size_and_bearing_come_from_its_settings(self):
         from types import SimpleNamespace
         from custom_components.hestia_comfort import cover_link
         entry = SimpleNamespace(data={}, options={"set_azimuth": 273.0, "window_width": 1.4, "window_height": 0.96})
         hass = SimpleNamespace(states=SimpleNamespace(get=lambda e: None), config_entries=SimpleNamespace(async_get_entry=lambda i: entry))
         self.assertEqual(cover_link.facts(hass, {"entry": "acp"}), {"azimuth": 273.0, "reason": None, "width": 1.4, "height": 0.96})
-    async def _shutter(self):
-        entry = ConfigEntry(domain="hestia_comfort", title="Salon", unique_id="salon2", version=1, minor_version=1, source="user",
-            data=self.entry.data, options={"openings": {"binary_sensor.window": {"shutter": "connected", "cover_entity": "cover.volet"}}},
-            discovery_keys={}, subentries_data=[])
-        data = await ComfortCoordinator(self.hass, entry)._async_update_data()
-        return data, data["assessment"]["features"]["shutters"][0]
-
-    async def test_cover_automatic_is_recognised_and_read(self):
-        registry = er.async_get(self.hass)
-        for domain, unique_id, object_id, value, attributes in (
-                ("sensor", "cover_automatic_cover.volet_status", "volet_status", "paused", {"rule_name": None, "target_position": 40}),
-                ("switch", "cover_automatic_cover.volet_auto", "volet_auto", "on", {}),
-                ("switch", "cover_automatic_master", "cover_automatic", "on", {}),
-                ("sensor", "cover_automatic_facade_ouest_sun", "facade_ouest_sun", "on", {}),
-                ("sensor", "cover_automatic_facade_ouest_sun_entry", "facade_ouest_sun_entry", "13:50", {})):
-            entity = registry.async_get_or_create(domain, "cover_automatic", unique_id, suggested_object_id=object_id)
-            self.hass.states.async_set(entity.entity_id, value, attributes)
-        self.hass.states.async_set("cover.volet", "open", {"current_position": 100})
-        storage = SimpleNamespace(covers={"cover.volet": SimpleNamespace(facade_id="ouest")},
-                                  facades={"ouest": SimpleNamespace(azimuth_start=225.0, azimuth_end=315.0, cover_ids=["cover.volet"])})
-        fake = SimpleNamespace(runtime_data=SimpleNamespace(storage=storage))
-        from custom_components.hestia_comfort import cover_link
-        with patch.object(self.hass.config_entries, "async_entries", side_effect=lambda domain=None, **k: [fake] if domain == "cover_automatic" else []):
-            found = cover_link.find(self.hass, "cover.volet")
-            self.assertEqual((found["driver"], found["auto"], found["sun"]), ("cover_automatic", "switch.volet_auto", "sensor.facade_ouest_sun"))
-            self.assertEqual(cover_link.facts(self.hass, found)["azimuth"], 270.0)
-            values = cover_link.values(self.hass, found)
-            # Paused after a hand on the cover: the person's choice is kept, the position it aims at and the sun's hour are read.
-            self.assertEqual((values["override"], values["target"], values["reason"]), (True, 40.0, "en pause"))
-            self.assertEqual(dt_util.parse_datetime(values["sun_start"]).strftime("%H:%M"), "13:50")
-            data, shutter = await self._shutter()
-        self.assertEqual((shutter["driver"], shutter["manual_override"], shutter["target"]), ("cover_automatic", True, 40))
-        self.assertFalse(any(k.startswith("shutter_") for k in data["assessment"]["missing"]))
-        self.assertEqual(data["assessment"]["openings"][0]["exposure"], "O")
-
-    async def test_cover_extender_is_recognised_and_read(self):
-        registry = er.async_get(self.hass)
-        cover = registry.async_get_or_create("cover", "demo", "volet", suggested_object_id="volet")
-        for domain, kind, value in (("switch", f"switch_{cover.id}_auto_shade", "on"), ("switch", f"switch_{cover.id}_lock", "off"),
-                                    ("select", f"select_mode_{cover.id}", "Ombre")):
-            entity = registry.async_get_or_create(domain, "cover_extender", "cover_extender_" + kind, suggested_object_id="volet_" + kind.split("_")[-1])
-            self.hass.states.async_set(entity.entity_id, value)
-        self.hass.states.async_set("cover.volet", "open", {"current_position": 100, "sun_facing": True})
-        from custom_components.hestia_comfort import cover_link
-        found = cover_link.find(self.hass, "cover.volet")
-        self.assertEqual((found["driver"], found["auto"], found["override"]), ("cover_extender", "switch.volet_shade", "switch.volet_lock"))
-        self.assertEqual(cover_link.values(self.hass, found), {"sun": True, "reason": "mode « Ombre »"})
-        data, shutter = await self._shutter()
-        self.assertEqual((shutter["driver"], shutter["automatic"], shutter["sun_front"], shutter["manual_override"]), ("cover_extender", True, True, False))
-        self.assertIsNone(shutter["advice"])
-        self.assertIn("Cover Extender pilote", shutter["message"])
 
     async def test_a_driver_turned_off_is_not_read(self):
         from custom_components.hestia_comfort import cover_link
@@ -398,35 +383,12 @@ class AdapterTests(AdapterFixture):
         self.assertIn("cover.volet", cover_link.find_all(self.hass))
         self.assertNotIn("cover.volet", cover_link.find_all(self.hass, {"adaptive_cover_pro", "cover_automatic"}))
 
-    async def test_real_state_mapping_and_sensor_output(self):
-        coordinator = ComfortCoordinator(self.hass, self.entry)
-        coordinator.data = await coordinator._async_update_data()
-        result = coordinator.data["assessment"]
-        self.assertEqual((result["level"], result["action"], result["heating_action"]), ("urgent", "ouvrir", "idle"))
-        self.assertAlmostEqual(coordinator.data["observations"]["indoor_temperature"]["value"], 200/9)
-        # The entities say the card's banner: its title, its pill as a state, its colour, the gesture to make.
-        verdict = coordinator.data["verdict"]
-        self.assertEqual(ComfortSensor(coordinator, self.entry, "advice").native_value, verdict["title"])
-        self.assertEqual(ComfortSensor(coordinator, self.entry, "state").native_value, verdict["state"])
-        self.assertRegex(ComfortSensor(coordinator, self.entry, "colour").native_value, r"^#[0-9a-f]{6}$")
-        self.assertEqual(verdict["level"], "urgent")
-        self.assertTrue(ComfortBinary(coordinator, self.entry, "gesture").is_on)
-        self.assertTrue(ComfortBinary(coordinator, self.entry, "airing").is_on)
-        from custom_components.hestia_comfort.entities import room_keys
-        keys = room_keys(coordinator)
-        for key in keys["sensor"]:
-            sensor = ComfortSensor(coordinator, self.entry, key)
-            sensor.native_value, sensor.extra_state_attributes  # every entity reads without error
-        for key in keys["binary_sensor"]:
-            self.assertIn(ComfortBinary(coordinator, self.entry, key).is_on, (True, False))
-        self.assertEqual(coordinator.data["area_id"], "salon")
-
     async def test_the_old_situation_and_gesture_entities_go(self):
         from custom_components.hestia_comfort.entities import async_clean
         self.hass.config_entries._entries[self.entry.entry_id] = self.entry
         registry = er.async_get(self.hass)
         coordinator = ComfortCoordinator(self.hass, self.entry)
-        old = registry.async_get_or_create("sensor", "hestia_comfort", f"{self.entry.entry_id}_level", config_entry=self.entry)
+        old = registry.async_get_or_create("sensor", "hestia_comfort", f"{self.entry.entry_id}_learning", config_entry=self.entry)
         kept = registry.async_get_or_create("sensor", "hestia_comfort", f"{self.entry.entry_id}_heating_action", config_entry=self.entry)
         async_clean(self.hass, self.entry, coordinator)
         self.assertIsNone(registry.async_get(old.entity_id))
@@ -450,13 +412,45 @@ class AdapterTests(AdapterFixture):
         self.assertEqual(registry.async_get(humidity.entity_id).device_id, shared.id)
         self.assertIsNone(devices.async_get(salon.id))
 
-    async def test_unavailable_co2_and_heating_action(self):
-        self.hass.states.async_set("sensor.co2", "unavailable")
-        self.hass.states.async_set("climate.test", "heat", {})
-        result = (await ComfortCoordinator(self.hass, self.entry)._async_update_data())["assessment"]
-        self.assertEqual(result["heating_action"], "unknown")
-        self.assertNotIn("air", result["needs"])
-        self.assertTrue(result["partial"])
+    async def test_two_rooms_of_one_air_each_say_their_own_measure(self):
+        from custom_components.hestia_comfort.engine import level as levels
+        from custom_components.hestia_comfort.engine.house import House, Outside, Room
+        from custom_components.hestia_comfort.home import Home
+        now = dt_util.utcnow()
+        level = lambda t: levels.judge(levels.Memory(), now, temperature=t, co2=600)
+        rooms = [SimpleNamespace(unit_id="air", volume_name="Salon · Cuisine", title=name, facts=Room(name, name, level(t), temperature=t, co2=600))
+                 for name, t in (("Salon", 21.5), ("Cuisine", 19.1))]
+        for one, other in (rooms, rooms[::-1]):
+            one.partner_coordinators = lambda other=other: [other]
+        home = Home(self.hass)
+        home.house, home._kept = House(), None
+        outside = Outside(now=now, local=dt_util.as_local(now), temperature=8)
+        salon, kitchen = (home.step(room, outside) for room in rooms)
+        self.assertEqual(salon["line"]["fr"], "La température et l’air sont bons.")
+        self.assertEqual(kitchen["line"]["fr"], "Il fait un peu frais : 19,1 °C.")
+
+    async def test_a_room_changed_while_it_starts_is_read_again(self):
+        """« Ma maison » mends a room during the start: it is loaded again, not at the next restart."""
+        import custom_components.hestia_comfort as brick
+        self.hass.config_entries._entries[self.entry.entry_id] = self.entry
+        again = []
+        async def forward(entry, platforms):
+            self.hass.config_entries.async_update_entry(entry, options={**entry.options, "heated": True})
+        class Store:
+            def __init__(self, *_):
+                pass
+            async def async_remove(self):
+                pass
+        async def nothing(*_, **__):
+            return SimpleNamespace(home={})
+        coordinator = SimpleNamespace(async_start=nothing)
+        with (patch.object(self.hass.config_entries, "async_forward_entry_setups", forward),
+              patch.object(self.hass.config_entries, "async_schedule_reload", again.append),
+              patch.object(brick, "get_configuration", nothing), patch.object(brick, "async_setup_panel", nothing),
+              patch.object(brick.home_sheet, "async_follow", nothing), patch.object(brick, "ComfortCoordinator", lambda *_: coordinator),
+              patch.object(brick, "async_clean", lambda *_: None), patch.object(brick, "Store", Store)):
+            await brick.async_setup_entry(self.hass, self.entry)
+        self.assertEqual(again, [self.entry.entry_id])
 
     async def test_options_constructor(self):
         self.assertIsInstance(ComfortOptionsFlow(), ComfortOptionsFlow)
@@ -476,40 +470,6 @@ class AdapterTests(AdapterFixture):
             "sources": {"indoor_temperature": "sensor.room"}, "windows": [], "settings": {"minimum": 20, "maximum": 24}}})
         self.assertEqual(result["data"]["area_id"], "salon")
         self.assertNotIn("co2", result["data"]["sources"])
-
-    async def test_clock_expires_unchanged_values(self):
-        coordinator = ComfortCoordinator(self.hass, self.entry)
-        first = await coordinator._async_update_data()
-        self.assertEqual(first["assessment"]["level"], "urgent")
-        # Beyond the three-hour expiry with no news from the sensor or its device, a measure is no longer current.
-        with patch("custom_components.hestia_comfort.coordinator.dt_util.utcnow", return_value=dt_util.utcnow()+timedelta(hours=4)):
-            expired = await coordinator._async_update_data()
-        self.assertEqual(expired["observations"]["co2"]["quality"], "stale")
-        self.assertEqual(expired["assessment"]["action"], "unknown")
-        self.assertNotIn("air", expired["assessment"]["needs"])
-        # The window contact and the heating action are states: hours without change keep them known.
-        self.assertEqual(expired["observations"]["window:binary_sensor.window"]["quality"], "valid")
-        self.assertEqual(expired["observations"]["heating"]["quality"], "valid")
-
-    async def test_options_can_remove_optional_source(self):
-        # Register the fixture without bootstrapping platforms or a server.
-        self.hass.config_entries._entries[self.entry.entry_id] = self.entry
-        self.hass.config_entries.async_update_entry(self.entry, options={"sources": {
-            "indoor_temperature": "sensor.inside", "outdoor_temperature": "sensor.outside"}})
-        result = await ComfortCoordinator(self.hass, self.entry)._async_update_data()
-        self.assertNotIn("co2", result["observations"])
-        self.assertEqual(tuple(result["assessment"]["unverified"]), ("pollution", "rain"))
-
-    async def test_state_changes_and_unload_remove_listeners(self):
-        self.entry._async_set_state(self.hass, ConfigEntryState.SETUP_IN_PROGRESS, None)
-        coordinator = ComfortCoordinator(self.hass, self.entry)
-        await coordinator.async_start()
-        self.assertEqual(coordinator.data["assessment"]["action"], "ouvrir")
-        self.hass.states.async_set("binary_sensor.rain", "on")
-        await self.hass.async_block_till_done()
-        self.assertEqual(coordinator.data["assessment"]["action"], "attendre")
-        await self.entry._async_process_on_unload(self.hass)
-        await coordinator.async_shutdown()
 
 
 if __name__ == "__main__":

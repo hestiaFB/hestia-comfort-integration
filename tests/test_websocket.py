@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import area_registry as ar, floor_registry as fr
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er, floor_registry as fr
 from homeassistant.config_entries import ConfigEntries, ConfigEntry, ConfigEntryState
 from custom_components.hestia_comfort.coordinator import ComfortCoordinator
 from custom_components.hestia_comfort.websocket import _texts, ws_entries, ws_subscribe
@@ -28,6 +28,9 @@ class WebsocketTests(unittest.IsolatedAsyncioTestCase):
         await self.hass.config_entries.async_initialize()
         await fr.async_load(self.hass)
         await ar.async_load(self.hass)
+        dr.async_setup(self.hass)
+        await dr.async_load(self.hass)
+        await er.async_load(self.hass)
         self.conn = Mock(subscriptions={})
 
     async def asyncTearDown(self):
@@ -87,16 +90,17 @@ class WebsocketTests(unittest.IsolatedAsyncioTestCase):
         ar.async_get(self.hass).async_create('Salon')
         floor = fr.async_get(self.hass).async_create('RDC', level=0)
         ws_home_subscribe(self.hass, self.conn, {'id':2,'type':'hestia_comfort/home_subscribe'})
-        self.assertIsNone(sent(self.conn)['event']['home']['floors'][0]['floor_id'])
+        self.assertIsNone(sent(self.conn)['event']['rooms'][0]['floor'])
         ar.async_get(self.hass).async_update('salon',floor_id=floor.floor_id)
         await self.hass.async_block_till_done()
-        self.assertEqual(sent(self.conn)['event']['home']['floors'][0]['name'],'RDC')
+        self.assertEqual(sent(self.conn)['event']['rooms'][0]['floor']['name'],'RDC')
         entry.runtime_data.async_set_update_error(ValueError('fixture unavailable'))
         await self.hass.async_block_till_done()
         event=sent(self.conn)['event']
         self.assertEqual(len(event['rooms']),1)
-        self.assertTrue(event['home']['partial'])
-        self.assertEqual(event['home']['floors'][0]['measured'],0)
+        # The room stays, said unavailable; nothing is said of a home without a room.
+        self.assertTrue(event['rooms'][0]['unavailable'])
+        self.assertIsNone(event['home'])
         self.conn.subscriptions[2]()
         count=self.conn.send_message.call_count
         fr.async_get(self.hass).async_update(floor.floor_id,name='Renommé')

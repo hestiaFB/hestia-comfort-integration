@@ -1,4 +1,3 @@
-import type {Advisor3Room,Outside3} from './learning3';
 import {t,fr,currentLocale} from './socle/i18n';
 /** A map of French texts read in the user's language: each value is translated when it is read. */
 export function words<T extends Record<string,string>>(map:T):T{return new Proxy(map,{get:(o,k)=>{const v=Reflect.get(o,k);return typeof v==='string'?t(v):v;}});}
@@ -29,33 +28,16 @@ export interface RoomConfig {ventilation_mode?:'on_demand'|'continuous';heaters?
 export interface SheetRoom {space:string;heated:boolean;surface:number|null;height:number|null;linked:boolean;facades?:{side:string;azimuth?:number}[]}
 export interface Room {entry_id:string;title:string;loaded:boolean;config:RoomConfig;volume?:string[]}
 export interface Area {floor_id?:string|null;area_id:string;name:string;outdoor:boolean}
-export interface Snapshot {version:1;revision:string;floors?:{floor_id:string;name:string;level:number|null}[];areas:Area[];rooms:Room[];home:{configured:boolean;sources:Record<string,Spec>;acknowledged?:string[];weather?:string|null;alarm?:string|null;pollen_allergy?:boolean;disabled?:string[];lights?:import('./lights').Lights;foyer?:import('./foyer').Foyer;sheet?:import('./habitudes').Sheet;sheet_rooms?:Record<string,SheetRoom>};hestia_weather?:{installed:boolean;places:{entry_id:string;title:string}[]};integrations?:{atmofrance?:boolean}}
+export interface Snapshot {version:1;revision:string;floors?:{floor_id:string;name:string;level:number|null}[];areas:Area[];rooms:Room[];home:{configured:boolean;sources:Record<string,Spec>;acknowledged?:string[];weather?:string|null;alarm?:string|null;notify?:string[];notify_choices?:import('./prevenir').NotifyChoice[];disabled?:string[];lights?:import('./lights').Lights;foyer?:import('./foyer').Foyer;sheet?:import('./habitudes').Sheet;sheet_rooms?:Record<string,SheetRoom>};hestia_weather?:{installed:boolean;places:{entry_id:string;title:string}[]};integrations?:{atmofrance?:boolean}}
 export interface Discovery {version:1;revision:string;candidates:Record<string,Candidate[]>;suggestions:Record<string,string|string[]>;drivers?:Record<string,Driver>}
 export interface DriverSignal {entity_id:string;name:string;on:boolean}
 export interface Driver {name:string;driver?:string;auto:string|null;override:string|null;signals?:Partial<Record<'enabled'|'auto'|'tracking'|'detection'|'override'|'sun'|'climate',DriverSignal|null>>;azimuth?:number|null;exposure?:string|null;width?:number|null;height?:number|null}
 // The technical state of the home (health.py): orange (bad) stops something, tip could be better, none is not used.
 export type Level='ok'|'bad'|'tip'|'none'|'shared';
 export type Target={kind:'room';entry_id:string;label:string}|{kind:'exterior';label:string}|{kind:'area';area_id:string;label:string};
-/** « Ce que Hestia-FB a appris » : what each room's twin learned, and how well it replays the last 24 hours. */
-export interface TwinRoom {inertia_hours:number;sun_degrees:number|null;heating_degrees:number|null;household_degrees:number;window_half_minutes:number|null;air_changes_per_hour:number;window_air_changes_per_hour:number|null;water_per_hour:number;
- /** Rooms sharing one air: what the other room's windows and air weigh here, learned. */ far_window_percent?:number|null;mixing_percent?:number|null}
-export interface Twin {status:'learning'|'ready';samples:number;days:number;open_samples?:number;room?:TwinRoom|null;
- precision?:{hours:number;temperature:number;humidity:number;curve:{time:string;temperature:number;measured_temperature:number;humidity:number;measured_humidity:number}[]}|null;next_hour?:{temperature:number;humidity:number}|null}
-export interface Week {followed:number;ignored:number;evaluated:number;held:number;gains:Record<string,number>}
-export interface Question {key:string;text:string;hint:string}
-/** How much of a room is learned (engine/twin.py progress): each part 0 to 1, 100 % only once everything it has is seen. */
-export interface Progress {percent:number;complete:boolean;parts:Partial<Record<'days'|'precision'|'sun'|'windows'|'heating'|'air',number>>;seen:{days:number;airings:number;open:number;sun:number;heated:number};
- /** What the advice can already promise, measure by measure, before the room is learned at 100 %. */ ready?:{humidity:boolean;temperature:boolean;air:string[]}}
-/** What stops a room's learning (learning_check.py): « all » stops everything, « part » keeps the humidity from being
- *  learned. Its text is already in the panel's language. */
-export interface LearningBlock {cause:string;scope:'all'|'part';key?:string;entity_id?:string;text:string}
-export interface Twins {version:1;/** How reliable the outside is, for the 3.0 advisor (learning3.ts). */ outside?:Outside3|null;rooms:{entry_id:string;title:string;twin:Twin;week?:Week;questions?:Question[];air?:string[];progress?:Progress|null;
- /** What stops its learning, and what to set: empty while it learns. */ blocked?:LearningBlock[];
- /** What the 3.0 advisor knows of this room's air, shown in place of the 2.1 learning (learning3.ts). */ advisor?:Advisor3Room|null;
- /** Where the station's sun sensor is shaded, learned (engine/sunlight.py): azimuths by 10°. */ sun_shade?:{scale:number;shaded:number[];sunny_days:number}|null}[]}
 export interface HealthLine {level:Level;text:string;why:string;target?:Target|null}
 export interface Health {level:'ok'|'action';summary:string;tips_summary:string;rooms_summary:string;todo:HealthLine[];tips:HealthLine[];
- sources:{label:string;level:Level;text:string}[];version?:string;/** The advice engine's own version (advisor/__init__.py). */ advisor?:string;/** Whether that engine is still in beta: « Participez » shows on Confort's home (fieldtrial.ts). */ advisor_beta?:boolean;column_keys?:string[];sensors?:{answering:number;total:number};extensions?:Extension[];others?:{key:string;name:string;use:string}[];socle?:string;columns:string[];rooms:{entry_id:string;title:string;cells:{level:Level;text:string}[]}[];versions:HealthLine[]}
+ sources:{label:string;level:Level;text:string}[];version?:string;/** The advice engine's own version (engine/__init__.py). */ engine?:string;engine_beta?:boolean;column_keys?:string[];sensors?:{answering:number;total:number};extensions?:Extension[];others?:{key:string;name:string;use:string}[];socle?:string;columns:string[];rooms:{entry_id:string;title:string;cells:{level:Level;text:string}[]}[];versions:HealthLine[]}
 export interface Hass {callWS<T>(msg:Record<string,unknown>):Promise<T>;callService?(domain:string,service:string,data:Record<string,unknown>):Promise<unknown>;entities?:Record<string,{platform?:string;device_id?:string|null}>;devices?:Record<string,{name?:string|null;name_by_user?:string|null}>;language?:string;user?:{is_admin:boolean};themes?:{darkMode?:boolean};connection?:unknown;states?:Record<string,{state:string;attributes?:Record<string,unknown>}>}
 export const warningText:Record<string,string>=words({
  alias:fr('Cette entité recopie une autre mesure. Vérifiez sa provenance ci-dessous.'),
@@ -79,7 +61,7 @@ export function measurement(c:Candidate):string {
  return (c.value!==''&&Number.isFinite(n)?new Intl.NumberFormat(currentLocale(),{maximumFractionDigits:1}).format(n):c.value)+(c.unit?' '+c.unit:'');
 }
 export function defaultOpening():OpeningMeta {return {exposure:null,kind:'window',sheltered:false};}
-/** An ordinary opening of each kind, width × height in metres, when its size is not set: the advisor's (advisor/house.py KINDS, area ÷ height). */
+/** An ordinary opening of each kind, width × height in metres, when its size is not set: the advisor's . */
 export function ordinarySize(kind:string):[number,number]{return ({french:[0.9,2.1],skylight:[0.8,0.5],door:[0.9,2]} as Record<string,[number,number]>)[kind]??[1,1.2];}
 export function newRoom(area:{area_id:string;name:string}|null,name:string,d:Discovery):RoomConfig {
  const sources:Record<string,string>={};for(const key of [...indoor,'illuminance','co2','pm25','voc','purifier','ventilation','ventilation_boost','heating']){const value=d.suggestions[key];if(typeof value==='string')sources[key]=value;}

@@ -9,11 +9,9 @@ from aiohttp import web
 from homeassistant.components import websocket_api
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.core import callback
-from . import advisor_home, domain_migration, health, learning_check, weather_link
-from .engine import feedback
+from . import domain_migration, health, weather_link
 from .light_driver import light_info
 from .engine.i18n import language, speaking, t
-from homeassistant.util import dt as dt_util
 from .configuration import get_configuration
 from .const import DOMAIN, VERSION
 from .socle import async_register_brick, async_register_card
@@ -58,10 +56,8 @@ async def async_setup_panel(hass):
         stamp = None if "b" in VERSION else await hass.async_add_executor_job(_fingerprint, Path(__file__).parent / "frontend" / "hestia-comfort-card.js")
         await async_register_card(hass, CARD_URL, f"{VERSION}-{stamp}" if stamp else f"{VERSION}-dev" if "b" in VERSION else VERSION)
         websocket_api.async_register_command(hass, ws_health)
-        websocket_api.async_register_command(hass, ws_twins)
-        websocket_api.async_register_command(hass, ws_answer)
+        websocket_api.async_register_command(hass, ws_notify)
         websocket_api.async_register_command(hass, ws_alarm)
-        websocket_api.async_register_command(hass, ws_pollen_allergy)
         websocket_api.async_register_command(hass, ws_foyer)
         websocket_api.async_register_command(hass, ws_extension)
         websocket_api.async_register_command(hass, ws_lights)
@@ -71,7 +67,7 @@ async def async_setup_panel(hass):
         "domain": DOMAIN, "name": "Hestia Confort", "slug": "confort", "version": VERSION,
         "icon": "mdi:home-thermometer-outline", "navigation": 3,
         "menu": [["", "Vue d’ensemble", "home"], ["pieces", "Pièces", "rooms"], ["reglages", "Réglages", "settings"],
-                 ["apprentissage", "Apprentissage", "learning"], ["extensions", "Extensions", "extensions"], ["bilan", "Bilan", "review"],
+                 ["extensions", "Extensions", "extensions"], ["bilan", "Bilan", "review"],
                  ["a-propos", "À propos", "info"]], "module_url": f"{ASSETS}/panel.js?v={VERSION}",
         "element": "hestia-comfort-setup", "status": comfort_status, "legacy_path": "hestia-confort",
         "migration": migration_status,
@@ -79,12 +75,12 @@ async def async_setup_panel(hass):
 
 
 async def migration_status(hass):
-    """Hestia Confort's lines in the hub's « Passage au nom Hestia » (socle 1.16): its rooms and what they learned."""
+    """Hestia Confort's lines in the hub's « Passage au nom Hestia » (socle 1.16): its rooms."""
     status = await domain_migration.async_status(hass)
     if status is None:
         return None
     rooms = [e for e in hass.config_entries.async_entries(DOMAIN) if not e.data.get("home")]
-    status["summary"] = {"rooms": len(rooms), "learning": 1 if status["stores"] else 0}
+    status["summary"] = {"rooms": len(rooms), "learning": 0}
     return status
 
 
@@ -133,41 +129,6 @@ async def ws_health(hass, connection, msg):
         connection.send_result(msg["id"], health.report(await health.facts(hass, VERSION)))
 
 
-@websocket_api.websocket_command({vol.Required("type"): "hestia_comfort/twins", LANGUAGE: str})
-@websocket_api.require_admin
-@callback
-def ws_twins(hass, connection, msg):
-    """« Ce que Hestia-FB a appris » : each room's twin, with its last 24 hours replayed against the measures."""
-    rooms = []
-    for entry in hass.config_entries.async_entries(DOMAIN):
-        coordinator = getattr(entry, "runtime_data", None)
-        if entry.data.get("home") or coordinator is None:
-            continue
-        learned = getattr(coordinator, "twin", None) or {"status": "learning", "samples": 0, "days": 0}
-        week = feedback.summarize(getattr(coordinator, "feedback", []), dt_util.utcnow())["week"]
-        air = (learned.get("model") or {}).get("air") or {}
-        rooms.append({"entry_id": entry.entry_id, "title": entry.title,
-                      "twin": {k: v for k, v in learned.items() if k != "model"}, "week": week,
-                      "progress": coordinator.learning_progress() if hasattr(coordinator, "learning_progress") else None,
-                      # What stops its learning, and what to set (learning_check.py).
-                      "blocked": learning_check.described(coordinator.learning_blocked()) if hasattr(coordinator, "learning_blocked") else [],
-                      # Where the station's sensor is shaded, as learned (engine/sunlight.py).
-                      "sun_shade": getattr(coordinator, "sun_shade", None),
-                      # The air it has learned: CO₂ and VOC with enough open half hours to promise a result.
-                      "air": [name for name, model in air.items() if model and model.get("open_samples", 0) >= 6],
-                      "questions": _questions(coordinator, msg.get("language")),
-                      # The 3.0 advisor's own learning (advisor_home.py): effects and their proof, shown in its place.
-                      "advisor": advisor_home.knowing(hass, entry.entry_id)})
-    connection.send_result(msg["id"], {"version": 1, "rooms": rooms, "outside": advisor_home.outside(hass)})
-
-
-def _questions(coordinator, lang):
-    if not hasattr(coordinator, "questions"):
-        return []
-    with speaking(lang):
-        return coordinator.questions()
-
-
 @websocket_api.websocket_command({vol.Required("type"): "hestia_comfort/set_extension", LANGUAGE: str, vol.Required("key"): str, vol.Required("enabled"): bool})
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -190,20 +151,6 @@ async def ws_alarm(hass, connection, msg):
     try:
         with speaking(msg.get("language")):
             snapshot = await (await get_configuration(hass)).set_alarm(msg["alarm"])
-    except ValueError as err:
-        connection.send_error(msg["id"], "invalid", str(err))
-        return
-    connection.send_result(msg["id"], snapshot)
-
-
-@websocket_api.websocket_command({vol.Required("type"): "hestia_comfort/set_pollen_allergy", LANGUAGE: str, vol.Required("allergy"): bool})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_pollen_allergy(hass, connection, msg):
-    """Someone at home is allergic to pollens (general settings): airings short and early on days of high pollens."""
-    try:
-        with speaking(msg.get("language")):
-            snapshot = await (await get_configuration(hass)).set_pollen_allergy(msg["allergy"])
     except ValueError as err:
         connection.send_error(msg["id"], "invalid", str(err))
         return
@@ -246,19 +193,15 @@ def ws_light_info(hass, connection, msg):
     connection.send_result(msg["id"], light_info(hass, msg["entity_id"]))
 
 
-@websocket_api.websocket_command({vol.Required("type"): "hestia_comfort/answer", LANGUAGE: str, vol.Required("entry_id"): str,
-                                  vol.Required("key"): str, vol.Required("answer"): vol.In(("yes", "no", "unknown"))})
+@websocket_api.websocket_command({vol.Required("type"): "hestia_comfort/set_notify", LANGUAGE: str, vol.Required("targets"): [str]})
 @websocket_api.require_admin
 @websocket_api.async_response
-async def ws_answer(hass, connection, msg):
-    """An answer to a learning question: it names a cause, or stops a window being taken for an oversight."""
+async def ws_notify(hass, connection, msg):
+    """« Qui est prévenu » (general settings): the services Confort writes to when something is worth it; none by default."""
     try:
         with speaking(msg.get("language")):
-            await (await get_configuration(hass)).answer(msg["entry_id"], msg["key"], msg["answer"])
+            snapshot = await (await get_configuration(hass)).set_notify(msg["targets"])
     except ValueError as err:
         connection.send_error(msg["id"], "invalid", str(err))
         return
-    entry = hass.config_entries.async_get_entry(msg["entry_id"])
-    if (coordinator := getattr(entry, "runtime_data", None)) is not None:
-        await coordinator.async_request_refresh()
-    connection.send_result(msg["id"], {"saved": True})
+    connection.send_result(msg["id"], snapshot)

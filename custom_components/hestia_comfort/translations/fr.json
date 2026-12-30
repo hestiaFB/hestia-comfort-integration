@@ -50,7 +50,7 @@
       "state": {
         "name": "État",
         "state": {
-          "calm": "Tout va bien",
+          "calm": "Rien à faire",
           "best": "Au mieux",
           "benefit": "Bon moment",
           "action": "À faire",
@@ -78,9 +78,6 @@
           "very_dry": "Très sec"
         }
       },
-      "learning": {
-        "name": "Apprentissage"
-      },
       "home_rooms_asking": {
         "name": "Pièces demandant un geste"
       },
@@ -93,37 +90,13 @@
       "reason": {
         "name": "Raison",
         "state": {
-          "within_comfort": "Rien à signaler",
-          "rain_open_windows": "Pluie et ouvrants ouverts",
-          "opening_blocked": "Contrainte extérieure",
-          "verify_exterior": "Vérifier les conditions extérieures",
-          "air_needed": "Renouvellement d’air nécessaire",
-          "cooling_possible": "Rafraîchissement possible",
-          "warming_possible": "Réchauffement possible",
-          "drying_possible": "Assèchement possible",
-          "exchange_harmful": "Échange défavorable",
-          "cooling_unavailable": "Fraîcheur indisponible",
-          "heat_needed": "Besoin de chaleur",
-          "drying_unavailable": "Assèchement indisponible",
-          "drying_later": "Assécher plus tard",
-          "drying_slow": "Aérer assèche peu ici",
-          "drying_night": "Aérer au réveil",
-          "drying_alone": "Sèche d’elle-même",
-          "ventilation_possible": "La VMC peut assécher",
-          "warm_walls": "Chauffez un peu plus",
-          "incomplete_data": "Information incomplète",
-          "optional_air_change": "Renouvellement d’air facultatif",
-          "gust_open_windows": "Rafales : fermer",
-          "alarm_open": "Alarme armée : fermer",
-          "short_air_change": "Aération courte",
-          "sun_entering": "Soleil qui entre",
-          "rain_soon": "Pluie imminente",
-          "precool_possible": "Pré-rafraîchir la nuit",
-          "precool_later": "Pré-rafraîchir plus tard",
-          "shared_volume": "Même air qu’une pièce voisine",
-          "humid_outdoor": "Humidité venue du dehors",
-          "open_neutral": "Fenêtre ouverte sans effet",
-          "rehumidification_risk": "Air du dehors plus humide"
+          "nothing": "Rien à faire",
+          "rain": "Pluie sur une fenêtre ouverte",
+          "gust": "Rafales sur une fenêtre ouverte",
+          "forgotten": "Fenêtre oubliée au froid",
+          "air": "Air chargé",
+          "smoke": "Fumée",
+          "airing": "Aération en cours"
         }
       },
       "heating_action": {
@@ -144,12 +117,6 @@
           "configured_sources_available": "Sources configurées disponibles"
         }
       },
-      "twin_temperature": {
-        "name": "Température prévue dans 1 h"
-      },
-      "twin_humidity": {
-        "name": "Humidité prévue dans 1 h"
-      },
       "humidity_room": {
         "name": "Humidité · {room}",
         "state": {
@@ -161,9 +128,6 @@
           "dry": "Air sec",
           "very_dry": "Très sec"
         }
-      },
-      "learning_room": {
-        "name": "Apprentissage · {room}"
       },
       "heating_action_room": {
         "name": "Chauffage observé · {room}",
@@ -179,37 +143,13 @@
       "reason_room": {
         "name": "Raison · {room}",
         "state": {
-          "within_comfort": "Rien à signaler",
-          "rain_open_windows": "Pluie et ouvrants ouverts",
-          "opening_blocked": "Contrainte extérieure",
-          "verify_exterior": "Vérifier les conditions extérieures",
-          "air_needed": "Renouvellement d’air nécessaire",
-          "cooling_possible": "Rafraîchissement possible",
-          "warming_possible": "Réchauffement possible",
-          "drying_possible": "Assèchement possible",
-          "exchange_harmful": "Échange défavorable",
-          "cooling_unavailable": "Fraîcheur indisponible",
-          "heat_needed": "Besoin de chaleur",
-          "drying_unavailable": "Assèchement indisponible",
-          "drying_later": "Assécher plus tard",
-          "drying_slow": "Aérer assèche peu ici",
-          "drying_night": "Aérer au réveil",
-          "drying_alone": "Sèche d’elle-même",
-          "ventilation_possible": "La VMC peut assécher",
-          "warm_walls": "Chauffez un peu plus",
-          "incomplete_data": "Information incomplète",
-          "optional_air_change": "Renouvellement d’air facultatif",
-          "gust_open_windows": "Rafales : fermer",
-          "alarm_open": "Alarme armée : fermer",
-          "short_air_change": "Aération courte",
-          "sun_entering": "Soleil qui entre",
-          "rain_soon": "Pluie imminente",
-          "precool_possible": "Pré-rafraîchir la nuit",
-          "precool_later": "Pré-rafraîchir plus tard",
-          "shared_volume": "Même air qu’une pièce voisine",
-          "humid_outdoor": "Humidité venue du dehors",
-          "open_neutral": "Fenêtre ouverte sans effet",
-          "rehumidification_risk": "Air du dehors plus humide"
+          "nothing": "Rien à faire",
+          "rain": "Pluie sur une fenêtre ouverte",
+          "gust": "Rafales sur une fenêtre ouverte",
+          "forgotten": "Fenêtre oubliée au froid",
+          "air": "Air chargé",
+          "smoke": "Fumée",
+          "airing": "Aération en cours"
         }
       },
       "coverage_room": {
@@ -219,11 +159,29 @@
           "configured_sources_available": "Sources configurées disponibles"
         }
       },
-      "twin_temperature_room": {
-        "name": "Température prévue dans 1 h · {room}"
+      "level": {
+        "name": "Niveau de confort",
+        "state": {
+          "comfortable": "Confortable",
+          "acceptable": "Acceptable",
+          "uncomfortable": "Inconfortable",
+          "very_uncomfortable": "Très inconfortable"
+        }
       },
-      "twin_humidity_room": {
-        "name": "Humidité prévue dans 1 h · {room}"
+      "level_room": {
+        "name": "Niveau de confort · {room}",
+        "state": {
+          "comfortable": "Confortable",
+          "acceptable": "Acceptable",
+          "uncomfortable": "Inconfortable",
+          "very_uncomfortable": "Très inconfortable"
+        }
+      },
+      "night": {
+        "name": "Note de la nuit"
+      },
+      "night_room": {
+        "name": "Note de la nuit · {room}"
       }
     },
     "binary_sensor": {
@@ -279,10 +237,6 @@
           "download_failed": "Le Marketplace n’a pas pu télécharger Hestia Confort. Ouvrez Paramètres › Marketplace › Hestia Confort et appuyez sur Télécharger."
         }
       }
-    },
-    "learning_blocked": {
-      "title": "Hestia Confort : l’apprentissage ne démarre pas",
-      "description": "Une ou plusieurs pièces n’apprennent rien : leur apprentissage reste à 0 %. Les conseils marchent quand même, mais ils restent estimés. Voici ce qui manque, et dans quelles pièces :\n\n{items}\n\nUne fois réglé, l’apprentissage démarre tout seul et ce message disparaît. La page d’accueil de l’onglet Confort, dans le panneau Hestia-FB, le dit aussi."
     }
   }
 }

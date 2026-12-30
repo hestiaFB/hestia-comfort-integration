@@ -1,0 +1,8 @@
+/* The coloured top of a card, palette « Crépuscule » (chosen on 27 December 2026). The top (.crest, data-c) and its ring
+   (.cadran) now come from the common charter (hestia-charte.css), with the muted colours (couleurs="tamisees"); only
+   Confort's own pieces stay here. The four levels take the charter's tokens, so that they follow the muted colours too. */
+:host{--n0:var(--nw-benefit);--n1:var(--nw-watch);--n2:var(--nw-act);--n3:var(--nw-alert)}
+[data-tone="0"]{--t:var(--n0);--tone:var(--n0);--c:var(--n0)}[data-tone="1"]{--t:var(--n1);--tone:var(--n1);--c:var(--n1)}[data-tone="2"]{--t:var(--n2);--tone:var(--n2);--c:var(--n2)}[data-tone="3"]{--t:var(--n3);--tone:var(--n3);--c:var(--n3)}
+/* The answer buttons under the advice. */
+.crest .rangee{margin-top:14px}.crest .rangee button{border:0;background:rgba(255,255,255,.92);color:oklch(.25 .04 250)}:host([theme=light]) .crest .rangee button{background:var(--nw-fg);color:#fff}
+:host([couleurs=tamisees]:not([theme=light])) .crest .rangee button{background:oklch(.93 .008 270 / .9)}

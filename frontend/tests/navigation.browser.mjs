@@ -27,7 +27,7 @@ try{for(const engine of [chromium,firefox]){const browser=await engine.launch();
  // The overview is immediate, even with a fourteen-second technical report.
  await page.waitForFunction(()=>healthQueue.length>0);if(engine===chromium&&width===1440)await page.waitForTimeout(14000);
  await toRooms(panel);checks++;
- const links=page.locator(SHELL).locator('nav[aria-label=Confort] a');assert.deepEqual(await links.allTextContents(),['Vue d’ensemble','Pièces','Réglages','Apprentissage','Extensions','Bilan']);checks++;
+ const links=page.locator(SHELL).locator('nav[aria-label=Confort] a');assert.deepEqual(await links.allTextContents(),['Vue d’ensemble','Pièces','Réglages','Extensions','Bilan']);checks++;
  // From one page to a slow one, the home never shows for an instant in between: « Chargement… », then the page.
  await nav(page,'Bilan','Confort');await panel.locator('hestia-comfort-review').waitFor();
  await page.evaluate(()=>{window.discoverDelay=400;window.seen=[];let on=false;window.addEventListener('click',()=>{on=true;},{capture:true,once:true});const tick=()=>{if(on){const h=window.shell.shadowRoot.querySelector('hestia-comfort-setup')?.shadowRoot?.querySelector('main h1');window.seen.push(h?.textContent??'');}if(window.seen.length<200)requestAnimationFrame(tick);};requestAnimationFrame(tick);});
@@ -36,15 +36,15 @@ try{for(const engine of [chromium,firefox]){const browser=await engine.launch();
  // The panel's own buttons go there too (« Réglages généraux » on its home, « Régler » of WLED): not only the side menu (30 October).
  await nav(page,'Vue d’ensemble','Confort');await panel.getByRole('button',{name:'Salon',exact:true}).first().click();await panel.getByRole('heading',{name:'Salon',exact:true}).waitFor();checks++;
  await nav(page,'Pièces','Confort');await panel.getByRole('button',{name:'Cuisine',exact:true}).click();await panel.getByRole('heading',{name:'Cuisine',exact:true}).waitFor();assert.ok(page.url().includes('cuisine-demo/mesures'));checks++;
- for(const name of ['Mesures','Ouvertures','Chauffage','Équipements','La pièce','Apprentissage']){await panel.getByRole('tab',{name,exact:true}).click();await noOverflow(panel);}
+ for(const name of ['Mesures','Ouvertures','Chauffage','Équipements','La pièce']){await panel.getByRole('tab',{name,exact:true}).click();await noOverflow(panel);}
  await panel.getByRole('tab',{name:'La pièce',exact:true}).click();await panel.getByLabel('Nom',{exact:true}).fill('Cuisine brouillon');await nav(page,'Vue d’ensemble','Confort');await toRooms(panel);
  await nav(page,'Pièces','Confort');await panel.getByRole('button',{name:'Salon',exact:true}).click();await panel.getByRole('heading',{name:'Salon',exact:true}).waitFor();await panel.getByRole('tab',{name:'La pièce',exact:true}).click();assert.equal(await panel.getByLabel('Nom',{exact:true}).inputValue(),'Salon');checks++;
  await nav(page,'Vue d’ensemble','Confort');await nav(page,'Pièces','Confort');await panel.getByRole('button',{name:'Cuisine',exact:true}).click();await panel.getByRole('tab',{name:'La pièce',exact:true}).click();
  // A retained draft must not be overwritten by Configurer reopening its server copy.
  assert.equal(await panel.getByLabel('Nom',{exact:true}).inputValue(),'Cuisine brouillon');checks++;
- await panel.getByRole('tab',{name:'Mesures',exact:true}).click();await panel.getByRole('heading',{name:'Cuisine brouillon',exact:true}).waitFor();{const text=await panel.evaluate(e=>e.shadowRoot.querySelector('main').textContent);for(const name of ['CO₂','Particules fines','COV','Plage de confort','Aérer à partir de'])assert.ok(text.includes(name),name);}checks++;
- assert.equal(await panel.getByLabel('Aérer à partir de',{exact:true}).inputValue(),'1000');checks++;
- const help=panel.getByRole('button',{name:'Aide : Plage de confort',exact:true});await help.click();await panel.getByRole('tooltip').waitFor();await page.keyboard.press('Escape');await panel.getByRole('tooltip').waitFor({state:'hidden'});checks++;
+ await panel.getByRole('tab',{name:'Mesures',exact:true}).click();await panel.getByRole('heading',{name:'Cuisine brouillon',exact:true}).waitFor();{const text=await panel.evaluate(e=>e.shadowRoot.querySelector('main').textContent);for(const name of ['CO₂','Particules fines','COV','Le niveau de confort','Humidité au-dessus de'])assert.ok(text.includes(name),name);}checks++;
+ assert.equal(await panel.getByLabel('Humidité au-dessus de',{exact:true}).inputValue(),'60');checks++;
+ const help=panel.getByRole('button',{name:'Aide : Le niveau de confort',exact:true});await help.click();await panel.getByRole('tooltip').waitFor();await page.keyboard.press('Escape');await panel.getByRole('tooltip').waitFor({state:'hidden'});checks++;
  const initial=await page.evaluate(()=>JSON.stringify(state));if(out&&engine===chromium)await page.screenshot({path:out+'/production-air-dark-'+width+'.png',fullPage:true});await panel.getByRole('button',{name:'Enregistrer',exact:true}).waitFor();assert.equal(await page.evaluate(()=>JSON.stringify(state)),initial);checks++;
  await nav(page,'Réglages','Confort');await panel.getByRole('heading',{name:'Réglages',exact:true}).waitFor();await noOverflow(panel);
  if(withWeather){

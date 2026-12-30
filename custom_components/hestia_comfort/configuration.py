@@ -14,12 +14,12 @@ from .floors import floor_catalog, room_floor
 from .const import DOMAIN, OUTDOOR_AREAS, SOURCES
 from .engine.i18n import t
 from .discovery import OUTDOOR, candidate, catalog, overview, suggestions, voc_device_class
-from .engine.assessment import EXPOSURES, KINDS, Settings
+from .engine.settings import EXPOSURES, HEATER_KINDS, KINDS, Settings
 from .engine.ventilation import DEFAULT_MODE as VENTILATION_DEFAULT, MODES as VENTILATION_MODES
 from .air_references import AIR_DEFAULTS, AIR_REFERENCE_VERSION
 from .foyer import clean_foyer
 from . import home_sheet
-from .advisor.physics.heaters import KINDS as HEATER_BEHAVIOURS
+from .names import shown_name
 
 DATA_CONFIG = DOMAIN + "_configuration"
 
@@ -34,9 +34,6 @@ ROOM_CHOICES = {"uses": ("bedroom", "living", "kitchen", "bathroom", "office", "
                 "insulation": ("inside", "outside", "none"), "partitions": ("light", "heavy")}
 ROOM_NUMBERS = {"surface": (2, 200), "height": (1.8, 8)}
 SIDES = ("N", "E", "S", "O")
-# The kinds of heating (advisor/physics/heaters.py): convector, radiant panel, radiator with a core, floor, wood stove,
-# pellet stove, heat pump.
-HEATER_KINDS = HEATER_BEHAVIOURS
 FLOWS = {"purifier": (20, 1000), "ventilation_boost": (10, 600)}
 SWITCHABLE = ("versatile_thermostat", "adaptive_cover_pro", "cover_automatic", "cover_extender", "wled", "alarmo")
 # A coloured light that shows the advice (« Lumières »): for the whole home or room by room, one look per state of the banner.
@@ -97,8 +94,8 @@ class Configuration:
 
     def revision(self):
         values = [(e.entry_id, dict(e.data), dict(e.options)) for e in self.entries()]
-        # The answers to the learning questions, the alarm, the pollen allergy and the lights, set on their own, never block a room being edited.
-        home = {k: v for k, v in self.home.items() if k not in ("answers", "alarm", "pollen_allergy", "lights", "foyer", home_sheet.GIVEN, home_sheet.SIDES_GIVEN)}
+        # The answers of 3.x, who is notified, the alarm, the pollen allergy and the lights, set on their own, never block a room being edited.
+        home = {k: v for k, v in self.home.items() if k not in ("answers", "alarm", "pollen_allergy", "lights", "foyer", "notify", home_sheet.GIVEN, home_sheet.SIDES_GIVEN)}
         return hashlib.sha256(json.dumps([home, values], sort_keys=True, default=str).encode()).hexdigest()
 
     def home_sources(self):
@@ -125,7 +122,7 @@ class Configuration:
                             "volume": self.volume(e.entry_id)})
         areas = [{"area_id": a.id, "name": a.name, "floor_id": a.floor_id, "outdoor": a.name.strip().casefold() in OUTDOOR_AREAS}
                  for a in ar.async_get(self.hass).areas.values()]
-        return {"version": 1, "revision": self.revision(), "home": {"sources": self.home_sources(), "configured": bool(self.home.get("configured")), "acknowledged": self.home.get("acknowledged", []), "weather": self.home.get("weather"), "alarm": self.home.get("alarm"), "pollen_allergy": bool(self.home.get("pollen_allergy")), "analysis": bool(self.home.get("analysis")), "disabled": list(self.home.get("disabled") or []), "lights": self.home.get("lights") or {"mode": "home", "home": None, "rooms": {}}, "foyer": self.home.get("foyer") or {}, "sheet": home_sheet.sheet_house(self.hass), "sheet_rooms": home_sheet.sheet_rooms(self.hass)}, "hestia_weather": weather_link.status(self.hass), "integrations": {"atmofrance": bool(self.hass.config_entries.async_entries("atmofrance"))}, "rooms": entries, "floors": floor_catalog(self.hass), "areas": sorted(areas, key=lambda a: (a["name"].casefold() != "salon", a["name"].casefold()))}
+        return {"version": 1, "revision": self.revision(), "home": {"sources": self.home_sources(), "configured": bool(self.home.get("configured")), "acknowledged": self.home.get("acknowledged", []), "weather": self.home.get("weather"), "alarm": self.home.get("alarm"), "notify": list(self.home.get("notify") or []), "notify_choices": self.notify_choices(), "disabled": list(self.home.get("disabled") or []), "lights": self.home.get("lights") or {"mode": "home", "home": None, "rooms": {}}, "foyer": self.home.get("foyer") or {}, "sheet": home_sheet.sheet_house(self.hass), "sheet_rooms": home_sheet.sheet_rooms(self.hass)}, "hestia_weather": weather_link.status(self.hass), "integrations": {"atmofrance": bool(self.hass.config_entries.async_entries("atmofrance"))}, "rooms": entries, "floors": floor_catalog(self.hass), "areas": sorted(areas, key=lambda a: (a["name"].casefold() != "salon", a["name"].casefold()))}
 
     def discover(self, area_id=None, entry_id=None):
         if area_id and not ar.async_get(self.hass).async_get_area(area_id):
@@ -162,7 +159,7 @@ class Configuration:
         def signal(role):
             state = self.hass.states.get(roles[role]) if roles.get(role) else None
             available = state and state.state not in ("unknown", "unavailable")
-            return {"entity_id": roles[role], "name": state.name, "on": state.state == "on"} if available else None
+            return {"entity_id": roles[role], "name": shown_name(state, roles[role]), "on": state.state == "on"} if available else None
         known = cover_link.facts(self.hass, roles)
         return {"name": roles["name"], "driver": roles.get("driver", "adaptive_cover_pro"), "auto": roles.get("auto"), "override": roles.get("override"),
                 "signals": {role: signal(role) for role in ("enabled", "auto", "tracking", "detection", "override", "sun", "climate")},
@@ -511,12 +508,10 @@ class Configuration:
             remembered = self.ensure_acknowledged(warnings, acknowledged or [])
             if home:
                 updated = {**cleaned, "acknowledged": remembered, "configured": True, "revision": self.home["revision"] + 1,
-                           "answers": self.home.get("answers", {}), "alarm": self.home.get("alarm"),
+                           "alarm": self.home.get("alarm"),
                            "pollen_allergy": bool(self.home.get("pollen_allergy")), "lights": self.home.get("lights"),
                            # Set on its own page (set_foyer): saving the exterior never drops it.
-                           "foyer": self.home.get("foyer") or {},
-                           # Our analysis tools (set_analysis), off for everyone but the lab.
-                           "analysis": bool(self.home.get("analysis"))}
+                           "foyer": self.home.get("foyer") or {}, "notify": self.home.get("notify") or []}
                 await self.store.async_save(updated)
                 self.home = updated
                 for entry in self.entries():
@@ -574,26 +569,19 @@ class Configuration:
                     await self.hass.config_entries.async_reload(entry.entry_id)
             return self.snapshot()
 
-    async def set_pollen_allergy(self, value):
-        """Someone at home is allergic to pollens: on days of high pollens, airings are kept short and early. Off by default."""
-        if not isinstance(value, bool):
-            raise ValueError(t("Réglage d’allergie invalide."))
-        async with self.lock:
-            self.home = {**self.home, "pollen_allergy": value}
-            await self.store.async_save(self.home)
-            for entry in self.entries():
-                if entry.state.value == "loaded":
-                    await self.hass.config_entries.async_reload(entry.entry_id)
-            return self.snapshot()
+    def notify_choices(self):
+        """What can be told: the phones and the other notification services, then the notification entities."""
+        services = [{"id": f"notify.{name}", "name": name.removeprefix("mobile_app_").replace("_", " "), "phone": name.startswith("mobile_app_")}
+                    for name in self.hass.services.async_services_for_domain("notify") if name not in ("send_message", "persistent_notification")]
+        entities = [{"id": s.entity_id, "name": s.name, "phone": False} for s in self.hass.states.async_all("notify")]
+        return sorted([*services, *entities], key=lambda c: (not c["phone"], c["name"].casefold()))
 
-    async def set_analysis(self, value):
-        """Our analysis tools (PLAN-OPTIMISATION.md, point 16): the advisor's snapshots, its journal, the gestures followed
-        and the nightly reports, written for the Atelier. Off by default: the advice and the learning never read them, and
-        a HA Green writes on an eMMC memory. On at the lab. No room is reloaded: read at each step."""
-        if not isinstance(value, bool):
-            raise ValueError(t("Réglage invalide."))
+    async def set_notify(self, targets):
+        """« Qui est prévenu »: the notification services chosen; none by default. They change no advice: no room is reloaded."""
+        if any(not isinstance(x, str) or not x.startswith("notify.") for x in targets):
+            raise ValueError(t("Choisissez les personnes à prévenir dans la liste."))
         async with self.lock:
-            self.home = {**self.home, "analysis": value}
+            self.home = {**self.home, "notify": list(dict.fromkeys(targets))}
             await self.store.async_save(self.home)
         return self.snapshot()
 
@@ -603,12 +591,8 @@ class Configuration:
         async with self.lock:
             self.home = {**self.home, "foyer": foyer}
             await self.store.async_save(self.home)
-        # No room is reloaded: the advisor reads the household afresh at each step (room/advice.py `spec`, `Habits.of`) and
-        # the ressenti at each refresh. A reload re-registered the panel and the page started again a few seconds after
-        # each answer of « Vos habitudes » (Frank, 5 November).
-        from .advisor_home import DATA as ADVISOR
-        if (advisor := self.hass.data.get(ADVISOR)) is not None:
-            self.hass.async_create_task(advisor.tick(None))
+        # No room is reloaded: it reads the household afresh at each refresh. A reload re-registered the panel and the page
+        # started again a few seconds after each answer of « Vos habitudes » (Frank, 5 November).
         for entry in self.entries():
             if entry.state.value == "loaded" and hasattr(coordinator := getattr(entry, "runtime_data", None), "async_request_refresh"):
                 self.hass.async_create_task(coordinator.async_request_refresh())
@@ -623,12 +607,6 @@ class Configuration:
         if driver := self.hass.data.get("hestia_comfort_lights"):
             driver.refresh()
         return self.snapshot()
-
-    def pollen(self):
-        """Today's pollens of the linked Hestia Weather place, only when someone at home is allergic; None otherwise."""
-        if not self.home.get("pollen_allergy") or not self.weather():
-            return None
-        return weather_link.pollen(self.hass, self.weather())
 
     async def set_extension(self, key, enabled):
         """Uses a third-party integration or not, for every room: Alarmo found by itself or no alarm; the others listed when off."""
@@ -663,18 +641,6 @@ class Configuration:
         # Choosing the link is choosing its sensors: their roles need no second confirmation.
         _, warnings = self.validate(payload, home=True)
         return await self.save(payload, self.revision(), home=True, acknowledged=[w["key"] + ":" + w["entity_id"] for w in warnings])
-
-    async def answer(self, entry_id, key, value):
-        """Keeps the person's answer to a learning question (« yes », « no », « unknown »)."""
-        if value not in ("yes", "no", "unknown") or not isinstance(key, str) or not key:
-            raise ValueError(t("Réponse invalide."))
-        if not any(e.entry_id == entry_id for e in self.entries()):
-            raise ValueError(t("Cette pièce Hestia Confort n’existe plus."))
-        async with self.lock:
-            answers = {**(self.home.get("answers") or {})}
-            answers[entry_id] = {**answers.get(entry_id, {}), key: value}
-            self.home = {**self.home, "answers": answers}
-            await self.store.async_save(self.home)
 
     def links(self):
         """Each room's « open onto », by entry id. « Ma maison » first (socle 1.27): a room the sheet knows is open onto

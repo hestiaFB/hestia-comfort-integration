@@ -1,7 +1,4 @@
-"""Real HA adapter boundaries for blocks 7–9; no running household connection."""
-from datetime import timedelta
-from unittest.mock import patch
-from types import SimpleNamespace
+"""Discovery, configuration and readings of a room's optional sensors; no running household connection."""
 from test_ha_adapter import AdapterFixture
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import device_registry as dr
@@ -85,19 +82,13 @@ class EvolutionAdapterTests(AdapterFixture):
         self.assertFalse(apply_air_references(self.hass, self.entry))
         self.assertNotIn('voc_threshold', self.entry.options['evolution'])
         self.hass.states.async_set(item.entity_id, '144', {'state_class': 'measurement'})
-        # Without delay, so that the second reading is judged at once (engine/voc.py).
-        config = self.config(evolution={'voc_threshold': {'value': 150, 'unit': ''}, 'voc_delay_minutes': 0})
+        config = self.config(evolution={'voc_threshold': {'value': 150, 'unit': ''}})
         config['sources']['voc'] = item.entity_id
         cleaned, _ = self.service.validate(config)
         coordinator = self.coordinator(cleaned)
         view = await coordinator._async_update_data()
         self.assertEqual(view['observations']['voc']['value'], 144)
         self.assertIsNone(view['observations']['voc']['unit'])
-        self.assertEqual(view['assessment']['features']['air']['voc_status'], 'ok')
-        self.hass.states.async_set(item.entity_id, '180', {'state_class': 'measurement'})
-        view = await coordinator._async_update_data()
-        self.assertEqual(view['assessment']['features']['air']['voc_status'], 'high')
-        self.assertIn('air', view['assessment']['needs'])
 
     async def test_a_voc_name_or_unrelated_mqtt_id_does_not_prove_an_index(self):
         coordinator = self.coordinator()
@@ -164,100 +155,6 @@ class EvolutionAdapterTests(AdapterFixture):
         self.assertEqual(cleaned['openings']['binary_sensor.w']['shutter'], 'manual')
         self.assertNotIn('cover_entity', cleaned['openings']['binary_sensor.w'])
 
-    async def test_readings_and_duration_context(self):
-        coord = self.coordinator()
-        calls = []
-        def capture(*args, **kwargs):
-            calls.append((args, kwargs)); return SimpleNamespace(to_dict=lambda: {})
-        with patch('custom_components.hestia_comfort.coordinator.assess', side_effect=capture):
-            data = await coord._async_update_data()
-        obs = data['observations']
-        self.assertEqual(obs['pm25']['value'], 30)
-        self.assertEqual(obs['voc']['unit'], 'ppb')
-        self.assertEqual(obs['presence:binary_sensor.motion']['detail'], 'motion')
-        self.assertEqual(obs['cover:binary_sensor.w']['value'], 0)
-        self.assertEqual(obs['purifier_speed']['value'], 40)
-        self.assertIsNone(calls[-1][1]['context']['opening_minutes']['binary_sensor.w'])
-
-    async def test_transition_timers_never_use_reported_time_or_recovery(self):
-        coord = self.coordinator()
-        async def event(eid, value, old_value):
-            self.hass.states.async_set(eid, value, dict(self.hass.states.get(eid).attributes))
-            await coord._changed(SimpleNamespace(data={'entity_id': eid, 'old_state': SimpleNamespace(state=old_value), 'new_state': self.hass.states.get(eid)}))
-        with patch.object(coord, 'async_request_refresh'), patch('custom_components.hestia_comfort.coordinator.dt_util.utcnow', return_value=self.now):
-            await event('binary_sensor.w', 'on', 'off')
-            await event('binary_sensor.occupied', 'off', 'on')
-            await event('binary_sensor.motion', 'off', 'on')
-        with patch('custom_components.hestia_comfort.coordinator.dt_util.utcnow', return_value=self.now + timedelta(minutes=12)):
-            context = coord._context(self.now + timedelta(minutes=12), {})
-        self.assertEqual(context['opening_minutes']['binary_sensor.w'], 12)
-        # Read from Home Assistant's own last change (right after a restart too): to the second.
-        self.assertAlmostEqual(context['presence_off_minutes']['binary_sensor.occupied'], 12, delta=0.02)
-        self.assertIsNone(context['presence_off_minutes']['binary_sensor.motion'])
-        with patch.object(coord, 'async_request_refresh'):
-            await event('binary_sensor.w', 'unavailable', 'on')
-            await event('binary_sensor.w', 'on', 'unavailable')
-        self.assertIsNone(coord._context(self.now, {})['opening_minutes']['binary_sensor.w'])
-
-    async def test_histories_are_bounded_and_only_usable(self):
-        coord = self.coordinator()
-        from custom_components.hestia_comfort.engine.sources import Reading
-        for index in range(800):
-            coord._context(self.now + timedelta(seconds=index * 30), {'indoor_temperature': Reading(25, 'valid', received_at=(self.now + timedelta(seconds=index * 30)).isoformat())})
-        self.assertLessEqual(len(coord._context(self.now + timedelta(seconds=800 * 30), {})['temperature_history']), 360)
-
-    async def test_startup_history_does_not_backdate_coverage(self):
-        coord = self.coordinator()
-        from custom_components.hestia_comfort.engine.sources import Reading
-        previous = (self.now - timedelta(minutes=20)).isoformat()
-        context = coord._context(self.now, {'indoor_temperature': Reading(25, 'valid', received_at=previous)})
-        self.assertEqual(context['temperature_history'], [(self.now.isoformat(), 25)])
-        context = coord._context(self.now + timedelta(minutes=2), {'indoor_temperature': Reading(25, 'valid', received_at=previous)})
-        self.assertEqual(len(context['temperature_history']), 1)
-
-    async def test_metadata_callbacks_are_observed_and_the_sun_read(self):
-        from homeassistant.config_entries import ConfigEntryState
-        coord = self.coordinator()
-        self.entry._async_set_state(self.hass, ConfigEntryState.SETUP_IN_PROGRESS, None)
-        with patch('custom_components.hestia_comfort.coordinator.async_track_state_change_event', return_value=lambda: None) as track:
-            await coord.async_start()
-        ids = track.call_args.args[1]
-        for eid in ('cover.shutter', 'switch.override', 'binary_sensor.occupied', 'binary_sensor.motion', 'fan.purifier'):
-            self.assertIn(eid, ids)
-        # The sun is read at each refresh (the minute tick): its own changes would only add refreshes.
-        self.assertNotIn('sun.sun', ids)
-        await self.entry._async_process_on_unload(self.hass)
-        await coord.async_shutdown()
-
-    async def test_a_room_unloaded_leaves_no_listener_nor_timer(self):
-        """Reloaded at every settings change: nothing of the old room may keep running beside the new one."""
-        from homeassistant.config_entries import ConfigEntryState
-        before = dict(self.hass.bus.async_listeners())
-        coord = self.coordinator()
-        self.entry._async_set_state(self.hass, ConfigEntryState.SETUP_IN_PROGRESS, None)
-        await coord.async_start()
-        # A measure that moves (a grouped refresh waiting) and a window shut (its bounce timer).
-        self.hass.states.async_set('sensor.t', '26', {'device_class': 'temperature', 'unit_of_measurement': '°C'})
-        self.hass.states.async_set('binary_sensor.w', 'on', {'device_class': 'window'})
-        await self.hass.async_block_till_done()
-        self.hass.states.async_set('binary_sensor.w', 'off', {'device_class': 'window'})
-        await self.hass.async_block_till_done()
-        self.assertTrue(coord.stop_listeners)
-        # An airing just recorded, its write still waiting: written at unload, read back by the room reloaded.
-        record = {"start": self.now.isoformat(), "end": (self.now + timedelta(minutes=10)).isoformat(), "measure": "humidity"}
-        coord._remember(record, self.now)
-        await self.entry._async_process_on_unload(self.hass)
-        await coord.async_shutdown()
-        # Home Assistant's Store lets go of its final-write listener when its own short timer fires, write done.
-        after = {k: v for k, v in self.hass.bus.async_listeners().items() if k != "homeassistant_final_write"}
-        self.assertEqual(after, {k: v for k, v in before.items() if k != "homeassistant_final_write"})
-        self.assertFalse(coord._feedback_unsaved)
-        self.assertEqual(len(coord.feedback), 1)
-        self.assertEqual((await coord._feedback_store.async_load())["records"], coord.feedback)
-        self.assertFalse(coord.stop_listeners)
-        self.assertIsNone(coord._measure_refresh._timer_task)
-        self.assertIsNone(coord._unsub_refresh)
-
     async def test_health_handles_lost_optional_sources(self):
         from custom_components.hestia_comfort.health import facts, report
         from custom_components.hestia_comfort.configuration import DATA_CONFIG
@@ -290,45 +187,10 @@ class EvolutionAdapterTests(AdapterFixture):
         with self.assertRaises(ValueError): self.service.ensure_acknowledged(warnings, [])
         self.service.ensure_acknowledged(warnings, sorted(keys))
 
-    async def test_unitless_index_threshold_is_explicit_and_cannot_follow_concentration(self):
-        self.register('sensor.voc', 'volatile_organic_compounds_index', value='200')
-        config = self.config(evolution={'voc_threshold': {'value': 100, 'unit': ''}})
-        cleaned, _ = self.service.validate(config)
-        self.assertEqual(cleaned['evolution']['voc_threshold']['unit'], '')
-        coordinator = self.coordinator(cleaned)
-        assessment = (await coordinator._async_update_data())['assessment']
-        self.assertEqual(assessment['features']['air']['voc_status'], 'high')
-        # The same unitless threshold must not apply when the entity changes nature.
-        self.register('sensor.voc', 'volatile_organic_compounds_parts', 'ppb', '200')
-        with self.assertRaises(ValueError): self.service.validate(config)
-        assessment = (await coordinator._async_update_data())['assessment']
-        self.assertEqual(assessment['features']['air']['voc_status'], 'uninterpreted')
-
-    async def test_on_off_purifier_without_speed_does_not_make_room_partial(self):
-        self.hass.states.async_set('sensor.t', '21', {'device_class': 'temperature', 'unit_of_measurement': '°C'})
-        base = self.config(sources={'indoor_temperature': 'sensor.t', 'outdoor_temperature': 'sensor.outside', 'rain': 'binary_sensor.rain', 'pollution': 'binary_sensor.pollution', 'purifier': 'fan.purifier'}, windows=[], openings={}, presence=[])
-        coordinator = self.coordinator(base)
-        for state in ('on', 'off'):
-            self.hass.states.async_set('fan.purifier', state, {})
-            data = await coordinator._async_update_data()
-            self.assertNotIn('purifier_speed', data['observations'])
-            self.assertIsNone(data['assessment']['features']['air']['purifier']['speed'])
-            self.assertFalse(data['assessment']['partial'])
-        self.hass.states.async_set('fan.purifier', 'unavailable')
-        data = await coordinator._async_update_data()
-        self.assertIn('purifier', data['assessment']['missing'])
-
-    async def test_cover_state_without_position_does_not_make_room_partial(self):
-        self.hass.states.async_set('sensor.t', '21', {'device_class': 'temperature', 'unit_of_measurement': '°C'})
-        base = self.config(sources={'indoor_temperature': 'sensor.t', 'outdoor_temperature': 'sensor.outside', 'rain': 'binary_sensor.rain', 'pollution': 'binary_sensor.pollution'}, presence=[], openings={'binary_sensor.w': {'shutter': 'connected', 'cover_entity': 'cover.shutter'}})
-        coordinator = self.coordinator(base)
-        for state in ('open', 'closed'):
-            self.hass.states.async_set('cover.shutter', state, {})
-            data = await coordinator._async_update_data()
-            self.assertNotIn('cover:binary_sensor.w', data['observations'])
-            self.assertEqual(data['observations']['cover_state:binary_sensor.w']['value'], state)
-            self.assertIsNone(data['assessment']['features']['shutters'][0]['position'])
-            self.assertFalse(data['assessment']['partial'])
-        self.hass.states.async_set('cover.shutter', 'unavailable')
-        data = await coordinator._async_update_data()
-        self.assertIn('cover_state:binary_sensor.w', data['assessment']['missing'])
+    async def test_the_readings_the_level_needs_are_normalized(self):
+        view = await self.coordinator()._async_update_data()
+        self.assertEqual(view['observations']['pm25']['value'], 30)
+        self.assertEqual(view['observations']['voc']['unit'], 'ppb')
+        self.assertTrue(view['observations']['purifier']['value'])
+        # Fine particles count only once they lasted: a first reading is not « de la fumée ».
+        self.assertEqual(view['level']['level'], 0)

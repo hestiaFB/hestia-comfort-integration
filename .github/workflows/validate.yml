@@ -52,14 +52,10 @@ jobs:
       - run: npm run validate
         working-directory: card
       - run: git diff --exit-code -- custom_components/hestia_comfort/frontend/hestia-comfort-card.js
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-      - run: npm run audit
-        working-directory: card
-      # The entities say what the card says: the Python verdict against the card's own banner.
-      - run: python -m unittest tests.test_verdict_parity
       - run: npx playwright install --with-deps chromium firefox
+        working-directory: card
+      # Every shape of the card drawn over invented rooms: an error or a line too wide stops here.
+      - run: npm run preview
         working-directory: card
       - run: npm run test:loading
         working-directory: card

@@ -53,13 +53,11 @@ def _without_time(found):
 
 
 def fingerprint(hass, entry_id):
-    """What a room reads of Hestia Weather: its outlook, season, air and pollens, without the time of the calculation that
-    rain, air and pollens carry. A Hestia Weather update recomputes the rooms only when it changed (PLAN-OPTIMISATION.md,
-    point 3): it updates every minute, mostly for its wind and pressure, which no room reads."""
-    seen = outlook(hass, entry_id)
-    if "rain" in seen:
-        seen = {**seen, "rain": _without_time(seen["rain"])}
-    return (seen, season(hass, entry_id), _without_time(air(hass, entry_id)), _without_time(pollen(hass, entry_id)))
+    """What a room reads through Hestia Weather's interface: its air, without the time of the calculation, and what it
+    retains instead of its station. The rest comes from its entities. A Hestia Weather update recomputes the rooms only
+    when this changed: it updates every minute."""
+    trust = station_trust(hass, entry_id)
+    return (_without_time(air(hass, entry_id)), retained(trust, "temperature"), retained(trust, "wind"))
 
 
 def entity(hass, entry_id, key):
@@ -96,16 +94,6 @@ def air(hass, entry_id):
     if not link or not entry_id or not hasattr(link, "air"):
         return None
     return link.air(entry_id)
-
-
-def pollen(hass, entry_id):
-    """Today's pollens from the source chosen in Hestia Weather: `level` 0 none to 4 very high, whatever the source, `high`
-    from 3, `main` the species that weighs most; None when not linked, without a pollen source, or before Hestia Weather
-    gives api.pollen()."""
-    link = api(hass)
-    if not link or not entry_id or not hasattr(link, "pollen"):
-        return None
-    return link.pollen(entry_id)
 
 
 def season(hass, entry_id):
@@ -158,35 +146,3 @@ def retained(trust, key):
         return None
     value = _finite(row.get("value"))
     return None if value is None else (value, row.get("now"), row.get("why"))
-
-
-def gauge_sheltered(trust):
-    """The rain gauge stands under a tree or an overhang (`rain.level` « handled »): no drop measured does not say the
-    rain announced is wrong."""
-    row = (trust or {}).get("rain")
-    return isinstance(row, dict) and row.get("level") == "handled"
-
-
-def _number(hass, entity_id):
-    state = hass.states.get(entity_id) if entity_id else None
-    try:
-        return float(state.state) if state else None
-    except (TypeError, ValueError):
-        return None
-
-
-def outlook(hass, entry_id):
-    """Hestia Weather's view of what is coming, for the engine. Unknown stays None."""
-    link = api(hass)
-    if not link or not entry_id:
-        return {}
-    storm = hass.states.get(entity(hass, entry_id, "orage") or "")
-    vigilance = hass.states.get(entity(hass, entry_id, "vigilance") or "")
-    station = link.station(entry_id)
-    return {"station": tuple(sorted(station["sensors"])) if station else (),"storm": {"on": True, "off": False}.get(storm.state) if storm else None,
-            "vigilance": VIGILANCE.get(vigilance.state) if vigilance else None,
-            # Hestia Weather 2.6.1 gives the next rain to the minute; before it, `next_rain` was an hourly slot index.
-            "rain": link.rain(entry_id) if hasattr(link, "rain") else None,
-            "rain_in_hours": None if hasattr(link, "rain") else _number(hass, entity(hass, entry_id, "next_rain")),
-            "tomorrow_max": _number(hass, entity(hass, entry_id, "maximale_demain")),
-            "hours": link.hourly(entry_id)}

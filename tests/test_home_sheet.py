@@ -144,6 +144,32 @@ class OpenRoomsFromTheSheet(HomeSheetTests.__base__):
         await home_sheet.async_follow(self.hass, {}, self.configuration)
         self.assertIsNone(next(r for r in (await socle.async_home(self.hass))["rooms"] if r["name"] == "Cuisine")["open_to"])
 
+    async def test_a_kitchen_without_radiator_does_not_cool_its_living_room(self):
+        # The living room opens onto the kitchen: on the sheet, it takes the kitchen's heating.
+        kitchen = self.linked("Cuisine", self.kitchen, heated=False)
+        living = self.linked("Séjour", self.living, open_to=[kitchen.entry_id])
+        await home_sheet.async_follow(self.hass, {}, self.configuration)
+        self.assertIsNot(living.options["heated"], False)
+        # The kitchen shares that air: it is judged as heated too.
+        self.assertIs(kitchen.options["heated"], True)
+
+    async def test_a_space_wrongly_not_heated_is_mended_once(self):
+        kitchen = self.linked("Cuisine", self.kitchen, heated=False)
+        living = self.linked("Séjour", self.living, heated=False)
+        self.hass.config_entries.async_update_entry(living, options={**living.options, "sources": {"heating": "climate.sejour"}})
+        await socle.async_set_room(self.hass, self.living, {"open_to": self.kitchen})
+        await socle.async_set_room(self.hass, self.kitchen, {"heated": False})
+        self.configuration.home = {**self.configuration.home, home_sheet.GIVEN: True}
+        await home_sheet.async_follow(self.hass, {}, self.configuration)
+        self.assertIs(living.options["heated"], True)
+        self.assertIs(kitchen.options["heated"], True)
+        # Said again by the person, it stays.
+        await socle.async_set_room(self.hass, self.kitchen, {"heated": False})
+        self.hass.data.pop(home_sheet.FOLLOWING)
+        await home_sheet.async_follow(self.hass, {}, self.configuration)
+        await self.hass.async_block_till_done()
+        self.assertIs(living.options["heated"], False)
+
     async def test_a_room_the_sheet_does_not_know_keeps_confort_s_link(self):
         living = self.linked("Séjour", self.living)
         hall = self.linked("Entrée", None, open_to=[living.entry_id])

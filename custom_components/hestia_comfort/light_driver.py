@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from .engine import light_plan
 from .entities import partner_coordinators, units
+from .names import shown_name
 from .websocket import loaded_entries
 
 _LOGGER = logging.getLogger(__name__)
@@ -32,6 +33,8 @@ class LightDriver:
         self.kept, self.decided, self.silenced, self.mains = {}, {}, {}, {}
         # By WLED segment whose speed Hestia-FB changed: its speed entity and the speed it had.
         self.speeds = {}
+        # By light: when Hestia-FB last sent it an order. Until the light answers, its state is still the old one.
+        self.sent = {}
         # How the lights were before Hestia-FB, kept across restarts: forgotten, a light left orange by a gesture before a
         # restart could never be put back (27 November, the LED stayed orange with the whole house calm).
         self.store, self.saved = Store(hass, 1, STORE), None
@@ -111,6 +114,9 @@ class LightDriver:
         hour, home = dt_util.now().hour, self.someone_home()
         for rule in rules:
             entity_id = rule["entity_id"]
+            # An advice colour remembered as « before » (left by the race below, before 3.5.0b5) is not how the light was.
+            if entity_id in self.kept and light_plan.wears_advice(rule, self.kept[entity_id]):
+                self.kept[entity_id] = {"on": False}
             state = self.hass.states.get(entity_id)
             if state is None or state.state in ("unavailable", "unknown"):
                 continue
@@ -119,7 +125,10 @@ class LightDriver:
             ours = entity_id in self.kept
             # A light the person turns on while a gesture waits takes its colour then: its own on/off counts until Hestia-FB changes it.
             decision = (*decision, None if ours else state.state == "on")
-            if ours and self.decided.get(entity_id, (None,))[0] == "on" and state.state == "off":
+            # Off since Hestia-FB's last order, not merely not answered yet: a light woken for a gesture still reads off
+            # for a moment, and taking that for a hand switch-off forgot how it was before (23 December).
+            if (ours and self.decided.get(entity_id, (None,))[0] == "on" and state.state == "off"
+                    and state.last_changed > self.sent.get(entity_id, state.last_changed)):
                 # Switched off by hand while Hestia-FB had changed it: the person's choice, kept until the advice changes.
                 self.kept.pop(entity_id, None)
                 self.silenced[entity_id] = key
@@ -137,7 +146,7 @@ class LightDriver:
                 self._send_restore(entity_id)
                 continue
             if not ours:
-                self.kept[entity_id] = light_plan.snapshot(state.state, state.attributes)
+                self.kept[entity_id] = light_plan.before(rule, state.state, state.attributes)
             if action[0] == "off":
                 self._call("turn_off", entity_id, {})
             else:
@@ -203,6 +212,7 @@ class LightDriver:
                     self._call(service, main, data)
 
     def _call(self, service, entity_id, data):
+        self.sent[entity_id] = dt_util.utcnow()
         self.hass.async_create_task(self.hass.services.async_call("light", service, {"entity_id": entity_id, **data}, blocking=False))
 
 
@@ -245,7 +255,7 @@ def _automations(hass, entity_id):
         found = automations_with_entity(hass, entity_id)
     except Exception:  # noqa: BLE001 — no automation integration: nothing to warn about.
         return []
-    return sorted(str(s.attributes.get("friendly_name") or a) for a in found if (s := hass.states.get(a)) is not None and s.state == "on")
+    return sorted(shown_name(s, a) for a in found if (s := hass.states.get(a)) is not None and s.state == "on")
 
 
 def light_info(hass, entity_id):

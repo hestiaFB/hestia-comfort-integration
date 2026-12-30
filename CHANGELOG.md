@@ -1,3 +1,47 @@
+## 4.0.0b1 — Confort repart de zéro
+
+**Un nouveau moteur, de nouvelles cartes, et bien moins de messages.**
+**Chaque pièce a un vrai niveau de confort, tiré de ses mesures. Confort ne parle que quand un geste compte.**
+**Première bêta : l'hiver, les alertes et les nuits. La chaleur de l'été viendra dans une bêta suivante.**
+
+### Avant de mettre à jour
+
+- Choisissez **Qui est prévenu** dans **Confort → Réglages** : personne ne l'est par défaut.
+- Si une automatisation envoie déjà l'événement `hestia_comfort_conseil` sur un téléphone, n'ajoutez pas ce téléphone : il aurait deux fois le message.
+- L'entité « Apprentissage », les prévisions et les gestes `later`, `heat`, `covers` et `ventilation` disparaissent : revoyez les automatisations qui les lisent.
+- Vos anciens réglages sont gardés mais ne servent plus. Revenir à la version 3 les retrouve.
+
+### 🚀 Nouveautés
+
+- Un niveau de confort par pièce : le pire de la température et de l'air (#117)
+- « Personne » à côté du niveau d'une pièce vide (#117)
+- L'humidité a son échelle, et compte quand elle dure deux heures (#117)
+- Une note de A à E pour chaque nuit et chaque semaine, avec sa cause (#117)
+- Un seul conseil à la fois : pluie, rafales, fenêtre oubliée, air chargé, fumée, puis « Vous pouvez refermer » (#117)
+- « Aérez » tient compte du vent et de la pluie (#117)
+- Une grosse fumée est dite au bout de 4 minutes au lieu de 20 (#117)
+- « Qui est prévenu » : Confort écrit lui-même aux téléphones choisis, rarement (#117)
+- « C'est voulu » : Confort n'en parle plus de la journée (#117)
+- Cartes refaites : le conseil en grand et en couleur, l'air en anneaux, des parties qui se replient (#117)
+- Carte complète du logement : l'horloge de la journée à gauche, le conseil à droite (#117)
+- Un appui sur une mesure ouvre son historique (#117)
+- Couleurs normales ou tamisées, au choix sur chaque carte (#117)
+- Température du logement au choix : dehors, moyenne de la maison ou des pièces chauffées (#117)
+- Réglages bien plus courts, plus de seuil à régler pièce par pièce (#117)
+- Deux entités par pièce : « Niveau de confort » et « Note de la nuit » (#117)
+- Retirés : l'apprentissage, les prévisions, « À essayer », les alertes d'humidité et de COV (#117)
+
+### 🐛 Corrections
+
+- Un air très chargé est toujours dit (#117)
+- Un garage ou une pièce non chauffée n'est plus jugé sur son froid (#117)
+- Un salon ouvert sur une cuisine sans radiateur compte de nouveau comme chauffé (#117)
+- Le niveau ne saute plus à chaque redémarrage ni quand un capteur se tait un moment (#117)
+- La lumière ne clignote plus en orange la nuit sans alerte (#115)
+- « Fermée depuis » donne la vraie heure après un redémarrage (#117)
+
+Moteur de conseil 4.0.0, en bêta : [CHANGELOG-MOTEUR.md](CHANGELOG-MOTEUR.md), limites dans [les repères](docs/SEUILS.md).
+
 ## 3.5.0b4 — Un choix Jour, Semaine, Mois dans chaque section
 
 ### 🚀 Nouveautés

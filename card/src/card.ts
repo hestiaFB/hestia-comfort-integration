@@ -1,205 +1,180 @@
-import {html, LitElement, unsafeCSS, nothing, type PropertyValues} from 'lit';
+import {html,LitElement,unsafeCSS,nothing,type PropertyValues,type TemplateResult} from 'lit';
 import {property,state} from 'lit/decorators.js';
-import style from './ui/charter.css';
 import charte from './ui/hestia-charte.css';
-import roomStyle from './ui/room.css';
-import sceneStyle from './ui/scene.css';
-import traitStyle from './ui/trait.css';
-import {watchOffscreen} from './ui/offscreen';
-import {cleanConfig,isHome,homeConfig,type Config,type View,type HomeAssistant,type HomeConfig} from './types';
+import crest from './ui/crest.css';
+import style from './ui/cards.css';
+import clock from './ui/clock.css';
 import {icon} from './ui/icons';
-import {roomCard,asking,type CardState} from './views/room';
 import {LiveView} from './live';
+import {followHome,absent,type Room} from './home-feed';
 import {hassMatters} from './hass-change';
 import {setLanguage,guessLanguage,t,fr} from './i18n';
+import {cleanConfig,isHome,pressOf,PROBLEMS,type Advice,type Config,type Home,type HomeAssistant,type Input,type View} from './types';
+import {lookOf,plain} from './look';
+import * as cards from './cards';
 import './editor';
 import './review-card';
-import './home';
 
-// Manrope, the cards' font (the « Trait » style): declared once in the page, as the hub does, from the integration's files.
+// Manrope, the cards' font: declared once in the page, as the hub does, from the integration's files.
 if(!document.getElementById('hestia-hub-fonts')){const style=document.createElement('style');style.id='hestia-hub-fonts';
-  // woff2: four times lighter than the TTF (PLAN-OPTIMISATION.md, point 15).
   style.textContent=[400,500,600,700].map(w=>`@font-face{font-family:Manrope;src:url('/hestia_comfort-assets/manrope-${w}.woff2') format('woff2');font-weight:${w};font-display:swap}`).join('');document.head.append(style);}
 // Its light weights, for the large thin figures: the variable font, apart from the hub's, which has none of them.
 if(!document.getElementById('hestia-light-fonts')){const style=document.createElement('style');style.id='hestia-light-fonts';
   style.textContent="@font-face{font-family:Manrope;src:url('/hestia_comfort-assets/manrope-variable.woff2') format('woff2');font-weight:200 300;font-display:swap}";document.head.append(style);}
-let instances=0;
-const problems:Record<string,[string,string]>={
-  choose_entry:[fr('Choisissez une pièce'),fr('Plusieurs pièces Hestia Comfort sont configurées. Choisissez celle de cette carte dans ses réglages.')],
-  not_configured:[fr('Ajoutez Hestia Comfort'),fr('Ouvrez Hestia Confort dans la barre latérale pour configurer votre première pièce après installation de l’intégration.')],
-  not_found:[fr('Pièce introuvable'),fr('Cette pièce a été supprimée ou n’est pas chargée. Choisissez une autre pièce dans les réglages de la carte.')],
-  unknown_command:[fr('Installez la version compatible de l’intégration'),fr('La carte nécessite l’intégration Hestia Comfort avec la vue v1. Installez ou mettez à jour les deux fichiers ensemble, puis redémarrez Home Assistant.')],
-  version:[fr('Vue incompatible'),fr('La réponse reçue ne correspond pas à cette carte. Mettez à jour la carte et l’intégration ensemble.')],
-  stale:[fr('Le conseil n’est plus actuel'),fr('Le lien n’a pas fourni de résultat récent. Les anciennes mesures sont retirées jusqu’au retour des mises à jour.')],
-  unavailable:[fr('Calcul indisponible'),fr('Le moteur n’a pas de résultat utilisable. Vérifiez l’intégration et ses journaux.')],
-  reload:[fr('La pièce se recharge'),fr('Les réglages ont changé. Le conseil reviendra après reconnexion.')],
-  connection:[fr('Connexion indisponible'),fr('Le conseil est retiré. La carte réessaie automatiquement ; vérifiez la connexion et les journaux de l’intégration.')],
-};
+
+/** The one card of Hestia Confort: the whole home or a room, in the shape chosen (types.ts FORMATS). */
 export class HestiaComfortCard extends LitElement {
-  static styles=[unsafeCSS(style),unsafeCSS(charte),unsafeCSS(roomStyle),unsafeCSS(sceneStyle),unsafeCSS(traitStyle)];
+  static styles=[unsafeCSS(charte),unsafeCSS(crest),unsafeCSS(style),unsafeCSS(clock)];
   @property({attribute:false}) hass?:HomeAssistant;
-  /** Stops watching whether the card is in view (its animations pause out of view). */
-  private unwatch?:()=>void;
-  @state() private config?:Config;
-  @state() private view?:View;
-  /** The rooms sharing this room's air: one card shows them all. */
-  @state() private partnerViews:Record<string,View>={};
-  private partners=new Map<string,LiveView>();
-  @state() private problem?:string;
-  @state() private open:Record<string,boolean>={};
-  @state() private dialogOpen=false;
   /** Set by Home Assistant in the card editor's preview and while the dashboard is edited. */
   @property({type:Boolean}) preview=false;
   @property({type:Boolean}) editMode=false;
-  private uid=`nc-${++instances}`;
-  private openingControl?:HTMLElement;
-  private live=new LiveView(v=>{this.view=v;this.problem=undefined;this.follow(v);},code=>{this.problem=code;},()=>{this.view=undefined;this.closeFull();});
-  /** Listen to the rooms of this room's volume; a partner that fails only drops out of the card. */
-  private follow(v:View){
-    const want=new Set((v.volume??[]).map(p=>p.entry_id));
-    for(const [id,live] of this.partners)if(!want.has(id)){live.stop();this.partners.delete(id);const {[id]:_,...rest}=this.partnerViews;this.partnerViews=rest;}
-    if(!this.hass?.connection)return;
-    for(const id of want)if(!this.partners.has(id)){
-      const live=new LiveView(p=>{this.partnerViews={...this.partnerViews,[id]:p};},()=>{},()=>{const {[id]:_,...rest}=this.partnerViews;this.partnerViews=rest;});
-      this.partners.set(id,live);live.start(this.hass.connection,id);
-    }
-  }
-  private stopPartners(){for(const live of this.partners.values())live.stop();this.partners.clear();this.partnerViews={};}
-  /** The home's formats (21 December, « une seule carte Hestia Confort »): the home card inside this one, as it is. */
-  private homeEl?:HTMLElement&{setConfig(c:HomeConfig):void;hass?:HomeAssistant;preview:boolean;editMode:boolean;getCardSize?():number};
-  setConfig(input:Config) {
-    const next=cleanConfig(input),old=this.config;
-    if(isHome(next.format)){this.live.stop();this.stopPartners();this.view=undefined;this.problem=undefined;this.closeFull();
-      this.homeEl??=document.createElement('hestia-comfort-home-card') as NonNullable<typeof this.homeEl>;
-      this.homeEl.setConfig(homeConfig(next));this.config=next;return;}
-    if(old?.entry_id!==next.entry_id){this.live.stop();this.stopPartners();this.view=undefined;this.problem=undefined;this.closeFull();this.open={};}
+  @state() private config?:Config;
+  @state() private view?:View;
+  @state() private rooms:Room[]=[];
+  @state() private home?:Home;
+  @state() private problem?:string;
+  /** The room shown over the page, or « home ». */
+  @state() private shown?:string;
+  @state() private unfolded=false;
+  /** The parts folded or opened by hand, kept while the page lives: the card's own, then the ones of the window over it. */
+  @state() private folds:Record<string,boolean>={};
+  @state() private overFolds:Record<string,boolean>={};
+  /** A tile shown with its parts. */
+  @state() private wide=false;
+  /** The hour picked on the home's clock. */
+  @state() private hour:number|null=null;
+  @state() private hovered:number|null=null;
+  /** The advice just answered « C'est voulu », until the next one comes. */
+  @state() private noted:string|null=null;
+  private live=new LiveView(v=>{this.view=v;this.problem=undefined;},code=>{this.problem=code;},()=>{this.view=undefined;});
+  private leave?:()=>void;
+  private followed?:string;
+  private opener?:HTMLElement|null;
+  private timer?:ReturnType<typeof setTimeout>;
+  private held=false;
+
+  setConfig(input:Input){
+    const next=cleanConfig(input),key=this.feed(next);
+    if(this.config&&this.feed(this.config)!==key){this.stop();this.view=undefined;this.home=undefined;this.rooms=[];this.problem=undefined;}
     this.config=next;
   }
+  /** What the card listens to: the whole home, or one room. */
+  private feed=(c:Config)=>isHome(c.format,c.entry_id)?'home':'room:'+(c.entry_id??'');
   static getConfigElement(){return document.createElement('hestia-comfort-card-editor');}
-  static getStubConfig():Config{return {type:'custom:hestia-comfort-card',format:'home'};}
-  getCardSize(){const f=this.config?.format;if(isHome(f))return this.homeEl?.getCardSize?.()??6;return f==='mini'?1:f==='alert'?2:f==='full'?10:f==='measures'?6:f==='horizon'||f==='temperature'?4:3;}
-  getGridOptions(){const f=this.config?.format;if(isHome(f))return {columns:12,rows:'auto',min_columns:6};return {columns:f==='full'?'full':['humidity','air','openings','heating','devices'].includes(f??'')?6:12,rows:'auto',min_columns:f&&['humidity','air','openings','heating','devices'].includes(f)?3:6};}
-  connectedCallback(){super.connectedCallback();this.connect();this.unwatch=watchOffscreen(this);
-    // « Laissez ouvert encore 4 min » counts down between two steps of the 3.0 advisor: redrawn every half minute.
-    clearInterval(this.ticking);this.ticking=setInterval(()=>{if(this.view?.advice3?.refermer_a||this.advisorState()?.attributes.refermer_a)this.requestUpdate();},30000);}
-  disconnectedCallback(){super.disconnectedCallback();this.unwatch?.();clearInterval(this.ticking);this.live.stop();this.stopPartners();this.closeFull();}
-  /** The 3.0 advisor's decision (HA de test, the bridge of 1 November): redrawn when it changes, like the room's own view. */
-  @state() private said?:string;
-  private ticking?:ReturnType<typeof setInterval>;
-  private advisorState(){const id=this.config?.conseil;return id?this.hass?.states?.[id]:undefined;}
-  private withAdvisor(v:View):View{
-    // The 3.0 advisor of the integration (advisor_home.py): its decision comes with the room's view.
-    if(v.advice3){
-      const a=v.advice3,entry=v.entry_id;
-      const send=this.hass?.connection?.sendMessagePromise?(kind:string)=>{this.said='Envoi…';
-        this.hass!.connection.sendMessagePromise!<{jusqu_a?:string|null}>({type:'hestia_comfort/advice_opinion',entry_id:entry,avis:kind})
-          .then(r=>{this.said=r?.jusqu_a?`Noté : pas avant ${r.jusqu_a}.`:'Merci, c’est noté.';})
-          .catch(()=>{this.said='Pas pu l’envoyer.';})
-          .finally(()=>{setTimeout(()=>{this.said=undefined;},5000);});}:undefined;
-      return {...v,advisor:{title:typeof a.title==='string'?a.title:'',attributes:a,send:a.regle==='waiting'?undefined:send,said:this.said}};
-    }
-    if(!this.config?.conseil)return v;
-    // The 3.0 advisor not back yet (the HA de test restarting): never the 2.1 advice in its place, which flashed « Aérez »
-    // for twenty seconds after each restart (3 November, Chambre P).
-    const s=this.advisorState();
-    if(!s||['unavailable','unknown'].includes(s.state))return {...v,advisor:{title:'Conseil en attente',attributes:{regle:'waiting',geste:'nothing',phrase:'Le moteur redémarre : le conseil revient dans une minute.'}}};
-    const piece=typeof s.attributes.piece==='string'?s.attributes.piece:'';
-    const send=this.hass?.callApi?(kind:string)=>{this.said='Envoi…';
-      this.hass!.callApi!<{jusqu_a?:string}>('POST','hestia_advisor_dev/avis',{piece,avis:kind,note:''})
-        .then(r=>{this.said=r?.jusqu_a?`Noté : pas avant ${r.jusqu_a}.`:'Merci, c’est noté.';})
-        .catch(()=>{this.said='Pas pu l’envoyer.';})
-        .finally(()=>{setTimeout(()=>{this.said=undefined;},5000);});}:undefined;
-    return {...v,advisor:{title:s.state,attributes:s.attributes,send,said:this.said}};
+  static getStubConfig(){return {type:'custom:hestia-comfort-card',format:'home'};}
+  getCardSize(){return ({home:9,full:10,home_tile:4,tile:4,home_list:1+this.rooms.length,nights:4,week:5,home_week:4,measures:6,today:3,night:3,know:4,air:3,temperature:3,humidity:3,mini:1,alert:1,home_mini:1,home_alert:1} as Record<string,number>)[this.config?.format??'home'];}
+  getGridOptions(){return {columns:12,rows:'auto',min_columns:6};}
+  connectedCallback(){super.connectedCallback();this.connect();}
+  disconnectedCallback(){super.disconnectedCallback();clearTimeout(this.timer);this.stop();this.close();}
+  private stop(){this.live.stop();this.leave?.();this.leave=undefined;this.followed=undefined;}
+  private connect(){
+    const connection=this.hass?.connection;if(!this.isConnected||!connection||!this.config)return;
+    const wanted=this.feed(this.config);
+    if(wanted!=='home'){this.live.start(connection,this.config.entry_id);return;}
+    if(this.followed===wanted&&this.connection===connection)return;
+    this.leave?.();this.followed=wanted;this.connection=connection;
+    this.leave=followHome(connection,(rooms,home)=>{this.rooms=rooms;this.home=home??{advice:null,week:null};this.problem=undefined;},code=>{if(code!=='reload'||!this.home)this.home=undefined;this.problem=code;});
   }
-  protected shouldUpdate(changed:PropertyValues){
-    const id=this.config?.conseil,old=changed.get('hass') as HomeAssistant|undefined;
-    if(id&&changed.has('hass')&&old?.states?.[id]!==this.hass?.states?.[id])return true;
-    return hassMatters(changed,this.hass);}
+  private connection?:unknown;
+  protected shouldUpdate(changed:PropertyValues){return hassMatters(changed,this.hass);}
   // The words follow Home Assistant's language, set before each drawing.
-  protected willUpdate(){setLanguage(this.hass?.language);
-    if(this.homeEl&&isHome(this.config?.format)){this.homeEl.hass=this.hass;this.homeEl.preview=this.preview;this.homeEl.editMode=this.editMode;}}
+  protected willUpdate(){setLanguage(this.hass?.language);}
   protected updated(changed:PropertyValues){
-    if(changed.has('hass')||changed.has('config')) this.connect();
-    const theme=this.config?.theme==='auto'||!this.config?.theme?(this.hass?.themes?.darkMode===false?'light':'dark'):this.config.theme;
-    this.setAttribute('theme',theme);this.toggleAttribute('still',this.config?.animations===false);
-    // An alert with nothing to say takes no room on the dashboard.
-    this.toggleAttribute('empty',this.config?.format==='alert'&&!!this.view&&!asking(this.view)&&!this.preview&&!this.editMode);this.toggleAttribute('flat',this.config?.glass_effect===false);
-    // The new cards follow the Home Assistant theme, like Hestia Weather; a theme forced in the card's settings still wins.
-    if(this.config?.theme==='light'||this.config?.theme==='dark')this.setAttribute('forced',this.config.theme);else this.removeAttribute('forced');
+    if(changed.has('hass')||changed.has('config'))this.connect();
+    const c=this.config,forced=c?.theme==='light'||c?.theme==='dark'?c.theme:undefined;
+    this.setAttribute('theme',forced??(this.hass?.themes?.darkMode===false?'light':'dark'));
+    if(forced)this.setAttribute('forced',forced);else this.removeAttribute('forced');
+    this.toggleAttribute('still',c?.animations===false);
+    // The muted colours come from the charter, on this attribute (27 December).
+    if(c?.couleurs==='tamisees')this.setAttribute('couleurs','tamisees');else this.removeAttribute('couleurs');
     const dialog=this.renderRoot.querySelector<HTMLDialogElement>('dialog');
-    if(this.dialogOpen&&dialog&&!dialog.open) dialog.showModal();
+    if(this.shown&&dialog&&!dialog.open)dialog.showModal();
   }
-  private connect(){if(this.isConnected&&this.hass?.connection&&this.config&&!isHome(this.config.format))this.live.start(this.hass.connection,this.config.entry_id);}
-  private state(modal:boolean):CardState{
-    const prefix=modal?'dialog-':'',fmt=this.config?.format,open=this.open;
-    // Measures stay folded in the tile, open in the full card; out-of-range ones always show.
-    const get=(k:string,fallback:boolean)=>open[prefix+k]??fallback;
-    // Opening at start follows the card's settings; the full card in its window always shows the measures.
-    const measures=modal||(this.config?.measures_open??(fmt==='full'||fmt==='intermediate')),details=this.config?.details_open??false;
-    const fallback=(k:string)=>k==='tilesOpen'?measures:k==='detailsOpen'?details:k==='horizonOpen';
-    return {why:get('why',false),tilesOpen:get('tilesOpen',measures),detailsOpen:get('detailsOpen',details),horizonAlt:get('horizonAlt',false),unfolded:get('unfolded',false),horizonOpen:get('horizonOpen',true),knowOpen:get('knowOpen',false),uid:this.uid+(modal?'-dialog':'-main'),
-      // Read the current state at click time: two quick clicks must not overwrite each other.
-      toggle:k=>{const cur=this.open;this.open={...cur,[prefix+k]:!(cur[prefix+k]??fallback(k))};},
-      configure:this.hass?.user?.is_admin?()=>this.configure():undefined,
-      // The sections of the full card (21 December): open at first; a tap folds them, remembered while the page lives.
-      opened:(k,fb)=>open[prefix+k]??fb,flip:k=>{const cur=this.open;this.open={...cur,[prefix+k]:!(cur[prefix+k]??true)};}};
+  private acts=(modal=false):cards.Acts=>({noted:this.noted,all:this.unfolded||modal,unfold:()=>{this.unfolded=true;},
+    folds:modal?this.overFolds:this.folds,fold:(part,open)=>{if(modal)this.overFolds={...this.overFolds,[part]:open};else this.folds={...this.folds,[part]:open};},
+    hour:this.hour,pick:h=>{this.hour=h;},hovered:this.hovered,peek:h=>{this.hovered=h;},
+    wanted:this.hass?.connection.sendMessagePromise?(a:Advice)=>void this.want(a):undefined,open:modal?undefined:entry=>this.popup(entry)});
+  private async want(a:Advice){
+    this.noted=a.room+a.subject;
+    try{await this.hass!.connection.sendMessagePromise!({type:'hestia_comfort/respond',entry_id:a.room,subject:a.subject});}
+    catch{this.noted=null;}
   }
-  private openFull(event?:Event){this.openingControl=event?.currentTarget instanceof HTMLElement?event.currentTarget:undefined;this.dialogOpen=true;}
-  private closeFull(){
-    this.renderRoot?.querySelector<HTMLDialogElement>('dialog')?.close();this.dialogOpen=false;
-    this.openingControl?.focus();this.openingControl=undefined;
+  private popup(what:string){this.opener=this.renderRoot.querySelector<HTMLElement>(':focus');this.overFolds={};this.shown=what;}
+  private close(){this.renderRoot?.querySelector<HTMLDialogElement>('dialog')?.close();this.shown=undefined;this.opener?.focus();this.opener=undefined;}
+  private go(path:string){history.pushState(null,'',path);window.dispatchEvent(new CustomEvent('location-changed',{detail:{replace:false}}));}
+  private press(which:'tap'|'hold'){
+    const c=this.config!,what=pressOf(c,which);
+    if(what==='toggle')this.wide=!this.wide;else if(what==='page')this.go(c.hold_path!);else if(what==='popup')this.popup(isHome(c.format,c.entry_id)?'home':'room');
   }
-  private configure(){
-    const path="/hestia/confort"+(this.view?.entry_id?"/"+encodeURIComponent(this.view.entry_id):"");
-    // Navigate inside Home Assistant, without reloading the whole page.
-    history.pushState(null,'',path);window.dispatchEvent(new CustomEvent('location-changed',{detail:{replace:false}}));
-  }
-  /** What a long press (a tap on mini and alert) does: the full card in a window by default, a page, or nothing. */
-  private act=(e:Event,press:'hold'|'tap'='hold')=>{
-    const c=this.config!,action=press==='tap'?c.tap_action??'toggle':c.hold_action??(c.hold_path?'page':'popup');
-    if(action==='none')return;
-    if(action==='page'&&c.hold_path){history.pushState(null,'',c.hold_path);window.dispatchEvent(new CustomEvent('location-changed',{detail:{replace:false}}));return;}
-    this.openFull(e);
+  private down=(e:PointerEvent)=>{if(e.button)return;this.held=false;clearTimeout(this.timer);if(pressOf(this.config!,'hold')!=='none')this.timer=setTimeout(()=>{this.held=true;this.press('hold');},500);};
+  private up=()=>clearTimeout(this.timer);
+  private tap=(e:Event)=>{
+    if(this.held){this.held=false;e.preventDefault();return;}
+    if(!(e.target as Element).closest('button,a,[data-see],[data-hour]'))this.press('tap');
   };
-  private pressTimer?:ReturnType<typeof setTimeout>;
-  private held=false;
-  private press=(e:PointerEvent)=>{if(e.button!==0)return;this.held=false;clearTimeout(this.pressTimer);
-    this.pressTimer=setTimeout(()=>{this.held=true;this.act(e);},500);};
-  private release=()=>{clearTimeout(this.pressTimer);};
-  // After a long press, the click that follows must not also fold the tile or open a measure.
-  private swallow={handleEvent:(e:Event)=>{if(this.held){e.stopPropagation();e.preventDefault();this.held=false;}},capture:true};
-  private panel(full:boolean,modal=false){
-    const format=full?'full':this.config!.format??'tile';
-    const partners=(this.view!.volume??[]).map(p=>this.partnerViews[p.entry_id]).filter((p):p is View=>!!p);
-    const card=roomCard(this.withAdvisor(this.view!),this.config!,this.state(modal),format,partners);
-    // The alert format has nothing to say: hidden on the dashboard, a short note in the card editor's preview.
-    if(card===null)return this.preview||this.editMode?html`<ha-card class="nc-c nc-alert-note" data-level="calm"><p>${t('Alerte · {room} : rien à signaler. La carte n’apparaît que lorsqu’un geste est conseillé.',{room:this.view!.title})}</p></ha-card>`:nothing;
-    if(format==='full')return card;
-    const tap=format==='mini'||format==='alert';
-    // As Hestia Weather's tile: a tap folds or unfolds it in place, except on what has its own action (a button, a link).
-    // Its tap is a setting (6 November, as Hestia Weather's): fold, the full card in a window, a page, or nothing.
-    const unfold=format==='tile'||format==='intermediate'?(e:Event)=>{if(this.held){e.stopPropagation();e.preventDefault();this.held=false;return;}if((e.target as HTMLElement).closest('button,a,input,select,[role=button]'))return;
-      const tapAction=this.config!.tap_action??'toggle';if(tapAction==='toggle'){if(format==='tile')this.state(modal).toggle('unfolded');}else this.act(e,'tap');}:undefined;
-    const label=tap?t('Ouvrir la carte complète'):undefined;
-    return html`<div class="nc-hold" role=${tap?'button':'group'} tabindex=${tap?0:-1} aria-label=${label??this.view!.title}
-      @click=${tap?this.act:unfold??this.swallow} @pointerdown=${tap?undefined:this.press} @pointerup=${this.release} @pointerleave=${this.release} @pointercancel=${this.release} @contextmenu=${(e:Event)=>{if(this.held)e.preventDefault();}}
-      @keydown=${(e:KeyboardEvent)=>{if(tap&&(e.key==='Enter'||e.key===' ')){e.preventDefault();this.act(e);}}}>${card}</div>`;
+  /** A measure opens its entity in Home Assistant, with its history. Ours is closed first: it would stay over it.
+   *  Heard on the way down, before the tap changes what is drawn. */
+  private see=(e:Event)=>{
+    const from=(e.target as Element).closest<HTMLElement>('[data-see]'),key=(e as KeyboardEvent).key;
+    if(!from||this.held||(e.type==='keydown'&&key!=='Enter'&&key!==' '))return;
+    e.preventDefault();if(this.shown)this.close();
+    this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:from.dataset.see},bubbles:true,composed:true}));
+  };
+  protected createRenderRoot(){const root=super.createRenderRoot();root.addEventListener('click',this.see,true);root.addEventListener('keydown',this.see,true);return root;}
+  private draw(now:Date):TemplateResult|null {
+    const c=this.config!,acts=this.acts(),v=this.view!,look=lookOf(c),open=pressOf(c,'tap')==='toggle'?this.wide:null;
+    const title=c.title||(isHome(c.format,c.entry_id)?t('Mon logement'):v.title);
+    switch(c.format){
+      case 'home':return cards.homeCard(this.rooms,this.home!,title,look,acts,now);
+      case 'home_tile':return cards.homeTile(this.rooms,this.home!,title,look,acts,open);
+      case 'home_list':return cards.homeList(this.rooms,c.title||t('Vos pièces'),look,acts);
+      case 'home_mini':return cards.homeMini(this.rooms,this.home!,title,look);
+      case 'home_alert':return cards.homeAlert(this.home!);
+      case 'home_week':return cards.homeWeek(this.rooms,this.home!,title,look);
+      case 'nights':return cards.nights(c.entry_id?[v]:this.rooms.filter((r):r is View=>!absent(r)),look);
+      case 'full':return cards.room(v,title,look,acts,now);
+      case 'tile':return cards.tile(v,title,look,acts,now,open);
+      case 'mini':return cards.mini(v,title,look);
+      case 'alert':return cards.alert(v,title);
+      default:return cards.piece(v,title,c.format,look,acts,now);
+    }
+  }
+  private over(now:Date){
+    if(!this.shown)return nothing;
+    const acts=this.acts(true),room=this.shown==='room'?this.view:this.rooms.find((r):r is View=>r.entry_id===this.shown&&!absent(r));
+    return this.shown==='home'?this.home?cards.homeCard(this.rooms,this.home,this.config!.title||t('Mon logement'),{...plain('home'),hero_temperature:lookOf(this.config!).hero_temperature},{...acts,open:entry=>{this.shown=entry;}},now):nothing
+      :room?cards.room(room,room.title,plain('full'),acts,now):nothing;
   }
   protected render(){
-    if(!this.config)return nothing;
-    if(isHome(this.config.format))return html`${this.homeEl}`;
-    if(!this.view){const [title,text]=this.problem?(problems[this.problem]??problems.connection):[fr('Chargement du confort'),fr('En attente des observations de la pièce.')];
-      return html`<ha-card class="nc-card problem" data-level="neutral" role="status"><h2>${t(title)}</h2><p>${t(text)}</p>${this.problem?html`<button @click=${()=>{this.live.stop();this.problem=undefined;this.connect();}}>${t('Réessayer')}</button>${this.hass?.user?.is_admin?html`<button @click=${()=>this.configure()}>${t('Ouvrir Hestia Confort')}</button>`:nothing}`:nothing}</ha-card>`;}
-    return html`${this.panel(this.config.format==='full')}
-      <dialog aria-labelledby=${this.uid+'-dialog-title'} @cancel=${()=>{this.dialogOpen=false;}} @close=${()=>{this.dialogOpen=false;}}>
-        <div class="dialog-top"><span id=${this.uid+'-dialog-title'}>${this.view.volume_name??this.view.title}</span><button class="icon-button" aria-label=${t('Fermer la carte complète')} @click=${()=>this.closeFull()}>${icon('close')}</button></div><div>${this.dialogOpen?this.panel(true,true):nothing}</div>
-      </dialog>`;
+    const c=this.config;if(!c)return nothing;
+    if(isHome(c.format,c.entry_id)?!this.home:!this.view)return this.waiting();
+    const now=new Date(),drawn=this.draw(now);
+    // An alert with nothing to say takes no room on the dashboard, and says so while the dashboard is edited.
+    const editing=this.preview||this.editMode;this.toggleAttribute('empty',!drawn&&!editing);
+    if(!drawn)return editing?html`<ha-card class="carte mini mot"><p>${t('Alerte : visible seulement quand il y a un geste à faire.')}</p></ha-card>`:nothing;
+    const tappable=pressOf(c,'tap')!=='none',dialog=html`<dialog aria-label=${t('Hestia Confort')} @close=${()=>{this.shown=undefined;}} @click=${(e:Event)=>{if(e.target===e.currentTarget)this.close();}}>
+      <button type="button" class="fermer" aria-label=${t('Fermer')} @click=${()=>this.close()}>${icon('close')}</button>${this.over(now)}</dialog>`;
+    if(!tappable&&pressOf(c,'hold')==='none')return html`${drawn}${dialog}`;
+    return html`<div class=${tappable?'prise':''} role=${tappable?'button':nothing} aria-expanded=${pressOf(c,'tap')==='toggle'?String(this.wide):nothing} tabindex=${tappable?0:nothing} @click=${this.tap} @pointerdown=${this.down} @pointerup=${this.up} @pointerleave=${this.up} @pointercancel=${this.up}
+      @contextmenu=${(e:Event)=>{if(this.held)e.preventDefault();}} @keydown=${(e:KeyboardEvent)=>{if(tappable&&e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();this.press('tap');}}}>${drawn}</div>${dialog}`;
   }
+  private waiting(){
+    const [title,text]=this.problem?PROBLEMS[this.problem]??PROBLEMS.connection:[fr('Hestia Confort'),fr('Lecture des pièces…')];
+    return html`<ha-card class="carte mot" data-c="neutral" role="status"><h2>${t(title)}</h2><p>${t(text)}</p>
+      ${this.problem==='not_configured'&&this.hass?.user?.is_admin?html`<div class="rangee"><button type="button" @click=${()=>this.go('/hestia/confort')}>${t('Ouvrir Hestia Confort')}</button></div>`:nothing}</ha-card>`;
+  }
+}
+/** The home card of 3.x: no longer offered, still there for the dashboards that use it. */
+export class HestiaComfortHomeCard extends HestiaComfortCard {
+  setConfig(input:Input){super.setConfig(cleanConfig(input,true));}
+  static getStubConfig(){return {type:'custom:hestia-comfort-home-card',format:'full'};}
 }
 // The integration bundles this card; an older copy declared as a resource must not break the page.
 if(!customElements.get('hestia-comfort-card'))customElements.define('hestia-comfort-card',HestiaComfortCard);
+if(!customElements.get('hestia-comfort-home-card'))customElements.define('hestia-comfort-home-card',HestiaComfortHomeCard);
 declare global {interface Window {customCards?:Array<Record<string,unknown>>}}
 window.customCards??=[];
 // The « Add card » list is written at load, before the card gets Home Assistant: the page's language then.
 guessLanguage();
-if(!window.customCards.some(c=>c.type==='hestia-comfort-card'))window.customCards.push({type:'hestia-comfort-card',name:t('Hestia Confort'),description:t('Hestia Confort : tout le logement ou une pièce, avec des conseils expliqués et des sources visibles.')});
+if(!window.customCards.some(c=>c.type==='hestia-comfort-card'))window.customCards.push({type:'hestia-comfort-card',name:t('Hestia Confort'),description:t('Tout le logement ou une pièce : ce qu’il y a à faire, et si on y est bien.')});

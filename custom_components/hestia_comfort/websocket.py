@@ -1,4 +1,4 @@
-"""Read-only view v1 for the future Lit card; no command endpoint."""
+"""What the cards and the panel ask: the rooms' views (v2), the home's, « C'est voulu », and the settings."""
 from collections import OrderedDict
 import functools
 import time
@@ -13,10 +13,11 @@ from homeassistant.helpers import area_registry as ar, floor_registry as fr
 from homeassistant.helpers.json import json_bytes
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
-from .engine.home import synthesis
+from .configuration import get_configuration
+from .const import DOMAIN, VIEW_VERSION
+from .engine.house import SUBJECTS
 from .engine.i18n import speaking
-from .engine.assessment import assess
+from .home import async_home
 from .floors import room_floor
 
 
@@ -40,10 +41,8 @@ def async_setup_websocket(hass):
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_home_subscribe)
     websocket_api.async_register_command(hass, ws_review)
-    websocket_api.async_register_command(hass, ws_periods)
+    websocket_api.async_register_command(hass, ws_respond)
     for command in (ws_configuration, ws_discover, ws_overview, ws_weather, ws_validate, ws_save, ws_remove):
-        websocket_api.async_register_command(hass, command)
-    for command in (ws_advice_opinion, ws_atelier, ws_trace, ws_relearn, ws_analysis, ws_field_report):
         websocket_api.async_register_command(hass, command)
 
 
@@ -137,13 +136,13 @@ def ws_subscribe(hass, connection, msg):
     @callback
     def send():
         if not coordinator.last_update_success or coordinator.data is None:
-            sender({"version": 1, "unavailable": True})
+            sender({"version": VIEW_VERSION, "unavailable": True})
             return
-        sender({"version": 1, "view": coordinator.data})
+        sender({"version": VIEW_VERSION, "view": coordinator.data})
 
     @callback
     def stopped():
-        connection.send_message(websocket_api.event_message(msg["id"], {"version": 1, "reload": True}))
+        connection.send_message(websocket_api.event_message(msg["id"], {"version": VIEW_VERSION, "reload": True}))
 
     remove_view = coordinator.async_add_listener(send)
     coordinator.stop_listeners.add(stopped)
@@ -192,24 +191,24 @@ def ws_home_subscribe(hass, connection, msg):
     def send(_now=None):
         nonlocal pending
         pending = None
-        views, keys = [], {}
+        views, keys, alive = [], {}, []
         for entry in entries:
             # The coordinator seen at subscription: the room may be reloading, and Home Assistant has then dropped runtime_data.
             c = getattr(entry, "runtime_data", None) or by_entry[entry.entry_id]
             live = c.last_update_success and c.data
+            if live:
+                alive.append(c)
             view = c.data if live else {
-                "version": 1, "entry_id": entry.entry_id, "title": entry.title,
-                "area_id": {**entry.data, **entry.options}.get("area_id"),
-                "computed_at": dt_util.utcnow().isoformat(),
-                "observations": {}, "assessment": assess({}).to_dict()}
+                "version": VIEW_VERSION, "entry_id": entry.entry_id, "title": entry.title, "unavailable": True,
+                "area_id": {**entry.data, **entry.options}.get("area_id"), "computed_at": dt_util.utcnow().isoformat()}
             floor = room_floor(hass, {**entry.data, **entry.options})
             views.append({**view, "floor": floor})
             if msg.get("changes"):
                 # The room's view as already turned into text for its cards (_texts), and its floor.
                 keys[entry.entry_id] = ((_texts(view)[0] if live else json_bytes(_stable(view))), json_bytes(floor))
-        home = synthesis(views)
+        home = alive[0].home.synthesis(alive) if alive else None
         if not msg.get("changes"):
-            sender({"version": 1, "rooms": views, "home": home})
+            sender({"version": VIEW_VERSION, "rooms": views, "home": home})
             return
         changed = [v for v in views if keys[v["entry_id"]] != sent["rooms"].get(v["entry_id"])]
         home_key, now = json_bytes(_stable(home)), time.monotonic()
@@ -217,11 +216,11 @@ def ws_home_subscribe(hass, connection, msg):
             return
         sent.update(rooms=keys, home=home_key, at=now)
         connection.send_message(construct_event_message(msg["id"], json_bytes(
-            {"version": 1, "changed": changed, "order": [v["entry_id"] for v in views], "home": home})))
+            {"version": VIEW_VERSION, "changed": changed, "order": [v["entry_id"] for v in views], "home": home})))
 
     @callback
     def stopped():
-        connection.send_message(websocket_api.event_message(msg["id"], {"version": 1, "reload": True}))
+        connection.send_message(websocket_api.event_message(msg["id"], {"version": VIEW_VERSION, "reload": True}))
 
     removers = [c.async_add_listener(soon) for c in coordinators]
     removers.extend(hass.bus.async_listen(event, callback(lambda _: soon())) for event in
@@ -270,20 +269,16 @@ async def ws_review(hass, connection, msg):
         connection.send_result(msg["id"], result)
 
 
-@websocket_api.websocket_command({vol.Required("type"): "hestia_comfort/home_periods"})
+@websocket_api.websocket_command({vol.Required("type"): "hestia_comfort/respond", vol.Required("entry_id"): str, vol.Required("subject"): vol.In(SUBJECTS)})
 @websocket_api.async_response
-async def ws_periods(hass, connection, msg):
-    """The home card's last day, week and month (review_source.py)."""
-    from .review_source import async_periods
-    try:
-        result = await async_periods(hass)
-    except Exception as err:  # the recorder may be missing or busy: the card says so instead of hanging
-        connection.send_error(msg["id"], "not_available", str(err))
-    else:
-        connection.send_result(msg["id"], result)
-
-
-from .configuration import get_configuration
+async def ws_respond(hass, connection, msg):
+    """« C'est voulu », pressed on a card: Confort says nothing more about it today (engine/house.py `want`)."""
+    coordinator = next((e.runtime_data for e in loaded_entries(hass) if e.entry_id == msg["entry_id"]), None)
+    if coordinator is None:
+        connection.send_error(msg["id"], "not_found", "Pièce Hestia Confort non chargée")
+        return
+    until = await (await async_home(hass)).respond(coordinator, msg["subject"])
+    connection.send_result(msg["id"], {"until": until.isoformat()})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "hestia_comfort/configuration", LANGUAGE: str})
@@ -372,88 +367,3 @@ async def ws_remove(hass, connection, msg):
         connection.send_error(msg["id"], "invalid_config", str(err))
     else:
         connection.send_result(msg["id"], result)
-
-
-# The 3.0 advisor (advisor_home.py, room/advice.py): what the card and the hub's expert pages ask of it.
-OPINIONS = ("faux", "inutile", "pas_maintenant")
-
-
-@websocket_api.websocket_command({vol.Required("type"): "hestia_comfort/advice_opinion", vol.Required("entry_id"): str,
-                                  vol.Required("avis"): vol.In(OPINIONS), vol.Optional("note", default=""): vol.All(str, vol.Length(max=500))})
-@websocket_api.async_response
-async def ws_advice_opinion(hass, connection, msg):
-    """« Ce conseil ne va pas », sent by the card: the situation kept to be replayed; « Pas maintenant » puts the gesture
-    aside for the household's time, until the hour sent back."""
-    from .advisor_home import DATA
-    home = hass.data.get(DATA)
-    advisor = home.advisor_of(msg["entry_id"]) if home else None
-    if advisor is None:
-        connection.send_error(msg["id"], "not_found", "Pas de conseil 3.0 pour cette pièce")
-        return
-    connection.send_result(msg["id"], {"jusqu_a": await advisor.opinion(msg["avis"], msg["note"])})
-
-
-@websocket_api.websocket_command({vol.Required("type"): "hestia_comfort/atelier"})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_atelier(hass, connection, msg):
-    """The Atelier's chronology: the advice changes, the snapshots kept, the opinions and the gestures followed."""
-    from .advisor_home import DATA
-    from .advisor_store import AdvisorFiles
-    home = hass.data.get(DATA)
-    files = home.files if home else AdvisorFiles(hass.config.path())
-    connection.send_result(msg["id"], await hass.async_add_executor_job(files.atelier, dt_util.utcnow()))
-
-
-@websocket_api.websocket_command({vol.Required("type"): "hestia_comfort/trace", vol.Required("file"): str})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_trace(hass, connection, msg):
-    """One decision's trace, layer by layer, from a snapshot or a reported situation."""
-    from .advisor_home import DATA
-    from .advisor_store import AdvisorFiles
-    home = hass.data.get(DATA)
-    files = home.files if home else AdvisorFiles(hass.config.path())
-    found = await hass.async_add_executor_job(files.trace, msg["file"])
-    if found is None:
-        connection.send_error(msg["id"], "not_found", "Instantané introuvable")
-    else:
-        connection.send_result(msg["id"], found)
-
-
-@websocket_api.websocket_command({vol.Required("type"): "hestia_comfort/relearn"})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_relearn(hass, connection, msg):
-    """The nightly learning now, for the Atelier and the lab (advisor_home.py `learn`): started in the background, its
-    report written to apprentissage.jsonl as each night's."""
-    from .advisor_home import DATA
-    home = hass.data.get(DATA)
-    if home is None or home.learning:
-        connection.send_result(msg["id"], {"lance": False})
-        return
-    hass.async_create_background_task(home.learn(), "hestia_comfort relearn")
-    connection.send_result(msg["id"], {"lance": True})
-
-
-@websocket_api.websocket_command({vol.Required("type"): "hestia_comfort/set_analysis", LANGUAGE: str, vol.Required("enabled"): bool})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_analysis(hass, connection, msg):
-    """Our analysis tools on or off (configuration.py `set_analysis`): on at the lab, off by default; set by « Je participe »
-    in « À propos » (frontend/panel.ts `fieldTrial`) while the engine is in beta."""
-    service = await get_configuration(hass)
-    await service.set_analysis(msg["enabled"])
-    connection.send_result(msg["id"], {"analysis": msg["enabled"]})
-
-
-@websocket_api.websocket_command({vol.Required("type"): "hestia_comfort/field_report", vol.Optional("language"): str})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def ws_field_report(hass, connection, msg):
-    """« Participez à l'amélioration du moteur » (field_report.py): the anonymous report, and what would make it more
-    useful. Nothing is sent anywhere: the panel shows it and the person downloads it."""
-    from . import field_report
-    from .advisor_home import DATA
-    service = await get_configuration(hass)
-    connection.send_result(msg["id"], await field_report.build(hass, service, hass.data.get(DATA)))

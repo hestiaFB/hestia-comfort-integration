@@ -7,6 +7,7 @@ from . import weather_link
 from .const import OUTDOOR_AREAS, SOURCES
 from .engine import thermostat as thermostats
 from .engine.sources import INDICATOR_RESTING, INDICATOR_RUNNING
+from .names import shown_name
 
 INDOOR = ("indoor_temperature", "indoor_humidity", "co2", "windows", "heating", "heating_indicator", "illuminance", "pm25", "voc", "purifier", "ventilation", "ventilation_boost", "presence")
 OPENING_SOURCES = ("covers", "shutter_auto", "shutter_override")
@@ -83,7 +84,7 @@ def provenance(hass, entity_id):
         seen.add(current)
         state = hass.states.get(current)
         registry = er.async_get(hass).async_get(current)
-        chain.append({"entity_id": current, "name": state.name if state else current,
+        chain.append({"entity_id": current, "name": shown_name(state, current),
                       "area_id": effective_area(hass, registry) if registry else None})
         external = state.attributes.get("external_sensor") if state else None
         current = external if isinstance(external, str) else None
@@ -264,7 +265,7 @@ def candidate(hass, entity_id, key, area_id=None, *, include_legacy=False, indoo
         warnings = [warning for warning in warnings if warning != "derived"]
     local = bool(area_id and own_area == area_id)
     available = state.state not in ("unknown", "unavailable", "none", "")
-    return {"entity_id": entity_id, "name": state.name, "value": state.state,
+    return {"entity_id": entity_id, "name": shown_name(state, entity_id), "value": state.state,
             "unit": attrs.get("unit_of_measurement"), "area_id": own_area,
             "local": local, "outside": outside, "reference": bool(reference), "available": available,
             "adapter": adapter, "warnings": list(dict.fromkeys(warnings)),
@@ -272,7 +273,7 @@ def candidate(hass, entity_id, key, area_id=None, *, include_legacy=False, indoo
             "provenance": chain if len(chain) > 1 else [],
             "device_class": device_class, "atmo_label": attrs.get("Libellé") if adapter == "atmo_daily" else None,
             **({"voc_reference": voc_reference(hass, entry, device_class, attrs.get("unit_of_measurement"))} if key == "voc" else {}),
-            **({"thermostat": thermostats.read(state.state, dict(attrs))} if key == "heating" and entry.platform == thermostats.PLATFORM else {})}
+            **({"thermostat": {"name": thermostats.NAME}} if key == "heating" and entry.platform == thermostats.PLATFORM else {})}
 
 
 def catalog(hass, area_id=None, selected=None, indoor_ids=(), *, keys=None, entries=None):

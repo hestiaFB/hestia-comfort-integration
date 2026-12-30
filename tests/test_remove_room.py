@@ -29,12 +29,12 @@ class RemoveRoom(unittest.IsolatedAsyncioTestCase):
             for kind in comfort.ROOM_STORES:
                 await Store(self.hass, 1, f"hestia_comfort.{kind}.{room}").async_save({"x": 1})
         folder = Path(self.temp.name) / ".storage"
-        self.assertEqual(len(list(folder.glob("hestia_comfort.*.gone"))), 4)
+        self.assertEqual(len(list(folder.glob("hestia_comfort.*.gone"))), len(comfort.ROOM_STORES))
         with patch.object(comfort, "async_remove_card", AsyncMock()):
             await comfort.async_remove_entry(self.hass, SimpleNamespace(entry_id="gone"))
         await self.hass.async_block_till_done()
         self.assertEqual(list(folder.glob("hestia_comfort.*.gone")), [])
-        self.assertEqual(len(list(folder.glob("hestia_comfort.*.kept"))), 4)
+        self.assertEqual(len(list(folder.glob("hestia_comfort.*.kept"))), len(comfort.ROOM_STORES))
 
 
 if __name__ == "__main__":

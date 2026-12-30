@@ -11,7 +11,6 @@ from homeassistant.util import dt as dt_util
 from custom_components.hestia_comfort.configuration import Configuration
 from custom_components.hestia_comfort.discovery import catalog, suggestions
 from custom_components.hestia_comfort.exterior import exterior_reading
-from custom_components.hestia_comfort.engine.assessment import assess
 from custom_components.hestia_comfort.engine.sources import normalize
 from custom_components.hestia_comfort.websocket import ws_configuration, ws_discover, ws_validate, ws_save, ws_remove
 
@@ -116,14 +115,8 @@ class WorkspaceTests(AdapterFixture):
         spec={'entity_id':'sensor.atmo_day','adapter':'atmo_daily','block_from':4}
         r=exterior_reading(self.hass.states.get('sensor.atmo_day'),'pollution',spec,now=self.now,max_age=1800)
         self.assertEqual((r.quality,r.value),('estimated',False))
-        ti=normalize('temperature',25,'°C',source='sensor.t',reported_at=self.now,now=self.now)
-        te=normalize('temperature',18,'°C',source='sensor.te',reported_at=self.now,now=self.now)
-        rain=normalize('rain',False,source='sensor.rain',reported_at=self.now,now=self.now)
-        result=assess({'indoor_temperature':ti,'outdoor_temperature':te,'rain':rain,'pollution':r})
-        # Below the chosen threshold the precaution is checked: it neither blocks nor makes the bilan partial.
-        self.assertEqual(result.reason,'cooling_possible');self.assertFalse(result.partial)
         r=exterior_reading(self.hass.states.get('sensor.atmo_day'),'pollution',{**spec,'block_from':2},now=self.now,max_age=1800)
-        self.assertIn('pollution',assess({'indoor_temperature':ti,'outdoor_temperature':te,'rain':rain,'pollution':r}).constraints)
+        self.assertTrue(r.value)
 
     async def test_a_contact_unchanged_for_hours_is_still_known(self):
         later=self.now+timedelta(hours=5)

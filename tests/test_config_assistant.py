@@ -304,15 +304,3 @@ class AssistantTests(test_ha_adapter.AdapterFixture):
         self.hass.config_entries._entries[atmo.entry_id] = atmo
         self.assertTrue(self.service.snapshot()['integrations']['atmofrance'])
 
-    async def test_outlook_reads_hestia_weather_by_stable_keys(self):
-        from custom_components.hestia_comfort import weather_link
-        self.link_weather({}, hours=[{'time': '2026-10-14T21:00:00+00:00', 'temperature': 18}])
-        self.weather_entity('binary_sensor', 'orage', 'hestia_weather_orage', 'on')
-        self.weather_entity('sensor', 'vigilance', 'hestia_weather_vigilance', 'orange')
-        self.weather_entity('sensor', 'next_rain', 'hestia_weather_pluie_dans', '0.5')
-        self.weather_entity('sensor', 'maximale_demain', 'hestia_weather_maximale_demain', '31.2')
-        found = weather_link.outlook(self.hass, 'nw1')
-        self.assertEqual((found['storm'], found['vigilance'], found['rain_in_hours'], found['tomorrow_max']), (True, 2, 0.5, 31.2))
-        self.assertEqual(len(found['hours']), 1)
-        self.assertEqual(found['station'], ())
-        self.assertEqual(weather_link.outlook(self.hass, None), {})

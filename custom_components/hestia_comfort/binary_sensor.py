@@ -35,14 +35,14 @@ class ComfortBinary(VerdictEntity, BinarySensorEntity, RestoreEntity):
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
         # Running before the restart or the reload, the VMC goes on (engine/ventilation.py `resume`), before this entity
-        # first says anything: an automation that follows it stopped the extractor for the minute the advisor needed to
-        # speak again (Chambre P, 8 November at 12 h 53).
+        # first says anything: an automation that follows it stopped the extractor for the minute the first advice took
+        # to come (Chambre P, 8 November at 12 h 53).
         data = self.coordinator.data
         if self.key != "ventilation" or not data or (last := await self.async_get_last_state()) is None or last.state != "on":
             return
         now = dt_util.utcnow()
         ventilation.resume(self.coordinator.vmc_memory, True, now)
-        data["vmc"] = ventilation.advise(data, self.coordinator.config, self.coordinator.vmc_memory, now)
+        data["vmc"] = ventilation.advise(self.coordinator.air, self.coordinator.config, self.coordinator.vmc_memory, now)
 
     @property
     def is_on(self):

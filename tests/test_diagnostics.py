@@ -1,5 +1,4 @@
 """« Télécharger les diagnostics »: one file that explains a room's advice, without the home's coordinates."""
-from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sys
@@ -13,6 +12,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er, floor_registry as fr
 from custom_components.hestia_comfort.configuration import get_configuration
 from custom_components.hestia_comfort.diagnostics import async_get_config_entry_diagnostics
+from custom_components.hestia_comfort.engine.house import House, Memory
+from custom_components.hestia_comfort.engine.journal import Journal
 
 
 class Diagnostics(unittest.IsolatedAsyncioTestCase):
@@ -32,7 +33,7 @@ class Diagnostics(unittest.IsolatedAsyncioTestCase):
         await self.hass.async_stop()
         self.temp.cleanup()
 
-    async def test_one_file_with_the_advice_the_sensors_and_what_was_learned(self):
+    async def test_one_file_with_the_advice_the_sensors_and_what_the_room_lived(self):
         self.hass.states.async_set("sensor.t", "18.2", {"unit_of_measurement": "°C", "device_class": "temperature", "entity_picture": "x"})
         self.hass.states.async_set("climate.vt", "off", {"hvac_mode": "off", "preset_mode": "eco", "temperature": 17,
                                                           "specific_states": {"hvac_off_reason": "hvac_off_manual"}})
@@ -41,22 +42,19 @@ class Diagnostics(unittest.IsolatedAsyncioTestCase):
                                                                                      "co2": "sensor.gone"},
                                   "windows": ["binary_sensor.w"]},
                             options={}, discovery_keys={}, subentries_data=[])
-        slot = {"kind": "close", "time": "2026-10-26T18:00:00+01:00", "temperature": 19.7, "wind_bearing": None}
-        entry.runtime_data = SimpleNamespace(
-            data={"assessment": {"reason": "heat_needed", "slot": slot, "missing": []}, "observations": {}},
-            twin={"status": "ready", "days": 9, "samples": 400, "mass": 18.4, "model": {"thermal": {"a": 0.01, "z": 0.05}, "water": {}, "samples": 400},
-                  "precision": {"hours": 24, "temperature": 0.3, "humidity": 2, "curve": [1, 2, 3]}},
-            feedback=[], drying_model={"tau": 40}, home_configuration=None,
-            _thermostat=lambda: {"name": "Versatile Thermostat", "preset": "eco", "target": 17},
-            _weather_place=lambda: None)
+        journal = Journal()
+        journal.voc["2026-10-25"] = 120
+        house = House()
+        house.memories["p"] = Memory(past=[("2026-10-24T20:00", 1700)])
+        entry.runtime_data = SimpleNamespace(data={"advice": {"subject": "nothing"}, "missing": [], "observations": {}}, journal=journal,
+                                             home=SimpleNamespace(house=house), unit_id="p", home_configuration=None)
         self.hass.config_entries._entries[entry.entry_id] = entry
         entry._async_set_state(self.hass, ConfigEntryState.LOADED, None)
         result = await async_get_config_entry_diagnostics(self.hass, entry)
         json.dumps(result)  # Home Assistant writes it as JSON.
-        self.assertEqual(result["view"]["assessment"]["slot"], slot)
-        self.assertEqual(result["thermostat"]["target"], 17)
-        self.assertEqual(result["learning"]["twin"]["mass"], 18.4)
-        self.assertNotIn("curve", result["learning"]["twin"]["precision"])
+        self.assertEqual(result["view"]["advice"]["subject"], "nothing")
+        self.assertEqual(result["journal"]["voc"], {"2026-10-25": 120})
+        self.assertEqual(result["memory"]["past"], [("2026-10-24T20:00", 1700)])
         self.assertEqual(result["states"]["source:indoor_temperature"]["attributes"], {"unit_of_measurement": "°C", "device_class": "temperature"})
         self.assertEqual(result["states"]["source:heating"]["attributes"]["specific_states"]["hvac_off_reason"], "hvac_off_manual")
         self.assertTrue(result["states"]["source:co2"]["missing"])
@@ -105,8 +103,8 @@ class Diagnostics(unittest.IsolatedAsyncioTestCase):
         self.hass.states.async_set("person.lea", "home")
         self.assertEqual(_state(self.hass, "person.frank")["state"], "not_home")
         self.assertEqual(_state(self.hass, "person.lea")["state"], "home")
-        view = {"assessment": {"extended": {"people": {"home": ["Léa"], "away": ["Frank"]}}}, "context": [{"people": {"home": []}}]}
-        self.assertEqual(_without_names(view), {"assessment": {"extended": {"people": {"home": 1, "away": 1}}},
+        view = {"advice": {"extended": {"people": {"home": ["Léa"], "away": ["Frank"]}}}, "context": [{"people": {"home": []}}]}
+        self.assertEqual(_without_names(view), {"advice": {"extended": {"people": {"home": 1, "away": 1}}},
                                                 "context": [{"people": {"home": 0}}]})
         self.assertEqual(async_redact_data({"config": {"persons": ["person.frank"]}}, TO_REDACT), {"config": {"persons": "**REDACTED**"}})
 

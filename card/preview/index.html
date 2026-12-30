@@ -1,1 +1,40 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=card.html"><title>Hestia Comfort</title><a href="card.html">Ouvrir le banc local Hestia Comfort</a></html>
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cartes Confort · aperçu</title>
+<!-- Every shape of the card over the invented rooms of exemples.json (written by exemples.py). Serve the repository's root, then open
+     /card/preview/?theme=dark&lang=en (&couleurs=tamisees) ; `npm run preview` writes the pictures. -->
+<style>
+body{margin:0;padding:24px;background:#eceff3;color:#1c1c1e;font:14px/1.5 Manrope,system-ui,sans-serif;--primary-text-color:#1c1c1e;--secondary-text-color:#66666b;--card-background-color:#fff;--primary-color:#0b75b7}
+body.dark{background:#111214;color:#e9e8e6;--primary-text-color:#e9e8e6;--secondary-text-color:#a5a5a9;--card-background-color:#1c1d1f;--primary-color:#7cc4ee}
+main{columns:3 340px;column-gap:24px}figure{break-inside:avoid;margin:0 0 28px}figcaption{margin-bottom:8px;font-size:12px;opacity:.75}
+ha-card{display:block;background:var(--ha-card-background,var(--card-background-color));border-radius:12px}
+</style></head><body><main></main>
+<script type="module">
+const query=new URLSearchParams(location.search),dark=query.get('theme')==='dark',language=query.get('lang')??'fr';
+document.body.classList.toggle('dark',dark);
+const examples=await (await fetch('exemples.json')).json(),now=new Date().toISOString();
+for(const home of Object.values(examples))for(const v of home.rooms)v.computed_at=now;
+const hass=home=>({language,themes:{darkMode:dark},user:{is_admin:true},connection:{
+  sendMessagePromise:async()=>({until:now}),
+  subscribeMessage:async(send,message)=>{
+    if(message.type==='hestia_comfort/home_subscribe')send({version:2,changed:home.rooms,order:home.rooms.map(r=>r.entry_id),home:home.home});
+    else send({version:2,view:home.rooms.find(r=>r.entry_id===message.entry_id)});return ()=>{};}},
+  callWS:async()=>home.rooms.map(r=>({entry_id:r.entry_id,title:r.title,area_id:r.entry_id}))});
+// The card waits for Home Assistant's own elements (ha-card-build.mjs).
+customElements.define('home-assistant',class extends HTMLElement{});
+await import('/custom_components/hestia_comfort/frontend/hestia-comfort-card.js');
+const shown=[['repas','home'],['repas','full','salon'],['calme','home'],['reveil','full','nord'],['fumee','full','cuisine'],['refermer','full','salon'],['aeration','tile','salon'],['oubliee','full','bleue'],['pluie','home_tile'],
+  ['thermometre','full','amis'],['canicule','tile','salon'],['partage','full','cuisine'],['vent','tile','salon'],['tempete','tile','salon'],['tempete','home_mini'],['humide','full','nord'],['humide','home'],['vide','home'],['vide','tile','salon'],['vide','mini','bleue'],['muets','full','salon'],['repas','full','garage'],['repas','nights'],['repas','week','nord'],['repas','air','salon'],['oubliee','temperature','bleue'],['humide','humidity','nord'],['fumee','measures','cuisine'],['repas','today','salon'],['reveil','night','nord'],['calme','know','salon'],['repas','home_week'],
+  ['repas','home_list'],['repas','tile','salon'],['repas','mini','salon'],['calme','mini','bureau'],['pluie','alert','sud'],['repas','home_mini'],['calme','home_mini'],['pluie','home_alert'],
+  // The same with other settings (look.ts).
+  ['calme','full','salon',{measure_style:'figures',show_calm:false,today_parts:['strip','range','shares'],week_parts:['note','days']}],['reveil','full','nord',{sections:['night','know'],night_parts:['note','strip','seven'],show_range:false}],
+  ['repas','home',null,{rooms_shown:'all',rooms_order:'name',room_value:'week',nights_style:'seven',week_parts:['note','rooms'],hero_temperature:'none'}],['humide','mini','nord',{mini_values:['temperature','humidity','week','night']}],
+  ['fumee','full','cuisine',{measure_style:'scales'}],['repas','measures','salon',{show_title:false,measure_style:'figures'}],['repas','home_mini',null,{mini_values:['heated','week']}],['repas','home_tile',null,{hero_temperature:'heated'}],['repas','home_tile',null,{hero_temperature:'home'}],['repas','tile','salon',null,1],['repas','home_tile',null,null,1]];
+const only=query.get('only');
+for(const [example,format,entry_id,settings,open] of shown.filter(s=>!only||s.join('-')===only)){
+  const figure=document.createElement('figure');figure.innerHTML=`<figcaption>${[example,format,entry_id,settings&&'réglée',open&&'dépliée'].filter(Boolean).join(' · ')}</figcaption>`;
+  const card=document.createElement('hestia-comfort-card');card.setConfig({type:'custom:hestia-comfort-card',format,...(entry_id?{entry_id}:{}),...settings,...(query.has('still')?{animations:false}:{}),...(query.get('couleurs')==='tamisees'?{couleurs:'tamisees'}:{})});
+  card.hass=hass(examples[example]);figure.append(card);document.querySelector('main').append(figure);
+  if(open){while(!card.renderRoot?.querySelector('.prise'))await new Promise(done=>setTimeout(done,20));card.renderRoot.querySelector('.prise').click();}
+}
+document.body.dataset.ready='1';
+</script></body></html>
