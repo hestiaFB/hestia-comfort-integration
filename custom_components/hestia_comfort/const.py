@@ -3,7 +3,7 @@ DOMAIN = "hestia_comfort"
 # The released number, written here and not read from manifest.json: no file is opened when Home Assistant imports the
 # module. The panel and the card are cached by their version, so tests/test_version.py checks it follows the manifest
 # (stuck at 1.1.4 from 1.2.0-beta.1 to 1.2.5-beta.7).
-VERSION = "4.0.0b1"
+VERSION = "4.0.0b2"
 # 2: the 4.0 engine's view; a card of 3.x says it does not know it instead of drawing it wrong.
 VIEW_VERSION = 2
 # A contact open for less than this is a bounce: shown at once, but advice waits for a real opening.

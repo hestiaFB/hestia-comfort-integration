@@ -16,6 +16,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .discovery import INDOOR, catalog, effective_area, overview, suggestions
 from .names import shown_name
+from .room.presence import panels
 
 GONE = ("unavailable", "unknown")
 COLUMNS = (("indoor_temperature", N_("Température")), ("indoor_humidity", N_("Humidité")), ("co2", N_("CO₂")), ("windows", N_("Ouvrants")), ("heating", N_("Chauffage")))
@@ -337,9 +338,11 @@ async def facts(hass, version):
     link = weather_link.status(hass)
     weather = next((p["title"] for p in link.get("places", []) if p["entry_id"] == service.home.get("weather")), "")
     free = [(a["area_id"], a["name"]) for a in overview(hass, used) if isinstance(a["suggestions"].get("indoor_temperature"), str)]
-    # The alarm as the rooms read it (engine/people.py): the one chosen in the general settings, else Alarmo.
+    # The alarm as the rooms read it (engine/people.py), under Alarmo's name only when it is Alarmo's.
     coordinator = next((c for e in service.entries() if (c := getattr(e, "runtime_data", None)) is not None and hasattr(c, "_alarm")), None)
     found = coordinator._alarm() if coordinator is not None else None
+    if found and dict(panels(hass)).get(found["entity_id"]) != people.PLATFORM:
+        found = None
     states = {"disarmed": N_("désarmée"), "armed_away": N_("absence"), "armed_home": N_("à la maison"), "armed_night": N_("nuit"),
               "armed_vacation": N_("vacances"), "armed_custom_bypass": N_("personnalisée"), "triggered": N_("déclenchée")}
     alarm = f"{found['name']} · {t(states[found['state']]) if found['state'] in states else found['state']}" if found else ""

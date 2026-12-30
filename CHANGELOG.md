@@ -1,3 +1,14 @@
+## 4.0.0b2 — L'alarme dit s'il y a quelqu'un
+
+### 🚀 Nouveautés
+
+- Choix de l'alarme dans **Réglages → Absence** : Aegis (Ajax) ou une autre, Alarmo reste trouvée seule (#118)
+
+### 🐛 Corrections
+
+- Alarme désarmée ou en mode nuit : la maison n'est plus crue vide aux heures « Souvent vide » (#118)
+- Tous les téléphones partis : la maison est bien vue vide, même sans alarme (#118)
+
 ## 4.0.0b1 — Confort repart de zéro
 
 **Un nouveau moteur, de nouvelles cartes, et bien moins de messages.**

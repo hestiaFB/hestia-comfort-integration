@@ -409,4 +409,8 @@ export const PANEL_EN:Record<string,string>={
  "Leur contact dit quand elles sont ouvertes : c’est ce qui permet de prévenir sous la pluie, et de dire quand refermer.":"Their contact says when they are open: that is what lets Comfort tell you under the rain, and say when to close.",
  "Une pièce chauffée ne doit pas rester ouverte au froid. Une pièce non chauffée n’est jamais jugée sur sa température.":"A heated room must not stay open in the cold. An unheated room is never judged on its temperature.",
  "Ce qui change l’air de la pièce, pour nommer le bon geste. Facultatif.":"What changes the room’s air, to name the right gesture. Optional.",
+ "Alarme de la maison":"House alarm","À choisir":"To choose","Ne pas utiliser d’alarme":"Use no alarm","Trouvée toute seule : {name}":"Found by itself: {name}",
+ "les personnes de Home Assistant":"the people of Home Assistant",
+ "Plusieurs alarmes : choisissez celle de toute la maison, pas celle d’un groupe.":"Several alarms: choose the one for the whole house, not a group’s.",
+ "Armée en totale : la maison est vide. Désarmée ou en mode nuit : il y a quelqu’un, sauf si tous les téléphones sont partis.":"Fully armed: the house is empty. Disarmed or in night mode: someone is there, unless every phone has left.",
 };

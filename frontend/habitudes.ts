@@ -10,12 +10,16 @@ export interface HabitsContext {
  foyer:Foyer;busy:boolean;
  /** What says the absences (the alarm, the people of Home Assistant), or null: the weekday question is asked only without it. */
  absences:string|null;
+ /** The home's alarm: the panels of Home Assistant, the one chosen (null: found by itself, "": none) and the one found. */
+ alarm?:AlarmChoice;
  change:(next:Foyer)=>void;
  /** « Ma maison » (socle 1.26): what the hub's sheet says of the house, read before Confort's own (home_sheet.py). */
  sheet?:Sheet;
  /** Opens « Ma maison », where these answers are given. */
  openSheet?:()=>void;
 }
+
+export interface AlarmChoice {panels:[string,string][];chosen:string|null;found:string|null;set:(v:string|null)=>void}
 
 /** The house as the sheet « Ma maison » gives it to Confort (home_sheet.from_sheet). */
 export type Sheet=Partial<{vitrage:Glazing;murs:'heavy'|'wood';isolation:'bien'|'moyenne'|'peu';ventilation:'aucune'|'simple_flux'|'double_flux';habitants:number}>;
@@ -30,6 +34,17 @@ export const hourBox=(label:string,value:string,busy:boolean,set:(v:string)=>voi
   if(!v){el.value=value;if(v===null){el.setCustomValidity(t('Une heure comme 22:00'));el.reportValidity();}return;}
   el.value=v;if(v!==value)set(v);}}>`;
 
+/** Which alarm says that the house is empty (issue 118): Alarmo or the home's only one by itself, else the person's choice. */
+export function alarmRow(o:HabitsContext):TemplateResult|typeof nothing{
+ const a=o.alarm;if(!a?.panels.length)return nothing;
+ const label=t('Alarme de la maison'),value=a.chosen===null?'auto':a.chosen||'none',name=(id:string)=>a.panels.find(([e])=>e===id)?.[1]??id;
+ const panels:[string,string][]=a.chosen&&!a.panels.some(([e])=>e===a.chosen)?[...a.panels,[a.chosen,a.chosen]]:a.panels;
+ const option=(v:string,text:string)=>html`<option value=${v} ?selected=${v===value}>${text}</option>`;
+ return listRow({label,sub:a.chosen===null&&!a.found?t('Plusieurs alarmes : choisissez celle de toute la maison, pas celle d’un groupe.')
+   :t('Armée en totale : la maison est vide. Désarmée ou en mode nuit : il y a quelqu’un, sauf si tous les téléphones sont partis.'),
+  value:html`<select aria-label=${label} ?disabled=${o.busy} @change=${(e:Event)=>{const v=(e.target as HTMLSelectElement).value;a.set(v==='auto'?null:v==='none'?'':v);}}>
+   ${option('auto',a.found?t('Trouvée toute seule : {name}',{name:name(a.found)}):t('À choisir'))}${panels.map(([id,text])=>option(id,text))}${option('none',t('Ne pas utiliser d’alarme'))}</select>`});
+}
 /** The weekdays: an alert is of no use to an empty home. Not asked when the alarm or the people already say it. */
 export function weekdaysRow(o:HabitsContext):TemplateResult{
  const f=o.foyer,label=t('En semaine, dans la journée'),d=f.journee_vide,set=(v:Foyer['journee_vide'])=>{const n={...f};if(v)n.journee_vide=v;else delete n.journee_vide;o.change(n);};

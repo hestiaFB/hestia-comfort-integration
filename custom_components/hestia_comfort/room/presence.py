@@ -5,25 +5,41 @@ import time
 from homeassistant.helpers import entity_registry as er
 
 from ..engine import people
+from ..engine.household import empty_day
+from ..foyer import household
 from ..names import shown_name
 
 
-# Alarmo's panel, found in the entity registry once every ten minutes (PLAN-OPTIMISATION.md, point 9): each room's
+# The alarm panels, found in the entity registry once every ten minutes (PLAN-OPTIMISATION.md, point 9): each room's
 # calculation asked for it twice, through every entity of the home. A panel added or turned off is seen within ten minutes.
-ALARMO, ALARMO_KEPT = "hestia_comfort_alarmo", 600
+PANELS, PANELS_KEPT = "hestia_comfort_alarm_panels", 600
 # A motion sensor no longer sees someone who reads: the room is empty once its sensors saw nobody for this long.
 VACANT_AFTER = timedelta(minutes=30)
 
 
-def alarmo(hass):
-    """Alarmo's alarm panel, or None."""
-    kept = hass.data.get(ALARMO)
+def panels(hass):
+    """The home's alarm panels: [(entity_id, platform)]."""
+    kept = hass.data.get(PANELS)
     now = time.monotonic()
     if kept is None or now >= kept[0]:
         entities = getattr(er.async_get(hass), "entities", None) or {}
-        kept = hass.data[ALARMO] = (now + ALARMO_KEPT, next((e.entity_id for e in entities.values() if e.domain == "alarm_control_panel"
-                                                             and e.platform == people.PLATFORM and not e.disabled_by), None))
+        kept = hass.data[PANELS] = (now + PANELS_KEPT, sorted((e.entity_id, e.platform) for e in entities.values()
+                                                              if e.domain == "alarm_control_panel" and not e.disabled_by))
     return kept[1]
+
+
+def alarm_entity(hass, chosen):
+    """The alarm read: the one chosen in the general settings, "" for none, else the one found by itself; None without one."""
+    return (chosen or None) if isinstance(chosen, str) else people.pick(panels(hass))
+
+
+def someone_home(hass):
+    """What the people of Home Assistant say: True when one is at home, False when all are away, None when they say nothing.
+    Not `zone.home`: its list holds only those who are in, so it is as empty with everyone away as with nobody followed."""
+    states = [s.state for s in hass.states.async_all("person")]
+    if "home" in states:
+        return True
+    return False if states and not {"unknown", "unavailable"} & set(states) else None
 
 
 class PresenceMixin:
@@ -35,11 +51,8 @@ class PresenceMixin:
         return key not in (home.get("disabled") or [])
 
     def _alarm_entity(self):
-        """The home's alarm panel: the one chosen in the general settings, else Alarmo found by itself; None for none."""
-        chosen = (self.home_configuration.home.get("alarm") if self.home_configuration is not None else None)
-        if isinstance(chosen, str):
-            return chosen or None
-        return alarmo(self.hass)
+        """The home's alarm panel: the one chosen in the general settings, else the one found by itself; None for none."""
+        return alarm_entity(self.hass, self.home_configuration.home.get("alarm") if self.home_configuration is not None else None)
 
     def _occupancy_entities(self):
         alarm = self._alarm_entity()
@@ -60,13 +73,10 @@ class PresenceMixin:
         states = [self.hass.states.get(e) for e in self.config.get("presence", [])]
         return bool(states) and all(s is not None and s.state == "off" and now - s.last_changed >= VACANT_AFTER for s in states)
 
-    def home_empty(self):
-        """Nobody at home: the alarm armed for an absence, else every person away. Unknown is not empty."""
+    def home_empty(self, local):
+        """Nobody at home: the alarm armed for an absence, else every person away; only when neither says anything, the
+        weekday hours the person gave (« Souvent vide »). Unknown is not empty."""
         if self.someone_seen():
             return False
-        zone = self.hass.states.get("zone.home")
-        try:
-            count = float(zone.state) if zone and zone.attributes.get("persons") else None
-        except (TypeError, ValueError):
-            count = None
-        return people.occupied(self._alarm(), count) is False
+        said = people.occupied(self._alarm(), someone_home(self.hass))
+        return empty_day(household(self.home_configuration), local) if said is None else not said

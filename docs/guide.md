@@ -162,7 +162,7 @@ Confort écrit rarement :
 
 Et il se retient :
 
-- rien quand la maison est vide ;
+- rien quand la maison est vide (l’alarme armée en totale, sinon tous les téléphones partis, sinon les heures « Souvent vide ») ;
 - rien pour l’air d’une chambre qui dort ;
 - une fenêtre ouverte est dite deux fois au plus ;
 - un problème qui revient trois jours sur quatorze à la même heure reste sur la carte, et n’est notifié que s’il est pire que d’habitude.

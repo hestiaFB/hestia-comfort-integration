@@ -75,6 +75,18 @@ try{for(const engine of [chromium,firefox]){const browser=await engine.launch();
  // The Pièces page offers to add a room with the guide.
  await page.evaluate(()=>{history.pushState(null,'','/hestia/confort/pieces');window.dispatchEvent(new CustomEvent('location-changed'));});
  await panel.getByRole('button',{name:'Ajouter avec le guide',exact:true}).waitFor();checks++;
+ // Réglages, « Absence » (issue 118): several alarms wait for a choice; once chosen, the weekday question is no longer asked.
+ await page.evaluate(()=>{const panel=(e,name)=>({[e]:{entity_id:e,state:'disarmed',attributes:{friendly_name:name}}});
+  hass={...hass,states:{...hass.states,...panel('alarm_control_panel.maison','Maison Ajax'),...panel('alarm_control_panel.garage','Garage')}};shell.hass=hass;
+  history.pushState(null,'','/hestia/confort/reglages');window.dispatchEvent(new CustomEvent('location-changed'));});
+ const alarm=panel.getByLabel('Alarme de la maison',{exact:true});await alarm.waitFor();
+ assert.deepEqual((await alarm.locator('option').allTextContents()).map(x=>x.trim()),['À choisir','Garage','Maison Ajax','Ne pas utiliser d’alarme']);
+ await panel.getByRole('button',{name:'Souvent vide',exact:true}).waitFor();await noOverflow(panel);
+ await alarm.selectOption('alarm_control_panel.maison');await panel.getByText('Lu sur Maison Ajax.').waitFor();
+ assert.equal(await panel.getByRole('button',{name:'Souvent vide',exact:true}).count(),0);
+ assert.equal(await page.evaluate(()=>calls.findLast(c=>c.type==='hestia_comfort/set_alarm').alarm),'alarm_control_panel.maison');
+ await noOverflow(panel);if(out&&engine===chromium){await alarm.scrollIntoViewIfNeeded();await page.screenshot({path:out+'/alarme-'+width+'.png'});}
+ checks+=5;
  assert.deepEqual(errors,[]);await page.close();
 }}finally{await browser.close();}}}finally{server.close();}
 console.log(JSON.stringify({checks,engines:['Chromium','Firefox'],widths:[1440,390,320]}));
