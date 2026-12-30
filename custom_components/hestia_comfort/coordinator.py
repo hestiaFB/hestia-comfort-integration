@@ -209,7 +209,7 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
 
     def _keep(self, key, reading, now):
         """The reading, or the last one of the same source when it went silent a moment ago. Not the heating: it has its own
-        second source (a valve, a relay), and no advice reads it."""
+        second source (a valve, a relay), and no level depends on it."""
         if key == "heating":
             return reading
         if reading.value is not None:
