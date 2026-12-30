@@ -36,12 +36,27 @@ Les mêmes règles pour toutes les briques (Hestia Weather 3.x.x, Hestia Confort
 ## Le CHANGELOG
 
 - En haut, une section **« À venir »** : chaque changement y est noté quand il est fait. À la publication, elle prend son numéro.
-- Chaque version : un titre, puis **Nouveautés**, **Améliorations**, **Corrections** (seulement les sections qui ont quelque chose).
+- Chaque version : la ligne `## <version> — <titre>`, puis **🚀 Nouveautés** (ajouts et améliorations) et **🐛 Corrections**, seulement celles qui ont quelque chose.
+- **Une ligne courte par changement, avec le numéro de sa PR à la fin.** Elle dit ce qui change pour l'utilisateur. Ni cause, ni explication, ni détail technique : ils vont dans la PR.
+- Pas de rubrique « Maintenance » ni « Dépendances » : l'utilisateur n'en a pas besoin. Seule exception, une mise à jour qui corrige un bug ou une faille : une ligne dans Corrections.
 - Pas de **En bref** dans chaque version : le titre suffit. On ne l'ajoute que pour une grosse version (un majeur, ou un mineur avec beaucoup de changements), en 2 à 4 lignes en gras.
 - **Avant de mettre à jour**, en premier, seulement pour un majeur ou quand l'utilisateur a quelque chose à faire.
 - **Bientôt retiré**, quand un retrait est annoncé.
-- La note d'une stable résume toutes ses bêtas depuis la stable précédente.
-- Phrases courtes, en mots simples, une idée par ligne ; pas de détails techniques ni de nombre de tests.
+- La note d'une stable résume toutes ses bêtas depuis la stable précédente, toujours une ligne par changement.
+- Les versions déjà publiées ne se réécrivent pas.
+- Exemple :
+
+  ```markdown
+  ## 1.7.0 — Une nouvelle carte de la maison
+
+  ### 🚀 Nouveautés
+  - Carte de la maison disposée comme Énergie (#94)
+
+  ### 🐛 Corrections
+  - Ventilation en retard après une coupure du poêle (#91)
+  - Ordre d'arrêt envoyé deux fois en Bluetooth (#92)
+  ```
+
 - La release GitHub reprend le texte du CHANGELOG. Titre : « Hestia Weather 3.1.0 — … ». Tag : `v3.1.0`.
 
 ## Le changelog du moteur de conseil
