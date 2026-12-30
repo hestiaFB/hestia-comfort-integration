@@ -10,7 +10,6 @@ from .engine.sources import INDICATOR_RESTING, INDICATOR_RUNNING
 from .names import shown_name
 
 INDOOR = ("indoor_temperature", "indoor_humidity", "co2", "windows", "heating", "heating_indicator", "illuminance", "pm25", "voc", "purifier", "ventilation", "ventilation_boost", "presence")
-OPENING_SOURCES = ("covers", "shutter_auto", "shutter_override")
 OUTDOOR = ("outdoor_temperature", "outdoor_humidity", "rain", "wind_gust", "wind_bearing", "solar", "pollution", "season")
 # A season sensor (the Season integration, or a template): its state, in English or in French.
 # The names of what says a heating runs: a valve, a relay, a work state.
@@ -112,8 +111,7 @@ BOOST_WORDS = ("turbo", "boost", "grande vitesse", "rapide", "vitesse 2", "speed
 
 # The domains `candidate` can accept for each kind of source (None: any, Atmo France's index being recognised by its
 # integration). `catalog` only offers it those: it went through the whole home once per kind (PLAN-OPTIMISATION-HUB.md, point 2).
-DOMAINS = {"windows": ("binary_sensor",), "presence": ("binary_sensor",), "covers": ("cover",),
-           "shutter_auto": ("switch", "binary_sensor"), "shutter_override": ("switch", "binary_sensor"), "purifier": ("fan",),
+DOMAINS = {"windows": ("binary_sensor",), "presence": ("binary_sensor",), "purifier": ("fan",),
            "ventilation": ("fan", "switch", "binary_sensor"), "ventilation_boost": ("fan", "switch", "binary_sensor"),
            "heating": ("climate",), "heating_indicator": ("input_boolean", "binary_sensor", "switch", "sensor"),
            "rain": ("sensor", "binary_sensor"), "pollution": None}
@@ -143,12 +141,6 @@ def candidate(hass, entity_id, key, area_id=None, *, include_legacy=False, indoo
             return None
     elif key == "presence":
         if domain != "binary_sensor" or device_class not in ("occupancy", "presence", "motion"):
-            return None
-    elif key == "covers":
-        if domain != "cover":
-            return None
-    elif key in ("shutter_auto", "shutter_override"):
-        if domain not in ("switch", "binary_sensor") or device_class in ("problem", "battery", "connectivity"):
             return None
     elif key == "purifier":
         # A fan named as a ventilation unit belongs to « Ventilation », not to the purifier.
@@ -294,13 +286,8 @@ def catalog(hass, area_id=None, selected=None, indoor_ids=(), *, keys=None, entr
                 by_class.setdefault(classes[i], []).append(i)
     chains = {}
     chosen = lambda key: (lambda ids: ids if isinstance(ids, list) else [ids] if ids else [])(selected.get(key, []))
-    for key in keys if keys is not None else (*INDOOR, *OUTDOOR, *OPENING_SOURCES):
+    for key in keys if keys is not None else (*INDOOR, *OUTDOOR):
         ids = chosen(key)
-        # The switches of a cover's manual override are those of its automation (same domains, same tests, same order):
-        # computed once when nothing chosen sets them apart (PLAN-OPTIMISATION.md, point 21).
-        if key == "shutter_override" and "shutter_auto" in result and ids == chosen("shutter_auto"):
-            result[key] = result["shutter_auto"]
-            continue
         allowed, needs = DOMAINS.get(key, ("sensor",)), NEEDS_CLASS.get(key)
         rows = by_class.get(needs, []) if needs else range(len(entries)) if allowed is None else \
             sorted(i for domain in allowed for i in by_domain.get(domain, ()))

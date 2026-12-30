@@ -53,10 +53,6 @@ class Room:
     """Sources read from the room it shares its air with: key → that room's name."""
     thermostat: bool = False
     """Its heating is a Versatile Thermostat (engine/thermostat.py)."""
-    driven_covers: int = 0
-    """Its covers driven with the sun (cover_link.py)."""
-    drivers: frozenset = frozenset()
-    """The integrations driving them: « adaptive_cover_pro », « cover_automatic », « cover_extender »."""
     windows_intended: bool = False
     """No contact on its windows, on purpose: not suggested again."""
 
@@ -187,7 +183,7 @@ def report(f):
     # Extensions: Hestia-FB's own bricks, then other integrations Hestia-FB reads by itself, each making the advice better where it is used.
     vt = [r.title for r in f.rooms if r.thermostat]
     linked = {"hestia_weather": [f.weather] if f.weather else [], thermostats.PLATFORM: vt, **{key: [f.alarm] if f.alarm and f.alarm_key == key else [] for key in people.ALARMS},
-              **{key: [r.title for r in f.rooms if key in r.drivers] for key in cover_link.ADAPTERS}, "wled": f.wled}
+              **{key: [] for key in cover_link.ADAPTERS}, "wled": f.wled}
     installed = {"hestia_weather": f.weather_installed}
     extensions = []
     for ext in EXTENSIONS:
@@ -227,19 +223,19 @@ EXTENSIONS = (
      "found": N_("installé, aucun chauffage choisi dans une pièce"), "missing": N_("non installé")},
     {"key": "adaptive_cover_pro", "name": cover_link.NAME, "official": False, "url": "https://github.com/jrhubott/adaptive-cover-pro",
      "role": N_("Volets pilotés avec le soleil"),
-     "use": N_("Confort lit déjà les volets qu’il pilote. Ils serviront aux conseils de chaleur, dans une prochaine version."),
+     "use": N_("Pas encore utilisée : elle servira aux conseils de chaleur de l’été."),
      "without": N_("Sans lui : rien ne change aujourd’hui."),
-     "found": N_("installé, aucun volet relié à un ouvrant"), "missing": N_("non installé")},
+     "found": N_("installée, pas encore utilisée"), "missing": N_("non installé")},
     {"key": "cover_automatic", "name": "CoverAutomatic", "official": False, "url": "https://github.com/crandler/CoverAutomatic",
      "role": N_("Volets pilotés par façade, règles et scénarios"),
-     "use": N_("Confort lit déjà les volets qu’il pilote. Ils serviront aux conseils de chaleur, dans une prochaine version."),
+     "use": N_("Pas encore utilisée : elle servira aux conseils de chaleur de l’été."),
      "without": N_("Sans lui : rien ne change aujourd’hui."),
-     "found": N_("installé, aucun volet relié à un ouvrant"), "missing": N_("non installé")},
+     "found": N_("installée, pas encore utilisée"), "missing": N_("non installé")},
     {"key": "cover_extender", "name": "Cover Extender", "official": False, "url": "https://github.com/Pulpyyyy/cover-extender",
      "role": N_("Modes, verrou et ombrage des volets"),
-     "use": N_("Confort lit déjà les volets qu’il pilote. Ils serviront aux conseils de chaleur, dans une prochaine version."),
+     "use": N_("Pas encore utilisée : elle servira aux conseils de chaleur de l’été."),
      "without": N_("Sans lui : rien ne change aujourd’hui."),
-     "found": N_("installé, aucun volet relié à un ouvrant"), "missing": N_("non installé")},
+     "found": N_("installée, pas encore utilisée"), "missing": N_("non installé")},
     {"key": "wled", "name": "WLED", "official": False, "url": "https://github.com/wled/WLED",
      "role": N_("Bandeaux LED, effets et segments"),
      "use": N_("Bandeaux LED : leurs effets (respiration, vague…) et leurs segments sont proposés dans les notifications lumineuses, un segment par pièce."),
@@ -303,18 +299,10 @@ async def facts(hass, version):
         room.shared = coordinator.inherited() if hasattr(coordinator, "inherited") else {}
         heating = er.async_get(hass).async_get(sources["heating"]) if sources.get("heating") else None
         room.thermostat = bool(heating and heating.platform == thermostats.PLATFORM and thermostats.PLATFORM not in disabled)
-        driven = {w: r for w, r in (getattr(coordinator, "drivers", None) or {}).items() if w in windows}
-        room.driven_covers = len(driven)
-        room.drivers = frozenset(r.get("driver", "adaptive_cover_pro") for r in driven.values())
         room.windows_intended = config.get("windows_unmeasured") is True
         room.sensors = [_sensor(hass, key, sources[key], now) for key in ("indoor_temperature", "indoor_humidity", "co2", "heating", "illuminance", "pm25", "voc", "purifier", "ventilation", "ventilation_boost") if sources.get(key)]
         room.sensors += [_sensor(hass, "windows", w, now) for w in windows]
         room.sensors += [_sensor(hass, "presence", e, now) for e in config.get("presence", [])]
-        for meta in config.get("openings", {}).values():
-            if meta.get("shutter") == "connected":
-                for field, role in (("cover_entity", "covers"), ("auto_entity", "shutter_auto"), ("override_entity", "shutter_override")):
-                    if meta.get(field):
-                        room.sensors.append(_sensor(hass, role, meta[field], now))
         if area_id := config.get("area_id"):
             used.add(area_id)
             selected = {**sources, "windows": windows}

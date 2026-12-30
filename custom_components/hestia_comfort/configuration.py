@@ -8,7 +8,7 @@ import math
 
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers import area_registry as ar
-from . import cover_link, weather_link
+from . import weather_link
 from .domain_migration import async_entry_ids
 from .floors import floor_catalog, room_floor
 from .const import DOMAIN, OUTDOOR_AREAS, SOURCES
@@ -140,32 +140,9 @@ class Configuration:
         indoor_ids = {{**e.data, **e.options}.get("sources", {}).get(k) for e in self.entries()
                       for k in ("indoor_temperature", "indoor_humidity")} - {None}
         candidates = catalog(self.hass, area_id, selected, indoor_ids)
-        # The switches of a cover's automation and of its manual override are the same list (all the home's switches):
-        # sent once, the panel reads it for both (PLAN-OPTIMISATION-HUB.md).
-        if candidates.get("shutter_override") == candidates.get("shutter_auto"):
-            candidates.pop("shutter_override", None)
         proposed = suggestions(candidates, area_id) if area_id else {}
-        # Those switches are picked by their id in Home Assistant's own picker, which shows their names: the panel reads
-        # only the id, the name and the warnings of each (PLAN-OPTIMISATION.md, point 21: 735 switches, half the answer).
-        for key in ("shutter_auto", "shutter_override"):
-            if key in candidates:
-                candidates[key] = [{"entity_id": c["entity_id"], "name": c["name"], "warnings": c["warnings"]} for c in candidates[key]]
         return {"version": 1, "revision": self.revision(), "candidates": candidates,
-                "suggestions": proposed,
-                # Covers driven with the sun (cover_link.py): their signals are read without being chosen.
-                "drivers": {cover: self._driver(roles) for cover, roles in cover_link.find_all(self.hass).items()}}
-
-    def _driver(self, roles):
-        """What the panel shows of a cover's driver: each signal Hestia-FB reads, with its current state."""
-        def signal(role):
-            state = self.hass.states.get(roles[role]) if roles.get(role) else None
-            available = state and state.state not in ("unknown", "unavailable")
-            return {"entity_id": roles[role], "name": shown_name(state, roles[role]), "on": state.state == "on"} if available else None
-        known = cover_link.facts(self.hass, roles)
-        return {"name": roles["name"], "driver": roles.get("driver", "adaptive_cover_pro"), "auto": roles.get("auto"), "override": roles.get("override"),
-                "signals": {role: signal(role) for role in ("enabled", "auto", "tracking", "detection", "override", "sun", "climate")},
-                "azimuth": known["azimuth"], "exposure": cover_link.exposure(known["azimuth"]),
-                "width": known["width"], "height": known["height"]}
+                "suggestions": proposed}
 
     def weather_proposal(self, entry_id=None):
         """Hestia Weather's station as exterior sources, ready for the exterior page."""
@@ -401,15 +378,11 @@ class Configuration:
                 if glazing not in ("simple", "double", "triple"):
                     raise ValueError(t("Vitrage invalide pour {name}", name=entity_id))
                 item["glazing"] = glazing
-            for field, role in (("cover_entity", "covers"), ("auto_entity", "shutter_auto"), ("override_entity", "shutter_override")):
-                value = meta.get(field)
-                if value:
-                    found = candidate(self.hass, value, role, area_id) if isinstance(value, str) else None
-                    if shutter != "connected" or not found:
-                        raise ValueError(t("Source du volet incompatible : {name}", name=field))
-                    if found["warnings"]:
-                        warnings.append({"key": role, "entity_id": value, "warnings": found["warnings"]})
-                    item[field] = value
+            # The shutter's entities, set in 3.x: kept for the summer's advice. Nothing reads them and the panel no longer
+            # shows them, so one that is gone never keeps the room from being saved.
+            for field in ("cover_entity", "auto_entity", "override_entity"):
+                if isinstance(meta.get(field), str) and meta[field] and shutter == "connected":
+                    item[field] = meta[field]
             # « Obstacle en face » (issue 93): how much of the sun a house or a wall in front hides.
             obstacle = meta.get("obstacle")
             if obstacle is not None:

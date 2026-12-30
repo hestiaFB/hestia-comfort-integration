@@ -1,11 +1,10 @@
 import {html,nothing,type TemplateResult} from 'lit';
 import {live} from 'lit/directives/live.js';
 import {listSection,listRow,segmented,noteBox,t} from './socle/ui';
-import type {Foyer,Glazing} from './foyer';
+import type {Foyer} from './foyer';
 import {normHm} from './heures';
 
-/** What the sensors do not say of the household: the weekdays the home is empty, the weekend's waking up, and « Votre maison »,
- *  what each window takes when it does not set its own. Every answer is a household setting with its default (foyer.py). */
+/** What the sensors do not say of the household: the weekdays the home is empty, and the weekend's waking up. Every answer is a household setting with its default (foyer.py). */
 export interface HabitsContext {
  foyer:Foyer;busy:boolean;
  /** What says the absences (the alarm, the people of Home Assistant), or null: the weekday question is asked only without it. */
@@ -18,7 +17,9 @@ export interface HabitsContext {
 }
 
 /** The house as the sheet « Ma maison » gives it to Confort (home_sheet.from_sheet). */
-export type Sheet=Partial<{vitrage:Glazing;murs:'heavy'|'wood';isolation:'bien'|'moyenne'|'peu';ventilation:'aucune'|'simple_flux'|'double_flux';habitants:number}>;
+export type Sheet=Partial<{occupation:'vide_journee'|'teletravail'|'toujours'}>&Record<string,unknown>;
+/** The hours a home « vide en journée » is empty, until the person says its own (home_sheet.EMPTY_HOURS). */
+const EMPTY_HOURS={de:'08:30',a:'17:30'};
 
 /** An hour typed in a plain text box, « 22:00 ». A native time input closes the Home Assistant app for Mac (an iPad app
     there: WebKit opens the iPhone's picker wheel, which macOS refuses; Hestia Énergie issue 52). Unreadable or empty: the
@@ -30,42 +31,21 @@ export const hourBox=(label:string,value:string,busy:boolean,set:(v:string)=>voi
   if(!v){el.value=value;if(v===null){el.setCustomValidity(t('Une heure comme 22:00'));el.reportValidity();}return;}
   el.value=v;if(v!==value)set(v);}}>`;
 
-/** The weekdays: an alert is of no use to an empty home. Not asked when the alarm or the people already say it. */
-export function weekdaysRow(o:HabitsContext):TemplateResult{
- const f=o.foyer,label=t('En semaine, dans la journée'),d=f.journee_vide,set=(v:Foyer['journee_vide'])=>{const n={...f};if(v)n.journee_vide=v;else delete n.journee_vide;o.change(n);};
- if(o.absences)return listRow({label,value:noteBox(t('Lu sur {name}.',{name:o.absences}),t('Hestia-FB sait quand la maison est vide : rien à répondre.'))});
- return listRow({label,sub:t('Personne n’est prévenu quand la maison est vide.'),value:html`${segmented(label,[['vide',t('Souvent vide')],['non',t('Souvent occupée')]],d?'vide':'non',v=>set(v==='vide'?{de:'08:30',a:'17:30'}:null),o.busy)}${d?html`<span class="nk-row-more"><span class="nk-unit">${t('De')}</span>${hourBox(t('De'),d.de,o.busy,v=>set({...d,de:v}))}<span class="nk-unit">${t('à')}</span>${hourBox(t('À'),d.a,o.busy,v=>set({...d,a:v}))}</span>`:nothing}`});
+/** The weekdays: an alert is of no use to an empty home. Asked in « Ma maison », and only the hours are set here; not even
+ *  that when the alarm or the people already say it. */
+export function weekdaysRows(o:HabitsContext):TemplateResult[]{
+ const f=o.foyer,label=t('En semaine, dans la journée'),said=o.sheet?.occupation??(f.journee_vide?'vide_journee':undefined),d=f.journee_vide??EMPTY_HOURS;
+ const set=(v:{de:string;a:string})=>o.change({...f,journee_vide:v});
+ if(o.absences)return [listRow({label,value:noteBox(t('Lu sur {name}.',{name:o.absences}),t('Hestia-FB sait quand la maison est vide : rien à répondre.'))})];
+ const words={vide_journee:t('Vide en journée'),teletravail:t('Occupée certains jours'),toujours:t('Presque toujours occupée')};
+ return [listRow({label,sub:t('Pour ne prévenir personne quand la maison est vide.'),value:html`<span class="hb-sheet">${said?words[said]:t('Pas encore dit')}${o.openSheet?html` · <button type="button" class="nk-reset-s" @click=${o.openSheet}>${t('Ma maison')}</button>`:nothing}</span>`}),
+  ...(said==='vide_journee'?[listRow({label:t('Heures où elle est vide'),value:html`<span class="nk-row-more"><span class="nk-unit">${t('De')}</span>${hourBox(t('De'),d.de,o.busy,v=>set({...d,de:v}))}<span class="nk-unit">${t('à')}</span>${hourBox(t('À'),d.a,o.busy,v=>set({...d,a:v}))}</span>`})]:[])];
 }
 /** The week-end's waking up, in « Sommeil ». */
 export function weekendRow(o:HabitsContext):TemplateResult{
  const f=o.foyer,s={debut:f.sommeil?.debut??'22:00',fin:f.sommeil?.fin??'07:00'},late=f.sommeil?.fin_weekend,label=t('Le week-end, le lever');
  const set=(v?:string)=>o.change({...f,sommeil:v?{...s,fin_weekend:v}:s});
  return listRow({label,value:html`${segmented(label,[['pareil',t('Comme en semaine')],['tard',t('Plus tard')]],late?'tard':'pareil',v=>set(v==='tard'?late??'09:00':undefined),o.busy)}${late?html`<span class="nk-row-more"><span class="nk-unit">${t('Vers')}</span>${hourBox(t('Lever du week-end'),late,o.busy,v=>set(v))}</span>`:nothing}`});
-}
-
-export interface HouseUses {glazing:string;shutter:string}
-/** What Confort reads from « Ma maison » (Frank, 3 December: « si un réglage est dans le socle, utiliser celui-ci »): shown
- *  here, given there. Nothing set: « À dire dans Ma maison ». */
-export function sheetRows(o:Pick<HabitsContext,'sheet'|'openSheet'>,glazingUse?:string):TemplateResult[]{
- const s=o.sheet??{},open=o.openSheet;
- const said=(text:string|undefined)=>html`<span class="hb-sheet">${text??t('Pas encore dit')}${open?html` · <button type="button" class="nk-reset-s" @click=${open}>${t('Ma maison')}</button>`:nothing}</span>`;
- const glazing={simple:t('Simple vitrage'),double:t('Double vitrage'),triple:t('Triple vitrage')},walls={heavy:t('Pierre, béton, brique'),wood:t('Bois')};
- const insulation={bien:t('Bien isolés'),moyenne:t('Moyennement isolés'),peu:t('Peu ou pas isolés')};
- const vent={aucune:t('Aucune'),simple_flux:t('VMC simple flux'),double_flux:t('VMC double flux')};
- return [
-  listRow({label:t('Vitrage'),sub:glazingUse,value:said(s.vitrage&&glazing[s.vitrage])}),
-  listRow({label:t('Murs du dehors'),value:said(s.murs&&walls[s.murs])}),
-  listRow({label:t('Isolation des murs'),sub:t('Tirée du DPE, sinon de l’année et des travaux.'),value:said(s.isolation&&insulation[s.isolation])}),
-  listRow({label:t('Ventilation'),value:said(s.ventilation&&vent[s.ventilation])}),
-  listRow({label:t('Habitants'),value:said(s.habitants!=null?String(s.habitants):undefined)})];
-}
-/** Réglages › « Votre maison »: what each window takes when it does not set its own (« Comme la maison »). */
-export function houseSection(o:HabitsContext&{uses:HouseUses}):TemplateResult{
- const f=o.foyer,shutters=(v:string)=>{const n={...f};if(v==='none')delete n.volet;else n.volet=v as Foyer['volet'];o.change(n);};
- return listSection(t('Votre maison'),[
-  ...sheetRows(o,o.uses.glazing),
-  listRow({label:t('Volets'),sub:o.uses.shutter,value:segmented(t('Volets'),[['none',t('Aucun')],['manual',t('À la main')],['connected',t('Motorisé')]],f.volet??'none',shutters,o.busy)})],
-  {help:html`<p>${t('Chaque fenêtre reprend ces valeurs : « Comme la maison ». Une fenêtre qui diffère se change sur place, dans la page de sa pièce.')}</p><p>${t('Le vitrage et les volets sont gardés pour les conseils de l’été, qui viendront dans une prochaine version.')}</p>`});
 }
 
 export const habitsStyles=`

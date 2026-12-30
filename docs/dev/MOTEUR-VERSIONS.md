@@ -20,6 +20,13 @@ Chaque version a aussi sa ligne en mots simples dans [CHANGELOG-MOTEUR.md](../..
 
 ## Historique
 
+### 4.0.2 — 30 décembre 2026
+
+- `home_empty` : sans alarme ni personnes, l'occupation vient de « Ma maison » (`occupation`, `home_sheet.empty_hours`). `vide_journee` : les heures de `journee_vide`, sinon 08:30 à 17:30 ; `teletravail` et `toujours` : jamais vide. Fiche sans réponse : `journee_vide` seul, comme avant.
+- `async_follow` donne une fois `vide_journee` à la fiche quand `journee_vide` est réglé, sans remplacer une réponse.
+- Les volets d'une fenêtre (`cover_entity`…) ne sont plus vérifiés, proposés ni surveillés : aucun conseil ne les lit. Ils restent enregistrés.
+- Tests : test_presence, test_home_sheet, test_evolution_adapter.
+
 ### 4.0.1 — 30 décembre 2026
 
 Issue 118. Qui dit que la maison est vide (`room/presence.py`, `home_empty`) :

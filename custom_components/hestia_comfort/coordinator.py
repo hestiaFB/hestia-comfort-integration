@@ -12,7 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
-from . import cover_link, weather_link
+from . import weather_link
 from .configuration import DATA_CONFIG
 from .const import DOMAIN, OPEN_DEBOUNCE_SECONDS, SOURCES, STARTUP_GRACE_SECONDS, VIEW_VERSION
 from .engine import level as levels, shower, ventilation, words
@@ -71,7 +71,6 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         self.sources = self._sources()
         sheltered = self.config.get("rain_exposed") is False   # older rooms declared it for the whole room
         self.openings = {e: Opening.of(self.config.get("openings", {}).get(e, {}), sheltered=sheltered) for e in self.windows}
-        self.drivers = {}
         self.home = None
         # What the unit's advice reads of this room (home.room_facts), for the rooms sharing its air too.
         self.facts = None
@@ -119,7 +118,6 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         read.update({k: s["entity_id"] for k, s in shared.items() if k in READ})
         ids = {*read.values(), *self.windows, *self.config.get("presence", []), *self._occupancy_entities()} - {""}
         self._measure_ids = {v for k, v in read.items() if k in MEASURES} - set(self.windows)
-        self.drivers = self._drivers()
         self.config_entry.async_on_unload(self._measure_refresh.async_shutdown)
         if ids:
             self.config_entry.async_on_unload(async_track_state_change_event(self.hass, sorted(ids), self._changed))
@@ -136,17 +134,6 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         await self.async_config_entry_first_refresh()
         # What the room lived through before this start, read in Home Assistant's history without holding the start back.
         self.config_entry.async_create_background_task(self.hass, self._backfill(), f"{DOMAIN} history {self.entry_id}")
-
-    def _drivers(self):
-        """The covers of this room driven with the sun by another integration, for the « Extensions » page."""
-        used = {key for key in cover_link.ADAPTERS if self._uses(key)}
-        try:
-            driven = cover_link.find_all(self.hass, used) if used else {}
-        except Exception:  # noqa: BLE001 - a changed driver must never stop the room
-            _LOGGER.warning("The covers' drivers could not be read", exc_info=True)
-            return {}
-        return {e: driven[m["cover_entity"]] for e, m in self.config.get("openings", {}).items()
-                if m.get("shutter") == "connected" and m.get("cover_entity") in driven}
 
     # ---- When to compute ----
 

@@ -35,9 +35,8 @@ class Sleep:
         return (start if start < end else start - timedelta(days=1)), end
 
 
-def empty_day(foyer: dict | None, local: datetime) -> bool:
+def empty_day(hours: dict | None, local: datetime) -> bool:
     """The home said empty now: a weekday, within the hours set (« En semaine, dans la journée, la maison est vide »)."""
-    hours = (foyer or {}).get("journee_vide")
     if not isinstance(hours, dict) or not hours.get("de") or not hours.get("a") or local.weekday() >= 5:
         return False
     return time.fromisoformat(hours["de"]) <= local.time() < time.fromisoformat(hours["a"])

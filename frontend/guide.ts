@@ -1,5 +1,5 @@
 // The installation guide: every setting worth knowing, one question a screen, saved once at the end.
-// Two guides with the same frame, as in Hestia Weather's (its guide.ts): the house (the outside, how it is built, how it lives,
+// Two guides with the same frame, as in Hestia Weather's (its guide.ts): the house (the outside, how it lives,
 // the lights) and each room (its sensors, its openings one by one, its heating, its equipment).
 // They work on the same drafts as the settings: a room's draft is the one of its tabs, saved by the same command; the house's
 // settings, saved at each change in Réglages, are kept in a draft here and sent at the end with the same commands.
@@ -11,7 +11,7 @@ import type {Lights} from './lights';
 import type {RoomConfig,Candidate} from './model';
 
 export type GuideKind='house'|'room';
-export type GuideTopic='welcome'|'outside'|'house'|'sleep'|'notify'|'lights'
+export type GuideTopic='welcome'|'outside'|'sleep'|'notify'|'lights'
  |'measures'|'air'|'presence'|'openings'|'opening'|'heating'|'equipment'|'room'|'notifications'|'recap';
 /** One screen of a guide; an opening takes one screen per window or door. */
 export interface GuideScreen {key:string;topic:GuideTopic;item?:string}
@@ -31,14 +31,13 @@ export interface RoomState {kind:'room';room:RoomConfig;candidates:Record<string
 export type GuideState=HouseState|RoomState;
 
 /** The name of each topic, on top of its screens and in the guide's summary. */
-export const TOPICS:Record<GuideTopic,string>={welcome:fr('Bienvenue'),outside:fr('Le dehors'),house:fr('Votre maison'),sleep:fr('Le sommeil'),
+export const TOPICS:Record<GuideTopic,string>={welcome:fr('Bienvenue'),outside:fr('Le dehors'),sleep:fr('Le sommeil'),
  notify:fr('Qui est prévenu'),lights:fr('La lumière du conseil'),measures:fr('Température et humidité'),air:fr('L’air de la pièce'),
  presence:fr('La présence'),openings:fr('Fenêtres et portes'),opening:fr('Chaque ouvrant'),heating:fr('Le chauffage'),equipment:fr('VMC et équipements'),
  room:fr('La pièce'),notifications:fr('Sa lumière'),recap:fr('Récapitulatif')};
 // The question each topic asks, and why, in one or two lines (an opening has its own).
 const ASK:Partial<Record<GuideTopic,[string,string]>>={
- outside:[fr('D’où vient le dehors ?'),fr('Confort compare chaque pièce au dehors : plus frais, plus sec, pluie, vent, soleil. Hestia Weather donne tout ; sinon, un capteur par mesure.')],
- house:[fr('Comment est votre maison ?'),fr('Chaque pièce et chaque fenêtre reprend ces valeurs : vous n’aurez à changer que celles qui diffèrent.')],
+ outside:[fr('D’où vient le dehors ?'),fr('Confort compare chaque pièce au dehors : plus frais, plus sec, pluie, vent. Hestia Weather donne tout ; sinon, un capteur par mesure.')],
  sleep:[fr('Quand dormez-vous ?'),fr('Hestia-FB note chaque nuit de chaque chambre, et ne prévient pas pour le CO₂ d’une chambre qui dort.')],
  notify:[fr('Qui prévenir ?'),fr('Rarement, et seulement pour ce qui compte : la pluie par une fenêtre ouverte, un air vraiment chargé, de la fumée. Personne n’est prévenu tant que vous n’avez rien choisi.')],
  lights:[fr('Une lumière pour montrer le conseil ?'),fr('Elle prend la couleur du conseil : bleu tout va bien, vert à saisir, orange un geste. Facultatif.')],
@@ -59,7 +58,7 @@ const has=(r:RoomConfig,key:string)=>!!r.sources?.[key];
 /** The screens of a guide for this draft, in order. Worked out at every change: an opening added, a light mode changed. */
 export function guideScreens(s:GuideState):GuideScreen[]{
  const one=(topic:GuideTopic):GuideScreen=>({key:topic,topic});
- if(s.kind==='house')return [one('welcome'),one('outside'),one('house'),one('sleep'),
+ if(s.kind==='house')return [one('welcome'),one('outside'),one('sleep'),
   one('notify'),one('lights'),one('recap')];
  const r=s.room;
  return [one('welcome'),one('measures'),one('air'),one('presence'),one('openings'),
@@ -72,8 +71,6 @@ export function topicDone(topic:GuideTopic,s:GuideState):boolean{
  if(s.kind==='house'){const f=s.foyer;
   switch(topic){
    case 'outside':return s.outside;
-   // The glazing given in « Ma maison » (socle 1.26), or answered here before it.
-   case 'house':return !!f.vitrage;
    case 'sleep':return !!f.sommeil;
    case 'notify':return !s.phones||!!s.notify.length;
    case 'lights':return !s.lightsFound||s.lights.mode==='rooms'||!!s.lights.home;
@@ -86,7 +83,7 @@ export function topicDone(topic:GuideTopic,s:GuideState):boolean{
   case 'air':return ['co2','pm25','voc'].some(k=>has(r,k))||!offered(s,['co2','pm25','voc']);
   case 'presence':return !!r.presence?.length||!offered(s,['presence']);
   case 'openings':return !!r.windows.length||r.windows_unmeasured===true||!offered(s,['windows']);
-  case 'opening':return r.windows.every(id=>!!r.openings?.[id]?.exposure);
+  case 'opening':return r.windows.every(id=>!r.openings?.[id]?.sheltered||!!r.openings[id].exposure||r.openings[id].azimuth!=null);
   case 'heating':return r.heated===false||!!r.heaters?.length||has(r,'heating')||!offered(s,['heating']);
   case 'equipment':return has(r,'ventilation')||has(r,'purifier')||!!r.equipment?.length||!offered(s,['ventilation','purifier']);
   case 'room':return !!r.name.trim();

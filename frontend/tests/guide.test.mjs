@@ -18,11 +18,11 @@ const room=(change={},candidates={})=>({kind:'room',ownLight:false,lightSet:fals
 const keys=s=>guideScreens(s).map(x=>x.key);
 
 test('the house: the welcome first, one screen a subject, the summary last',()=>{
- assert.deepEqual(keys(house()),['welcome','outside','house','sleep','notify','lights','recap']);
+ assert.deepEqual(keys(house()),['welcome','outside','sleep','notify','lights','recap']);
 });
 test('the house’s topics are complete once answered; the lights and the phones when there is none to choose',()=>{
- assert.deepEqual(guideTopics(house()).filter(x=>!x.done).map(x=>x.topic),['outside','house','sleep','notify','lights']);
- const done=house({outside:true,foyer:{vitrage:'double',sommeil:{debut:'22:00',fin:'07:00'}},notify:['notify.mobile_app_a'],lights:{mode:'rooms',home:null,rooms:{}}});
+ assert.deepEqual(guideTopics(house()).filter(x=>!x.done).map(x=>x.topic),['outside','sleep','notify','lights']);
+ const done=house({outside:true,foyer:{sommeil:{debut:'22:00',fin:'07:00'}},notify:['notify.mobile_app_a'],lights:{mode:'rooms',home:null,rooms:{}}});
  assert.equal(left(done),0);
  assert.equal(topicDone('lights',house({lightsFound:false})),true);
  assert.equal(topicDone('notify',house({phones:false})),true);
@@ -47,9 +47,10 @@ test('a room’s optional topics are complete when nothing is there to choose',(
  // « Pas de contact ici, c’est voulu », or a room not heated, is an answer.
  assert.equal(topicDone('openings',room({windows_unmeasured:true},{windows:[candidate('binary_sensor.a')]})),true);
  assert.equal(topicDone('heating',room({heated:false},{heating:[candidate('climate.r')]})),true);
- // An opening is described once its exposure is said.
- assert.equal(topicDone('opening',room({windows:['binary_sensor.a'],openings:{'binary_sensor.a':{exposure:null}}})),false);
- assert.equal(topicDone('opening',room({windows:['binary_sensor.a'],openings:{'binary_sensor.a':{exposure:'S'}}})),true);
+ // Its side is asked only of a sheltered opening: the rain reaches the others whatever the wind.
+ assert.equal(topicDone('opening',room({windows:['binary_sensor.a'],openings:{'binary_sensor.a':{exposure:null,sheltered:false}}})),true);
+ assert.equal(topicDone('opening',room({windows:['binary_sensor.a'],openings:{'binary_sensor.a':{exposure:null,sheltered:true}}})),false);
+ assert.equal(topicDone('opening',room({windows:['binary_sensor.a'],openings:{'binary_sensor.a':{exposure:'S',sheltered:true}}})),true);
 });
 test('moving on: the next and previous screens, an opening removed starts again from the welcome',()=>{
  const s=room({windows:['binary_sensor.a']});

@@ -103,12 +103,12 @@ Tout se règle dans le panneau **Hestia-FB** de la barre latérale, onglet **Con
 
 - **Vue d’ensemble** : ce qui reste à régler, vos pièces, le guide d’installation.
 - **Pièces** : une pièce se règle en cinq onglets, Mesures, Ouvertures, Chauffage, Équipements, La pièce.
-- **Réglages** : qui est prévenu, le sommeil, votre maison, la lumière du conseil.
+- **Réglages** : qui est prévenu, le sommeil, l’absence, la lumière du conseil. Le reste vient de **Ma maison**.
 - **Extensions** et **Bilan**.
 
 ## Les extensions
 
-Hestia Confort fonctionne seul. Chaque extension est reconnue toute seule et a son interrupteur.
+Hestia Confort fonctionne seul. Chaque extension est reconnue toute seule.
 
 | Extension | Ce qu’elle apporte aujourd’hui |
 | --- | --- |
@@ -117,7 +117,7 @@ Hestia Confort fonctionne seul. Chaque extension est reconnue toute seule et a s
 | [Alarmo](https://github.com/nielsfaber/alarmo) | Maison vide ou nuit : pas de notification inutile |
 | [Aegis for Ajax](https://github.com/bvis/aegis-hass) | Maison vide ou nuit : pas de notification inutile |
 | [WLED](https://github.com/wled/WLED) | Un bandeau LED à la couleur du conseil |
-| [Adaptive Cover Pro](https://github.com/jrhubott/adaptive-cover-pro) | Les volets, qui serviront aux conseils de chaleur d’une prochaine version |
+| [Adaptive Cover Pro](https://github.com/jrhubott/adaptive-cover-pro) | Rien pour l’instant : elle servira aux conseils de chaleur d’une prochaine version |
 
 La liaison avec Hestia Weather se règle des deux côtés, et les deux disent toujours la même chose.
 
