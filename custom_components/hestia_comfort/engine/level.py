@@ -20,6 +20,8 @@ LASTING = timedelta(minutes=20)
 # eighteen days of a kitchen (30 December): ten times, against seven for five minutes in a row, which missed three real
 # peaks. Three minutes, or 75, speak for a meal being cooked.
 HEAVY_SMOKE, HEAVY_LASTS, HEAVY_WITHIN = 100, timedelta(minutes=4), timedelta(minutes=10)
+# Smoke, heavy or not, is over once under this.
+SMOKE_GONE = 30
 # VOC clearly above the room's usual: this many times its median of the last days. Never more than « acceptable »: each
 # sensor's index has its own scale.
 VOC_USUAL = 1.5
@@ -36,12 +38,13 @@ ORDER = ("co2", "pm25", "temperature", "voc", "humidity")
 
 @dataclass
 class HeavySmoke:
-    """How much of the last ten minutes was spent in heavy smoke; each measure holds until the next one."""
+    """How much of the last ten minutes was spent in heavy smoke. Each measure holds until the next one, so it is given at
+    the hour it came: seen at the next calculation only, up to half a minute was lost at each end."""
     spans: list = field(default_factory=list)       # [from, to], the last one still growing while `on`
     on: bool = False
+    since: datetime | None = None                   # the heavy smoke going on, until it is gone
 
-    def add(self, pm25: float | None, now: datetime) -> datetime | None:
-        """Since when, once it makes four minutes; else None."""
+    def add(self, pm25: float | None, now: datetime):
         if self.on:
             self.spans[-1][1] = now
         on = pm25 is not None and pm25 >= HEAVY_SMOKE
@@ -50,7 +53,11 @@ class HeavySmoke:
         self.on = on
         self.spans = [s for s in self.spans if s[1] > now - HEAVY_WITHIN]
         spent = sum((end - max(start, now - HEAVY_WITHIN) for start, end in self.spans), timedelta(0))
-        return self.spans[0][0] if spent >= HEAVY_LASTS else None
+        if spent >= HEAVY_LASTS:
+            self.since = self.since or self.spans[0][0]
+        if self.since and (pm25 is None or pm25 < SMOKE_GONE):
+            # Over: the minutes already told do not start another one.
+            self.spans, self.since = [], None
 
 
 @dataclass
@@ -133,7 +140,8 @@ def _lasting(memory, part, value, limits, margin, now):
 
 def _heavy(memory, pm25, now):
     """Heavy smoke: each limit counts as lasted, then falls with its own margin."""
-    if memory.heavy.add(pm25, now) and pm25 is not None:
+    memory.heavy.add(pm25, now)
+    if memory.heavy.since:
         for level in range(1, len(PM25) + 1):
             memory.since[("pm25", level)] = min(now - LASTING, memory.since.get(("pm25", level), now))
 

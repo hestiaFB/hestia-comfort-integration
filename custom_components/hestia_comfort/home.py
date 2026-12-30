@@ -195,6 +195,7 @@ def room_facts(coordinator, readings, level, asleep) -> Room:
     return Room(id=coordinator.entry_id, name=coordinator.title, level=level, temperature=value("indoor_temperature"),
                 # A measure read from the shared air counts once, in the room that has the sensor.
                 co2=value("co2") if coordinator.owns("co2") else None, pm25=value("pm25") if coordinator.owns("pm25") else None,
+                smoky=coordinator.level_memory.heavy.since,
                 heated=coordinator.heated, heating=None if heating is None else heating == "heating", bedroom=use == "bedroom",
                 kitchen=use == "kitchen" or bool({"hob", "oven", "hood"} & set(coordinator.config.get("equipment") or ())),
                 asleep=asleep, purifier=purifier if isinstance(purifier, bool) else None,

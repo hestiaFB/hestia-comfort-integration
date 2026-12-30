@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "hestia_comfort"))
 from engine.house import House, Outside, Room, Unit, Window  # noqa: E402
-from engine.level import Memory as LevelMemory, judge  # noqa: E402
+from engine.level import HeavySmoke, Memory as LevelMemory, judge  # noqa: E402
 
 START = datetime(2026, 12, 21, 10, 0, tzinfo=timezone.utc)
 MINUTE = timedelta(minutes=1)
@@ -18,6 +18,7 @@ class Home:
 
     def __init__(self, start=START):
         self.now, self.house, self.said, self.outside = start, House(), [], {"temperature": 8.0}
+        self.heavy = {}
 
     def room(self, name="Salon", *, open=None, **values):
         values = {"temperature": 21.0, "heated": True, **values}
@@ -25,7 +26,9 @@ class Home:
                       heated=values["heated"])
         windows = [] if open is None else [Window(f"{name}.fenetre", "Fenêtre", open, 180, values.pop("sheltered", False))]
         values.pop("sheltered", None)
-        return Room(name, name, level, windows=windows, **values)
+        heavy = self.heavy.setdefault(name, HeavySmoke())
+        heavy.add(values.get("pm25"), self.now)
+        return Room(name, name, level, windows=windows, smoky=heavy.since, **values)
 
     def live(self, minutes, *rooms, **outside):
         """`rooms`: dicts for `room`; the advice at the end."""
@@ -261,6 +264,8 @@ class Smoke(unittest.TestCase):
         for v in (177, 150, 130, 60, 20, 120):
             self.assertEqual(home.live(1, {**kitchen, "pm25": v})["subject"], "nothing")
         self.assertIn("6 minutes", home.live(1, {**kitchen, "pm25": 110})["line"]["fr"])
+        # Over, then a little smoke again: the minutes already told do not bring it back.
+        self.assertEqual([home.live(1, {**kitchen, "pm25": v})["subject"] for v in (25, 34, 34)], ["nothing"] * 3)
         # A peak of a few minutes is a meal being cooked.
         home = Home()
         for v in (180, 250, 140, 90, 60, 50):

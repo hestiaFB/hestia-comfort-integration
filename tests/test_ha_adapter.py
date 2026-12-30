@@ -260,6 +260,18 @@ class AdapterTests(AdapterFixture):
             self.assertEqual(data["openings"]["list"][0]["open"], not silent)
             self.assertEqual(data["level"]["level"] == before["level"]["level"], not silent)
 
+    async def test_heavy_smoke_is_counted_at_the_hour_of_each_measure(self):
+        self.entry.data["sources"]["pm25"] = "sensor.pm25"
+        coordinator, start = ComfortCoordinator(self.hass, self.entry), dt_util.utcnow()
+        coordinator._measure_ids = {"sensor.pm25"}
+        for seconds, value in ((0, "177"), (267, "60")):
+            old = self.hass.states.get("sensor.pm25")
+            self.hass.states.async_set("sensor.pm25", value, {"unit_of_measurement": "µg/m³", "device_class": "pm25"})
+            with (patch("custom_components.hestia_comfort.coordinator.dt_util.utcnow", return_value=start + timedelta(seconds=seconds)),
+                  patch.object(coordinator._measure_refresh, "async_call", AsyncMock())):
+                await coordinator._changed(SimpleNamespace(data={"entity_id": "sensor.pm25", "old_state": old, "new_state": self.hass.states.get("sensor.pm25")}))
+        self.assertEqual(coordinator.level_memory.heavy.since, start)
+
     async def test_a_window_back_from_a_silence_keeps_its_hour(self):
         coordinator = ComfortCoordinator(self.hass, self.entry)
         coordinator.window_since = {}

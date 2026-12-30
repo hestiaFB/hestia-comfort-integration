@@ -184,6 +184,8 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         if entity_id in self._measure_ids:
             # An attribute that changed alone (a friendly name, an icon) changes nothing here.
             if before != after:
+                if entity_id == self.sources.get("pm25") and (smoke := self._reading(entity_id, "pm25", now := dt_util.utcnow())).usable:
+                    self.level_memory.heavy.add(smoke.value, now)
                 await self._measure_refresh.async_call()
             return
         await self.async_request_refresh()

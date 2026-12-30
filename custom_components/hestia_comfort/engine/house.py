@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from .i18n import N_
-from .level import HEAVY_SMOKE, HeavySmoke
+from .level import SMOKE_GONE
 from .weather import GUSTS, STORM, WIND_KEPT, rained_on
 from .words import CAUSES, both, ppm, upper
 
@@ -28,7 +28,7 @@ REMINDERS, EPISODE_LONGEST = 2, timedelta(hours=24)
 # One notification for the air in the whole home at a time: several rooms loaded together say one thing.
 HOME_AIR_REST = 180 * MINUTE
 # Smoke (PM2.5): on the card from 35, notified from 75, once it lasted.
-SMOKE, SMOKE_NOTIFIED, SMOKE_LASTS, SMOKE_GONE = 35, 75, 20 * MINUTE, 30
+SMOKE, SMOKE_NOTIFIED, SMOKE_LASTS = 35, 75, 20 * MINUTE
 # Heavy smoke (engine/level.py) is told after four minutes of the last ten only, then held until it is gone.
 # The same notification for the same reason waits this long, in one unit.
 SAME_REST = 180 * MINUTE
@@ -77,6 +77,7 @@ class Room:
     temperature: float | None = None
     co2: float | None = None
     pm25: float | None = None
+    smoky: datetime | None = None        # heavy smoke since (level.HeavySmoke)
     heated: bool = True
     heating: bool | None = None          # its heating runs now; None when nothing says it
     bedroom: bool = False
@@ -115,7 +116,6 @@ class Memory:
     air: dict | None = None                         # the episode going on: {"at", "said", "reminded", "times", "max", "usual", "advised", "very"}
     past: list = field(default_factory=list)        # the episodes over: [local ISO, highest]
     smoke: dict = field(default_factory=dict)       # limit → since when
-    heavy: HeavySmoke = field(default_factory=HeavySmoke)
     closing: datetime | None = None                 # « Vous pouvez refermer » said since
     seen: datetime | None = None                    # an airing seen in the CO₂, without a contact
     done: datetime | None = None                    # that airing, over since
@@ -392,12 +392,7 @@ class House:
         def since(limit, down):
             m.smoke[limit] = (m.smoke.get(limit) or out.now) if room is not None and room.pm25 >= down else None
             return m.smoke[limit]
-        began = m.heavy.add(room.pm25 if room else None, out.now)
-        if room is None or room.pm25 < SMOKE_GONE:
-            m.smoke[HEAVY_SMOKE] = None
-        else:
-            m.smoke[HEAVY_SMOKE] = m.smoke.get(HEAVY_SMOKE) or began
-        heavy = m.smoke[HEAVY_SMOKE]
+        heavy = min((r.smoky for r in unit.rooms if r.smoky and r.pm25 is not None), default=None)
         since(SMOKE, SMOKE_GONE if heavy or _lasted(m.smoke.get(SMOKE), out.now) else SMOKE)
         if heavy:
             m.smoke[SMOKE] = min(m.smoke[SMOKE], heavy)
