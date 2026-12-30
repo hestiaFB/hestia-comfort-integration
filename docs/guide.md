@@ -80,7 +80,7 @@ Le menu de l’onglet **Confort** :
 
 - **Vue d’ensemble** : ce qui reste à régler, vos pièces, le guide d’installation.
 - **Pièces** : ouvrir une pièce, en ajouter une.
-- **Réglages** : ce qui vaut pour toute la maison. Qui est prévenu, le sommeil, l’absence, la lumière. Ce qui décrit la maison se dit une fois pour toutes dans **Ma maison**, commune à toutes les briques.
+- **Réglages** : ce qui vaut pour toute la maison. Qui est prévenu, le sommeil, l’absence, la lumière. L’encart **Lu dans « Ma maison »** montre ce que Confort prend dans cette page commune à toutes les briques, et à quoi il s’en sert.
 - **Extensions** : Hestia Weather, Versatile Thermostat, Alarmo, Aegis for Ajax, WLED… Chacune dit à quoi elle sert et a un interrupteur. Celles des volets attendent les conseils de l’été.
 - **Bilan** : la note de confort sur douze mois ([plus bas](#le-bilan-du-logement)).
 

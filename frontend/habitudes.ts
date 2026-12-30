@@ -37,10 +37,14 @@ export function weekdaysRows(o:HabitsContext):TemplateResult[]{
  const f=o.foyer,label=t('En semaine, dans la journée'),said=o.sheet?.occupation??(f.journee_vide?'vide_journee':undefined),d=f.journee_vide??EMPTY_HOURS;
  const set=(v:{de:string;a:string})=>o.change({...f,journee_vide:v});
  if(o.absences)return [listRow({label,value:noteBox(t('Lu sur {name}.',{name:o.absences}),t('Hestia-FB sait quand la maison est vide : rien à répondre.'))})];
- const words={vide_journee:t('Vide en journée'),teletravail:t('Occupée certains jours'),toujours:t('Presque toujours occupée')};
- return [listRow({label,sub:t('Pour ne prévenir personne quand la maison est vide.'),value:html`<span class="hb-sheet">${said?words[said]:t('Pas encore dit')}${o.openSheet?html` · <button type="button" class="nk-reset-s" @click=${o.openSheet}>${t('Ma maison')}</button>`:nothing}</span>`}),
-  ...(said==='vide_journee'?[listRow({label:t('Heures où elle est vide'),value:html`<span class="nk-row-more"><span class="nk-unit">${t('De')}</span>${hourBox(t('De'),d.de,o.busy,v=>set({...d,de:v}))}<span class="nk-unit">${t('à')}</span>${hourBox(t('À'),d.a,o.busy,v=>set({...d,a:v}))}</span>`})]:[])];
+ return [listRow({label,sub:t('Pour ne prévenir personne quand la maison est vide.'),value:html`<span class="hb-sheet">${occupationText(o)}${o.openSheet?html` · <button type="button" class="nk-reset-s" @click=${o.openSheet}>${t('Ma maison')}</button>`:nothing}</span>`}),
+  ...(said==='vide_journee'?[listRow({label:t('Heures où la maison est vide'),sub:t('Pour ne prévenir personne à ces heures-là, en semaine.'),value:html`<span class="nk-row-more"><span class="nk-unit">${t('De')}</span>${hourBox(t('De'),d.de,o.busy,v=>set({...d,de:v}))}<span class="nk-unit">${t('à')}</span>${hourBox(t('À'),d.a,o.busy,v=>set({...d,a:v}))}</span>`})]:[])];
 }
+/** Réglages › « Absence »: what already says it, or the hours of a home « vide en journée » in « Ma maison » (shown in its own box). */
+export function absenceRows(o:HabitsContext):TemplateResult[]{const rows=weekdaysRows(o);return o.absences?rows:rows.slice(1);}
+/** What the home is on weekdays, as « Ma maison » says it, for the box « Lu dans « Ma maison » ». */
+export function occupationText(o:HabitsContext):string{const words={vide_journee:t('Vide en journée'),teletravail:t('Occupée certains jours'),toujours:t('Presque toujours occupée')},said=o.sheet?.occupation??(o.foyer.journee_vide?'vide_journee':undefined);
+ return said?words[said]:t('Pas encore dit');}
 /** The week-end's waking up, in « Sommeil ». */
 export function weekendRow(o:HabitsContext):TemplateResult{
  const f=o.foyer,s={debut:f.sommeil?.debut??'22:00',fin:f.sommeil?.fin??'07:00'},late=f.sommeil?.fin_weekend,label=t('Le week-end, le lever');
@@ -49,7 +53,7 @@ export function weekendRow(o:HabitsContext):TemplateResult{
 }
 
 export const habitsStyles=`
-.nk-row-val input.nk-hm{width:96px;text-align:center;font-variant-numeric:tabular-nums}
+.nk-row-val input.nk-hm.nk-hm.nk-hm{width:96px;text-align:center;font-variant-numeric:tabular-nums}
 .hb-quiz{max-width:520px;margin:8px auto 0}
 .hb-step{margin:0;font-size:var(--nw-fs-label,11px);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--secondary-text-color)}
 .hb-progress{height:4px;border-radius:99px;background:var(--divider-color);overflow:hidden;margin:10px 0 24px}

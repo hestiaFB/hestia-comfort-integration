@@ -28,7 +28,7 @@ async function walk(panel,shots){const seen=[];
  throw Error('Le guide ne finit pas : '+seen.join(' / '));}
 try{for(const engine of [chromium,firefox]){const browser=await engine.launch();try{for(const width of [1440,390,320]){
  const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<600});page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(origin+'/hestia');await page.evaluate(()=>{state.home.sheet={...state.home.sheet,occupation:'vide_journee'};});await page.getByRole('button',{name:'Ouvrir Confort',exact:true}).click();const panel=page.locator('hestia-comfort-setup');
+ await page.goto(origin+'/hestia');await page.evaluate(()=>{state.home.sheet={...state.home.sheet,occupation:'vide_journee'};state.home.sheet_rooms={salon:{space:'s',heated:true,surface:20,height:2.5,linked:true,facades:[{side:'S'}]}};});await page.getByRole('button',{name:'Ouvrir Confort',exact:true}).click();const panel=page.locator('hestia-comfort-setup');
  await panel.getByRole('heading',{name:'Confort',exact:true}).waitFor();
  // The house's guide, from the overview: its summary, then every screen; nothing sent before the end.
  await panel.getByRole('button',{name:/Le guide de la maison/}).click();await panel.getByRole('heading',{name:'Installons votre maison',exact:true}).waitFor();
@@ -81,7 +81,10 @@ await panel.getByRole('button',{name:'Ouvrir le guide',exact:true}).click();
  // Aegis for Ajax is an extension like Alarmo (issue 118): it says it serves the whole home, and the weekday question is no longer asked.
  const go=path=>page.evaluate(p=>{history.pushState(null,'','/hestia/confort/'+p);window.dispatchEvent(new CustomEvent('location-changed'));},path);
  // The occupation comes from « Ma maison », only its hours are set here; a setting nothing uses is no longer asked.
- await go('reglages');await panel.getByText('Vide en journée').waitFor();assert.equal(await panel.getByRole('heading',{name:'Votre maison',exact:true}).count(),0);
+ await go('reglages');await panel.getByText('Vide en journée').waitFor();
+ // What Confort takes from the common sheet stays in sight, with what it is for.
+ await panel.getByRole('heading',{name:'Lu dans « Ma maison »',exact:true}).waitFor();for(const x of ['Pièces chauffées','Pièces ouvertes l’une sur l’autre','Côté des fenêtres'])await panel.getByText(x).waitFor();await noOverflow(panel);
+ assert.equal(await panel.getByRole('heading',{name:'Votre maison',exact:true}).count(),0);
  if(out&&engine===chromium)await page.screenshot({path:out+'/reglages-'+width+'.png',fullPage:true});
  await go('extensions');await panel.getByRole('heading',{name:'Présence',exact:true}).waitFor();if(out&&engine===chromium)await page.screenshot({path:out+'/extensions-'+width+'.png',fullPage:true});
  await go('extensions/aegis_ajax');await panel.getByRole('heading',{name:'Aegis for Ajax',exact:true}).waitFor();await panel.getByText('Maison Ajax · désarmée').waitFor();await noOverflow(panel);
@@ -89,7 +92,7 @@ await panel.getByRole('button',{name:'Ouvrir le guide',exact:true}).click();
  await page.evaluate(()=>{state.home.alarm_read='alarm_control_panel.maison';hass={...hass,states:{...hass.states,'alarm_control_panel.maison':{entity_id:'alarm_control_panel.maison',state:'disarmed',attributes:{friendly_name:'Maison Ajax'}}}};shell.hass=hass;});
  await panel.getByRole('switch',{name:'Utiliser dans Confort',exact:true}).click();
  await page.waitForFunction(()=>calls.some(c=>c.type==='hestia_comfort/set_extension'&&c.key==='aegis_ajax'&&c.enabled===false));
- await go('reglages');await panel.getByText('Lu sur Maison Ajax.').waitFor();assert.equal(await panel.getByText('Vide en journée').count(),0);checks+=5;
+ await go('reglages');await panel.getByText('Lu sur Maison Ajax.').waitFor();assert.equal(await panel.getByRole('textbox',{name:'De',exact:true}).count(),0);await panel.getByText('Pas utile chez vous : Maison Ajax dit déjà quand la maison est vide.').waitFor();checks+=5;
  assert.deepEqual(errors,[]);await page.close();
 }}finally{await browser.close();}}}finally{server.close();}
 console.log(JSON.stringify({checks,engines:['Chromium','Firefox'],widths:[1440,390,320]}));

@@ -4,7 +4,7 @@
 
 - Confort ne demande plus que ce dont il se sert, et dit à quoi sert chaque réglage (#126)
 - Fenêtres : seulement le contact, l'abri et, sous un abri, l'exposition (#126)
-- « Votre maison » quitte les Réglages : tout se dit dans « Ma maison » (#126)
+- Réglages : « Lu dans « Ma maison » » remplace « Votre maison », et montre tout ce que Confort y prend (#126)
 - La maison vide en journée est lue dans « Ma maison » ; Confort ne garde que les heures (#126)
 - « Ma maison » dit à quoi chaque brique se sert de chaque réponse (#126)
 - Vos réponses d'avant restent gardées, pour les conseils de l'été (#126)

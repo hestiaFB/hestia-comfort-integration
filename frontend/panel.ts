@@ -9,7 +9,7 @@ import {kpis,todoLists,listSection,listRow,saveBar,tabBar,numberField,segmented,
 import {lightEditor,noLights,type Lights,type LightRule,type LightInfo} from './lights';
 import {roomFoyer,sleepSection,FOYER_DEFAULTS,type Foyer} from './foyer';
 import {notifySection,notifySummary} from './prevenir';
-import {habitsStyles,weekdaysRows,type HabitsContext,type Sheet} from './habitudes';
+import {habitsStyles,absenceRows,occupationText,weekdaysRows,type HabitsContext,type Sheet} from './habitudes';
 import {guideFrame,welcome,askOf,guideScreens,nextScreen,guideStyles,type GuideScreen,type GuideState} from './guide';
 import {words,labels,outdoor,roomConfirmKeys,multiple,exposures,measurement,newRoom,coverage,exteriorSummary,livingArea,defaultOpening,warningText,warningId,stages,outdoorGroups,airSource,airChoices,vocPreset,thresholdSources,type Candidate,type Discovery,type Health,type HealthLine,type Target,type Snapshot,type Hass,type Room,type RoomConfig,type Spec,type Extension,type Heater,type OpeningMeta} from './model';
 // Confort's words beside the hub's (socle 1.13): French in the code, English for any other language.
@@ -752,10 +752,12 @@ export class ComfortSetup extends LitElement {
   ${links.length?html`<section class="nk-lsec"><div class="nk-lsec-h"><h2>${t('Liens')}</h2></div><div class="nk-list"><div class="ext-links">${links}</div></div></section>`:nothing}`;}
  /** Réglages généraux: the rooms to change or add, and how to show their cards; nothing here waits for a save. */
  private settingsPage(){if(this.lightPage)return this.lightScreen();
+  const absence=absenceRows(this.habitsContext());
   return html`${pageHead({title:t('Réglages'),subtitle:t('Ce qui vaut pour toute la maison.'),actions:[{label:t('Le guide de la maison'),onClick:()=>void this.openHouseGuide(),disabled:this.busy}]})}
   ${notifySection({choices:this.snapshot?.home.notify_choices??[],targets:this.snapshot?.home.notify??[],busy:this.busy,change:next=>void this.saveNotify(next)})}
   ${sleepSection({foyer:this.foyer(),busy:this.busy,change:next=>void this.saveFoyer(next)},this.habitsContext())}
-  ${listSection(t('Absence'),weekdaysRows(this.habitsContext()))}
+  ${absence.length?listSection(t('Absence'),absence):nothing}
+  ${this.readInSheet()}
   ${this.lightsCard()}
   ${this.errorBlock()}`;}
  /** « À propos » (socle 1.22): Confort's versions, its advice engine's, how to add a card, the project's links. */
@@ -771,6 +773,18 @@ export class ComfortSetup extends LitElement {
  private sheetRoom(area_id:string|null|undefined){return area_id?this.snapshot?.home.sheet_rooms?.[area_id]:undefined;}
  /** A value said in « Ma maison », with the way there. */
  private saidInSheet(text:string){return html`<span class="hb-sheet">${text} · <button type="button" class="nk-reset-s" @click=${()=>this.openSheet()}>${t('Ma maison')}</button></span>`;}
+ /** Réglages › « Lu dans « Ma maison » »: everything Confort takes from the common sheet, its value and what it is for, and
+  *  nothing it does not use (Frank, 30 December). Shown here, changed there. */
+ private readInSheet(){const ctx=this.habitsContext(),mine=(this.snapshot?.rooms??[]).map(r=>({title:r.title,sheet:this.sheetRoom(r.config.area_id)})).filter(r=>r.sheet);
+  const unheated=mine.filter(r=>!r.sheet!.heated).map(r=>r.title),sided=mine.filter(r=>r.sheet!.facades?.length).length,none=t('Pas encore dit');
+  const spaces=new Map<string,string[]>();for(const r of mine)spaces.set(r.sheet!.space,[...(spaces.get(r.sheet!.space)??[]),r.title]);
+  const open=[...spaces.values()].filter(x=>x.length>1).map(x=>x.join(' + '));
+  return listSection(t('Lu dans « Ma maison »'),[
+   listRow({label:t('En semaine, dans la journée'),sub:ctx.absences?t('Pas utile chez vous : {name} dit déjà quand la maison est vide.',{name:ctx.absences}):t('Pour ne prévenir personne quand la maison est vide.'),value:html`<span class="hb-sheet">${occupationText(ctx)}</span>`}),
+   listRow({label:t('Pièces chauffées'),sub:t('Pour ne pas juger la température d’une pièce sans chauffage.'),value:html`<span class="hb-sheet">${!mine.length?none:unheated.length===mine.length?t('Aucune'):unheated.length?t('Toutes sauf {names}',{names:unheated.join(', ')}):t('Toutes')}</span>`}),
+   listRow({label:t('Pièces ouvertes l’une sur l’autre'),sub:t('Pour leur donner un seul et même conseil.'),value:html`<span class="hb-sheet">${!mine.length?none:open.length?open.join(', '):t('Aucune')}</span>`}),
+   listRow({label:t('Côté des fenêtres'),sub:t('Pour savoir si le vent pousse la pluie dans une fenêtre abritée.'),value:html`<span class="hb-sheet">${sided?t('Dit pour {n} pièces sur {total}',{n:sided,total:mine.length}):none}</span>`}),
+   listRow({label:t('Tout le reste'),sub:t('Époque, DPE, vitrage, murs, ventilation, habitants… Confort ne s’en sert pas encore.'),value:html`<button type="button" class="nk-reset-s" @click=${()=>this.openSheet()}>${t('Ouvrir « Ma maison »')}</button>`})]);}
  /** The hub's page « Ma maison », beside Confort's tab. */
  private openSheet(){const base=(this.route?.prefix??'/hestia/confort').replace(/\/[^/]*$/,'');history.pushState(null,'',base+'/maison');window.dispatchEvent(new CustomEvent('location-changed'));}
  private async saveFoyer(foyer:Foyer){this.busy=true;this.error='';
