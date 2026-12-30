@@ -13,7 +13,7 @@
 
 **Le confort de chaque pièce, d’un coup d’œil.** Hestia Confort dit si une pièce est confortable, d’après ses mesures. Quand un geste compte vraiment, il le dit, avec la raison. Sinon, il se tait.
 
-![Trois cartes : le logement avec un salon à aérer, le salon et ses mesures, une chambre et la note de sa nuit](docs/images/hestia-comfort-cartes.png)
+![Hestia Confort — le confort de chaque pièce, d’un coup d’œil : la carte du logement avec l’horloge de la journée et « Aérez » au salon, entre une chambre où il n’y a rien à faire et la note de la nuit d’une autre](docs/images/hestia-comfort-banner.png)
 
 > La version 4 est en **bêta** : Confort est reparti de zéro. Ce README décrit la version 4.
 
@@ -59,6 +59,8 @@ La carte est fournie par l’intégration : rien d’autre à installer.
 Rien n’est enregistré avant **Enregistrer**. [Le guide pas à pas](docs/guide.md).
 
 ## Les cartes
+
+![Trois cartes : le logement avec un salon à aérer, le salon et ses mesures, une chambre et la note de sa nuit](docs/images/hestia-comfort-cartes.png)
 
 Une seule carte, **Hestia Confort**, dans plusieurs formats :
 
