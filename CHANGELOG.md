@@ -2,17 +2,17 @@
 
 ### 🚀 Nouveautés
 
-- Confort ne demande plus que ce dont il se sert, et dit à quoi sert chaque réglage (#NNN)
-- Fenêtres : seulement le contact, l'abri et, sous un abri, l'exposition (#NNN)
-- « Votre maison » quitte les Réglages : tout se dit dans « Ma maison » (#NNN)
-- La maison vide en journée est lue dans « Ma maison » ; Confort ne garde que les heures (#NNN)
-- « Ma maison » dit à quoi chaque brique se sert de chaque réponse (#NNN)
-- Vos réponses d'avant restent gardées, pour les conseils de l'été (#NNN)
+- Confort ne demande plus que ce dont il se sert, et dit à quoi sert chaque réglage (#126)
+- Fenêtres : seulement le contact, l'abri et, sous un abri, l'exposition (#126)
+- « Votre maison » quitte les Réglages : tout se dit dans « Ma maison » (#126)
+- La maison vide en journée est lue dans « Ma maison » ; Confort ne garde que les heures (#126)
+- « Ma maison » dit à quoi chaque brique se sert de chaque réponse (#126)
+- Vos réponses d'avant restent gardées, pour les conseils de l'été (#126)
 
 ### 🐛 Corrections
 
-- Barre « Enregistrer » illisible sur téléphone (#NNN)
-- Un volet disparu de Home Assistant n'empêche plus d'enregistrer une pièce (#NNN)
+- Barre « Enregistrer » illisible sur téléphone (#126)
+- Un volet disparu de Home Assistant n'empêche plus d'enregistrer une pièce (#126)
 
 ## 4.0.0b2 — L'alarme dit s'il y a quelqu'un
 
