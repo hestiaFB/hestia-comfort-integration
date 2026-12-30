@@ -107,7 +107,7 @@ test('the form keeps the order, and saves the rooms left out, not those kept',()
 
 test('the home says its one advice, then the rooms, the least comfortable first',()=>{
   const {rooms,home}=examples.repas,shown=words(cards.homeCard(rooms,home,'Mon logement',plain('home'),every));
-  assert.match(shown,/Mon logement 6 °C dehors .*Salon Aérez L’air est chargé : 1 620 ppm .*1 620 ppm/);
+  assert.match(shown,/Mon logement 18,8 °C toute la maison · 6 °C dehors .*Salon Aérez L’air est chargé : 1 620 ppm .*1 620 ppm/);
   assert.match(shown,/Salon Aérez · inconfortable, air chargé .* Bureau acceptable, un peu frais .* Garage non chauffé, sans niveau .* Et 2 pièces confortables/);
   assert.match(shown,/Chambre nord Air renfermé les trois quarts de la nuit/);
 });
@@ -320,9 +320,16 @@ test('the ring’s place follows the level, on the cold side as on the hot one',
   assert.deepEqual([23,20,18,16,26,28,30].map(x=>at('temperature',x)),[0,1,2,3,1,2,3]);assert.deepEqual([17,24].map(x=>at('temperature',x,true)),[1,1]);
   assert.deepEqual([50,30,70].map(x=>at('humidity',x)),[0,1,1]);
 });
-test('the home’s ring is the one of the room its advice names',()=>{
-  const of=(name,every=examples[name])=>cards.homeCard(every.rooms,every.home,'x',plain('home'),acts);
-  assert.match(flat(of('canicule')),/<b>28,6<\/b><small>°C<\/small>/);assert.match(flat(of('calme')),/class="tour"/);
+test('the home’s tile keeps the ring of the room its advice names; the complete card has the day’s clock',()=>{
+  const tile=(name,every=examples[name])=>cards.homeTile(every.rooms,every.home,'x',plain('home_tile'),acts,null);
+  assert.match(flat(tile('canicule')),/<b>28,6<\/b><small>°C<\/small>/);assert.match(flat(tile('calme')),/class="tour"/);
+  const every=examples.calme,at=new Date('2026-12-20T13:20:00'),full=flat(cards.homeCard(every.rooms,every.home,'x',plain('home'),acts,at));
+  assert.equal((full.match(/<g class="h /g)??[]).length,24,'one bar an hour');
+  assert.doesNotMatch(full,/class="cadran"/,'no ring beside the clock');
+  assert.match(full,/class="parties"/);assert.match(full,/Aujourd’hui/);
+  // An hour picked shows its level and its room in the middle.
+  const picked=flat(cards.homeCard(every.rooms,every.home,'x',plain('home'),{...acts,hour:9},at));
+  assert.match(picked,/aujourd’hui, 9 h/);
 });
 
 test('Couleurs tamisées : écrites seulement si choisies, sur toutes les cartes et le bilan', ()=>{

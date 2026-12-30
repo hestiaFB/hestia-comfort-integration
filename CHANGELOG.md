@@ -23,6 +23,7 @@
 - « Qui est prévenu » : Confort écrit lui-même aux téléphones choisis, rarement (#117)
 - « C'est voulu » : Confort n'en parle plus de la journée (#117)
 - Cartes refaites : le conseil en grand et en couleur, l'air en anneaux, des parties qui se replient (#117)
+- Carte complète du logement : l'horloge de la journée à gauche, le conseil à droite (#117)
 - Un appui sur une mesure ouvre son historique (#117)
 - Couleurs normales ou tamisées, au choix sur chaque carte (#117)
 - Température du logement au choix : dehors, moyenne de la maison ou des pièces chauffées (#117)

@@ -6,12 +6,15 @@ import {acting,number,say} from './view';
 import {absent,type Room} from './home-feed';
 import {airHead,entity,bars,crest,figure,hours,isAir,letter,line,lines,measure,nightMarks,picture,rings,section,shares,source,state,strip,type Piece,type Said,type Top} from './parts';
 import {icon} from './ui/icons';
+import {clockTop} from './clock';
 import type {Look} from './look';
 import type {Advice,Home,NightLine,PartKey,Text,View,Week} from './types';
 
 /** What a card can do besides showing: « C'est voulu », opening a room, unfolding the list. */
 export interface Acts {wanted?:(a:Advice)=>void;noted:string|null;open?:(entry:string)=>void;all:boolean;unfold:()=>void;
-  /** The parts folded or opened by hand; the others are as the settings say. */ folds:Record<string,boolean>;fold:(part:string,open:boolean)=>void}
+  /** The parts folded or opened by hand; the others are as the settings say. */ folds:Record<string,boolean>;fold:(part:string,open:boolean)=>void;
+  /** The hour picked on the home's clock, and how to pick one. */ hour?:number|null;pick?:(h:number|null)=>void;
+  /** The hour under the mouse. */ hovered?:number|null;peek?:(h:number|null)=>void}
 
 /** « 11 h 40 », « 11:40 AM ». */
 export function clock(iso:string):string {
@@ -250,7 +253,17 @@ function homeParts(rooms:Room[],home:Home,look:Look,acts:Acts):Piece[] {
   const parts:Record<string,()=>Block|null>={rooms:()=>roomsBlock(rooms,look,acts),nights:()=>lastNights(rooms,look),week:()=>homeWeekBlock(rooms,home,look)};
   return look.sections.map(s=>inside(s,parts[s]?.()??null,look,acts));
 }
-export const homeCard=(rooms:Room[],home:Home,title:string,look:Look,acts:Acts)=>top(rooms,home,title,look,acts,true,homeParts(rooms,home,look,acts));
+/** The complete card, laid out as Hestia Énergie's: the day's clock, what there is to do beside it, the day's figures,
+ *  then the parts, side by side on a wide screen (clock.ts). */
+export function homeCard(rooms:Room[],home:Home,title:string,look:Look,acts:Acts,now=new Date()):TemplateResult {
+  // In the clock's middle, the home's own temperature, the outside's beside the title, whatever the tiles show there.
+  const a=home.advice,which=look.hero_temperature,heated=which==='heated',mean=which==='none'?null:indoor(rooms,heated?'heated':'home'),out=outdoor(rooms);
+  const h={value:mean,of:mean===null?'':heated?t('pièces chauffées'):t('toute la maison'),aside:out===null?'':t('{v} °C dehors',{v:number(out)})};
+  const said:Said|null=!a||(!look.show_calm&&a.subject==='nothing'&&a.gesture==='none')?null
+    :{advice:a,where:a.place??null,wanted:acts.wanted&&a.room?()=>acts.wanted!(a):undefined,noted:noted(a,acts)};
+  return html`<ha-card class="carte entete horloge">${clockTop(rooms,now,{title,...h},said,tone(a),acts.hour??null,acts.pick,a?.about?.key,acts.hovered??null,acts.peek)}
+    ${a?nothing:html`<p class="nw-say">${t('Aucune pièce ne répond.')}</p>`}<div class="parties">${homeParts(rooms,home,look,acts)}</div></ha-card>`;
+}
 export const homeTile=(rooms:Room[],home:Home,title:string,look:Look,acts:Acts,open:boolean|null)=>top(rooms,home,title,look,acts,open===true,html`${open===null?nothing:grip}${open?homeParts(rooms,home,look,acts):nothing}`);
 export function homeList(rooms:Room[],title:string,look:Look,acts:Acts):TemplateResult {
   const b=roomsBlock(rooms,look,acts,title);

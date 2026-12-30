@@ -3,6 +3,7 @@ import {property,state} from 'lit/decorators.js';
 import charte from './ui/hestia-charte.css';
 import crest from './ui/crest.css';
 import style from './ui/cards.css';
+import clock from './ui/clock.css';
 import {icon} from './ui/icons';
 import {LiveView} from './live';
 import {followHome,absent,type Room} from './home-feed';
@@ -23,7 +24,7 @@ if(!document.getElementById('hestia-light-fonts')){const style=document.createEl
 
 /** The one card of Hestia Confort: the whole home or a room, in the shape chosen (types.ts FORMATS). */
 export class HestiaComfortCard extends LitElement {
-  static styles=[unsafeCSS(charte),unsafeCSS(crest),unsafeCSS(style)];
+  static styles=[unsafeCSS(charte),unsafeCSS(crest),unsafeCSS(style),unsafeCSS(clock)];
   @property({attribute:false}) hass?:HomeAssistant;
   /** Set by Home Assistant in the card editor's preview and while the dashboard is edited. */
   @property({type:Boolean}) preview=false;
@@ -41,6 +42,9 @@ export class HestiaComfortCard extends LitElement {
   @state() private overFolds:Record<string,boolean>={};
   /** A tile shown with its parts. */
   @state() private wide=false;
+  /** The hour picked on the home's clock. */
+  @state() private hour:number|null=null;
+  @state() private hovered:number|null=null;
   /** The advice just answered « C'est voulu », until the next one comes. */
   @state() private noted:string|null=null;
   private live=new LiveView(v=>{this.view=v;this.problem=undefined;},code=>{this.problem=code;},()=>{this.view=undefined;});
@@ -89,6 +93,7 @@ export class HestiaComfortCard extends LitElement {
   }
   private acts=(modal=false):cards.Acts=>({noted:this.noted,all:this.unfolded||modal,unfold:()=>{this.unfolded=true;},
     folds:modal?this.overFolds:this.folds,fold:(part,open)=>{if(modal)this.overFolds={...this.overFolds,[part]:open};else this.folds={...this.folds,[part]:open};},
+    hour:this.hour,pick:h=>{this.hour=h;},hovered:this.hovered,peek:h=>{this.hovered=h;},
     wanted:this.hass?.connection.sendMessagePromise?(a:Advice)=>void this.want(a):undefined,open:modal?undefined:entry=>this.popup(entry)});
   private async want(a:Advice){
     this.noted=a.room+a.subject;
@@ -106,7 +111,7 @@ export class HestiaComfortCard extends LitElement {
   private up=()=>clearTimeout(this.timer);
   private tap=(e:Event)=>{
     if(this.held){this.held=false;e.preventDefault();return;}
-    if(!(e.target as HTMLElement).closest('button,a,[data-see]'))this.press('tap');
+    if(!(e.target as Element).closest('button,a,[data-see],[data-hour]'))this.press('tap');
   };
   /** A measure opens its entity in Home Assistant, with its history. Ours is closed first: it would stay over it.
    *  Heard on the way down, before the tap changes what is drawn. */
@@ -121,7 +126,7 @@ export class HestiaComfortCard extends LitElement {
     const c=this.config!,acts=this.acts(),v=this.view!,look=lookOf(c),open=pressOf(c,'tap')==='toggle'?this.wide:null;
     const title=c.title||(isHome(c.format,c.entry_id)?t('Mon logement'):v.title);
     switch(c.format){
-      case 'home':return cards.homeCard(this.rooms,this.home!,title,look,acts);
+      case 'home':return cards.homeCard(this.rooms,this.home!,title,look,acts,now);
       case 'home_tile':return cards.homeTile(this.rooms,this.home!,title,look,acts,open);
       case 'home_list':return cards.homeList(this.rooms,c.title||t('Vos pièces'),look,acts);
       case 'home_mini':return cards.homeMini(this.rooms,this.home!,title,look);
@@ -138,7 +143,7 @@ export class HestiaComfortCard extends LitElement {
   private over(now:Date){
     if(!this.shown)return nothing;
     const acts=this.acts(true),room=this.shown==='room'?this.view:this.rooms.find((r):r is View=>r.entry_id===this.shown&&!absent(r));
-    return this.shown==='home'?this.home?cards.homeCard(this.rooms,this.home,this.config!.title||t('Mon logement'),{...plain('home'),hero_temperature:lookOf(this.config!).hero_temperature},{...acts,open:entry=>{this.shown=entry;}}):nothing
+    return this.shown==='home'?this.home?cards.homeCard(this.rooms,this.home,this.config!.title||t('Mon logement'),{...plain('home'),hero_temperature:lookOf(this.config!).hero_temperature},{...acts,open:entry=>{this.shown=entry;}},now):nothing
       :room?cards.room(room,room.title,plain('full'),acts,now):nothing;
   }
   protected render(){

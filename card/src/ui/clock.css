@@ -1,0 +1,69 @@
+/* The home's complete card, laid out as Hestia Énergie's (1.3.2, « fond A »): the colour comes from the clock and melts
+   into the card, without a dark round. On a phone, everything piles up; from 680 px, the clock on the left and the advice
+   with the day's figures on its right; from 1150 px, all three on one line and the parts side by side. */
+.horloge .crest.timed{padding-bottom:22px}
+.horloge>.crest.timed::before{background:radial-gradient(circle 640px at 170px 175px in oklab,color-mix(in oklab,var(--glow) 92%,transparent),color-mix(in oklab,var(--glow) 40%,transparent) 45%,transparent);
+  -webkit-mask-image:linear-gradient(#000 58%,transparent 98%);mask-image:linear-gradient(#000 58%,transparent 98%)}
+.horloge .nom{margin-bottom:12px}
+@container (max-width:520px){.horloge .nom{flex-wrap:wrap;row-gap:2px}.horloge .deg{max-width:none;text-align:left;width:100%}}
+.horloge .clock{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:18px}
+.horloge .clock>.nw-band-text,.horloge .clock>.ct{width:100%}
+@container (min-width:680px){
+  .horloge .clock{grid-template-columns:300px minmax(0,1fr);gap:18px 32px;justify-items:stretch}
+  .horloge .clock>*{grid-column:2}.horloge .clock>.dial{grid-column:1;grid-row:1/3;align-self:start}
+  .horloge .clock>.nw-band-text{grid-row:1;align-self:end}.horloge .clock>.ct{grid-row:2;align-self:start}
+  .horloge .clock:not(:has(>.ct))>.nw-band-text{grid-row:1/3;align-self:center}
+}
+@container (min-width:1150px){
+  .horloge .clock:has(>.ct){grid-template-columns:300px minmax(300px,5fr) minmax(0,8fr);column-gap:40px}
+  .horloge .clock:has(>.ct)>*{grid-row:1;align-self:center}.horloge .clock>.ct{grid-column:3}
+}
+.horloge .nw-band-title{font-size:min(40px,9cqi)}
+
+/* The clock: a bar an hour; the hours to come are yesterday's, in grey. */
+.dial{display:block;width:100%;max-width:300px;height:auto;overflow:visible}
+.dial .ring{fill:none;stroke:color-mix(in srgb,var(--nw-fg) 12%,transparent);stroke-width:1}
+.dial .h path{fill:none;stroke:color-mix(in srgb,var(--nw-fg) 17%,transparent);stroke-width:8;stroke-linecap:round;transition:stroke-width .22s ease}
+.dial .h:is([data-tone="0"],[data-tone="1"],[data-tone="2"],[data-tone="3"]) path{stroke:color-mix(in oklab,var(--t) 92%,var(--nw-fg))}
+.dial .h.on path{stroke-width:13}
+.dial .h path.hit{stroke:transparent!important;stroke-width:30;pointer-events:stroke;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+.dial .h path.hit:focus-visible{stroke:color-mix(in srgb,var(--nw-fg) 12%,transparent)!important}
+.dial .lb{fill:var(--nw-fg2);font-size:12px;font-weight:600;text-anchor:middle}
+.dial .hand{stroke:var(--nw-fg);stroke-width:2;stroke-linecap:round}.dial .tip{fill:var(--nw-fg)}
+.dial .cv{fill:var(--nw-fg);font-size:34px;font-weight:300;letter-spacing:-.03em;text-anchor:middle;font-variant-numeric:tabular-nums}.dial .cu{font-size:16px}
+.dial .cl{fill:var(--nw-fg2);font-size:12px;text-anchor:middle}
+.dial .cs{fill:var(--nw-fg);font-weight:650;font-size:13px}
+.dial .cw{fill:var(--nw-fg);font-size:15px;font-weight:700;text-anchor:middle}
+.dial .bars{transform-box:view-box;transform-origin:50% 50%;animation:horloge-in 1.2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes horloge-in{from{opacity:0;transform:rotate(-20deg) scale(.94)}}
+@media (prefers-reduced-motion:reduce){.dial .bars{animation:none}.dial .h path{transition:none}}
+/* In the light theme, the pastel strokes are darkened to read on the light background. */
+:host([theme=light]) .dial .h:is([data-tone="0"],[data-tone="1"],[data-tone="2"],[data-tone="3"]) path{stroke:color-mix(in oklab,var(--t) 80%,#3d4656)}
+
+/* Under the advice: how many rooms are not comfortable. */
+.jauge{margin-top:16px;max-width:440px}.jauge p{margin:0 0 7px;font-size:15px}.jauge p b{font-weight:750}
+.barre{display:flex;gap:3px;height:9px;border-radius:5px;overflow:hidden;background:color-mix(in srgb,var(--nw-fg) 16%,transparent)}.barre i{display:block;height:100%;min-width:0;background:var(--t)}
+:host([theme=light]) .barre i{background:color-mix(in oklab,var(--t) 78%,#3d4656)}
+
+/* « Aujourd'hui »: the day's figures, as Énergie's tiles. */
+.horloge .ct{display:flex;flex-direction:column;gap:10px}.horloge .ct>b{font-size:14px;font-weight:700}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+.case{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:16px;background:color-mix(in oklab,var(--nw-fg) 7%,transparent);text-align:left}
+:host([theme=light]) .case{background:color-mix(in oklab,var(--nw-fg) 4%,transparent)}
+.case>span{font-size:12px;color:var(--nw-fg2);font-weight:600}.case>span i,.cles i{display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--t);margin-right:7px}
+.case>b{font-size:34px;font-weight:300;letter-spacing:-.04em;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}.case>b small{font-size:.5em;letter-spacing:0;margin-left:3px}
+.case>small{font-size:12px;color:var(--nw-fg2)}.case>small b{color:var(--nw-fg);font-weight:650}
+.case .barre{margin:8px 0 6px;height:6px}
+@container (max-width:520px){.cases{grid-template-columns:minmax(0,1fr);gap:8px}
+  .case{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;padding:10px 14px}
+  .case>span{grid-column:1;grid-row:1}.case>b{grid-column:2;grid-row:1/4;font-size:26px}.case>small{grid-column:1;grid-row:3}.case .barre{grid-column:1;grid-row:2;margin:6px 0}}
+.cles{justify-content:flex-start;gap:4px 14px;font-size:12px}.cles i{margin-right:0}.cles .hier i{background:color-mix(in srgb,var(--nw-fg) 17%,transparent)}
+.cles em{color:color-mix(in srgb,var(--nw-fg2) 80%,transparent)}
+
+/* The parts under the top: each folds, as everywhere in Hestia, on its own surface. */
+.parties{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.parties>.sec{background:var(--nw-surface);border-radius:16px;padding:10px 16px 14px;border:0;margin:0}
+.parties>.sec.plie{padding-bottom:10px}
+.parties .nw-panel{padding:0;background:none;border-radius:0}
+@container (min-width:760px){.parties{grid-template-columns:repeat(2,minmax(0,1fr))}.parties>.sec:first-child{grid-column:1/-1}}
+@container (min-width:1150px){.parties{grid-template-columns:5fr 4fr 4fr}.parties>.sec:first-child{grid-column:auto}}
