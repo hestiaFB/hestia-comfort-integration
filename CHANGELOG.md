@@ -35,7 +35,8 @@
 ### Ce qui change
 
 - Un air vraiment chargé est toujours dit. L'ancienne règle pouvait taire une alerte tant que Confort n'avait pas « prouvé » qu'aérer marche dans la pièce.
-- Une grosse fumée est dite au bout de 5 minutes au lieu de 20 : dès 100 µg/m³ de particules.
+- Une grosse fumée est dite au bout de 5 minutes au lieu de 20 : dès 100 µg/m³ de particules, même si elle va et vient.
+- Un capteur qui se tait garde sa dernière mesure cinq minutes : le niveau ne saute plus à chaque redémarrage.
 - Un seul conseil à la fois, le premier qui compte : la pluie, les rafales, une fenêtre oubliée au froid, un air très chargé, de la fumée, puis refermer. Sinon « Rien à faire », avec la mesure.
 - Les notifications sont rares. Rien quand la maison est vide. Rien pour le CO₂ d'une chambre qui dort. Un problème qui revient chaque jour à la même heure reste sur la carte sans notifier de nouveau, sauf s'il est pire que d'habitude.
 - Les cartes sont refaites. Les grandes : Mon logement et Pièce complète. À la carte : mesures, température, humidité, air, aujourd'hui, nuit, semaine, à savoir, vos pièces. Les petites : tuile, ligne, alerte. Les cartes déjà posées prennent le format le plus proche.

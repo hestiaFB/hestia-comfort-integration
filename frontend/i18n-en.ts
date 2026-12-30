@@ -382,7 +382,7 @@ export const PANEL_EN:Record<string,string>={
  "Le niveau de confort":"The comfort level",
  "Confortable entre 20 et 26 °C ; entre 17 et 24 °C dans une chambre qui dort. Une pièce non chauffée n’est pas jugée.":"Comfortable between 20 and 26 °C; between 17 and 24 °C in a bedroom asleep. An unheated room is not judged.",
  "Confortable sous 1 000 ppm, inconfortable dès 1 500, très inconfortable dès 2 000.":"Comfortable under 1,000 ppm, uncomfortable from 1,500, very uncomfortable from 2,000.",
- "Confortable sous 15 µg/m³, inconfortable dès 35, très inconfortable dès 75, si cela dure 20 minutes, ou 5 minutes dès 100.":"Comfortable under 15 µg/m³, uncomfortable from 35, very uncomfortable from 75, when it lasts 20 minutes, or 5 minutes from 100.",
+ "Confortable sous 15 µg/m³, inconfortable dès 35, très inconfortable dès 75, si cela dure 20 minutes, ou 5 minutes sur 10 dès 100.":"Comfortable under 15 µg/m³, uncomfortable from 35, very uncomfortable from 75, when it lasts 20 minutes, or 5 minutes out of 10 from 100.",
  "Au pire « acceptable », quand l’indice dépasse nettement l’habitude de la pièce.":"“Acceptable” at worst, when the index is clearly above the room’s habit.",
  "Le niveau de la pièce est le pire des deux : la température ou l’air. Les limites sont les mêmes partout, il n’y a rien à régler.":"The room’s level is the worse of the two: the temperature or the air. The limits are the same everywhere, there is nothing to set.",
  "CO₂ : repères du HCSP. Particules fines : 15 µg/m³, la moyenne sur 24 h recommandée par l’OMS.":"CO₂: marks of the French public health council (HCSP). Fine particles: 15 µg/m³, the 24-hour average recommended by the WHO.",

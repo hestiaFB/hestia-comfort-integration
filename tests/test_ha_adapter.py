@@ -200,7 +200,9 @@ class AdapterTests(AdapterFixture):
         self.assertEqual(len(data["openings"]["open"]), 1)
         self.assertEqual(data["advice"]["subject"], "nothing")
         coordinator.opened_since["binary_sensor.window"] = dt_util.utcnow() - timedelta(seconds=45)
-        self.assertEqual((await self.view(coordinator))["advice"]["subject"], "airing")
+        self.assertEqual((await self.view(coordinator))["advice"]["subject"], "nothing")
+        with patch("custom_components.hestia_comfort.coordinator.dt_util.utcnow", return_value=dt_util.utcnow() + timedelta(minutes=2)):
+            self.assertEqual((await self.view(coordinator))["advice"]["subject"], "airing")
 
     async def test_rain_on_an_open_window_is_said_at_once(self):
         self.hass.states.async_set("binary_sensor.window", "on")
@@ -243,6 +245,33 @@ class AdapterTests(AdapterFixture):
         self.hass.states.async_set("sensor.inside", "unavailable", {"unit_of_measurement": "°F", "device_class": "temperature"})
         data = await self.view()
         self.assertEqual((data["verdict"]["gesture"], data["verdict"]["state"]), ("check_sensors", "starting"))
+
+    async def test_a_source_silent_for_a_moment_keeps_its_last_value(self):
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        self.hass.states.async_set("sensor.co2", "1700", {"unit_of_measurement": "ppm"})
+        self.hass.states.async_set("binary_sensor.window", "on")
+        before, start = await self.view(coordinator), dt_util.utcnow()
+        for entity in ("sensor.co2", "binary_sensor.window"):
+            self.hass.states.async_set(entity, "unavailable")
+        for minutes, silent in ((3, False), (6, True)):
+            with patch("custom_components.hestia_comfort.coordinator.dt_util.utcnow", return_value=start + timedelta(minutes=minutes)):
+                data = await self.view(coordinator)
+            self.assertEqual("co2" in data["missing"], silent)
+            self.assertEqual(data["openings"]["list"][0]["open"], not silent)
+            self.assertEqual(data["level"]["level"] == before["level"]["level"], not silent)
+
+    async def test_a_window_back_from_a_silence_keeps_its_hour(self):
+        coordinator = ComfortCoordinator(self.hass, self.entry)
+        coordinator.window_since = {}
+        self.hass.states.async_set("binary_sensor.window", "on")
+        opened = self.hass.states.get("binary_sensor.window").last_changed
+        for state in ("unavailable", "on"):
+            old = self.hass.states.get("binary_sensor.window")
+            self.hass.states.async_set("binary_sensor.window", state)
+            with patch.object(coordinator, "async_request_refresh", AsyncMock()):
+                await coordinator._changed(SimpleNamespace(data={"entity_id": "binary_sensor.window", "old_state": old,
+                                                                 "new_state": self.hass.states.get("binary_sensor.window")}))
+            self.assertEqual(coordinator._since("binary_sensor.window"), opened)
 
     async def test_clock_expires_unchanged_values(self):
         coordinator = ComfortCoordinator(self.hass, self.entry)

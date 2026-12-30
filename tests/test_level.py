@@ -80,7 +80,7 @@ class Level(unittest.TestCase):
         self.assertEqual(judge(memory, NOW + timedelta(minutes=19), temperature=21, pm25=90)["level"], 0)
         self.assertEqual(judge(memory, NOW + timedelta(minutes=20), temperature=21, pm25=90)["level"], 3)
         memory = Memory()
-        for minutes in (0, 25):
+        for minutes in (0, 15, 25):
             found = judge(memory, NOW + timedelta(minutes=minutes), temperature=21, voc=900, voc_usual=100)
         # An index nine times its usual is still « acceptable » at most: its scale is its maker's.
         self.assertEqual((found["level"], found["cause"]), (1, "voc"))
@@ -91,6 +91,23 @@ class Level(unittest.TestCase):
         for minute, pm25 in enumerate((250, 250, 250, 250, 250, 250, 90, 60, 20, 5)):
             found.append(judge(memory, NOW + timedelta(minutes=minute), temperature=21, pm25=pm25)["level"])
         self.assertEqual(found, [0, 0, 0, 0, 0, 3, 3, 2, 1, 0])
+
+    def test_heavy_smoke_that_comes_and_goes_adds_up(self):
+        def lived(*values):
+            memory = Memory()
+            return [judge(memory, NOW + timedelta(minutes=m), temperature=21, pm25=v)["level"] for m, v in enumerate(values)]
+        self.assertEqual(lived(180, 160, 140, 120, 60, 70, 130, 110, 90)[-3:], [0, 3, 3])
+        # The minutes older than ten no longer count.
+        self.assertEqual(max(lived(180, 160, 140, *[20] * 9, 130, 120, 90)), 0)
+
+    def test_the_clock_of_the_particles_survives_a_restart_not_a_long_silence(self):
+        memory = Memory()
+        for minutes in (0, 10):
+            judge(memory, NOW + timedelta(minutes=minutes), temperature=21, pm25=40)
+        for silent, level in ((11, 2), (45, 0)):
+            again = Memory()
+            again.load(memory.dump())
+            self.assertEqual(judge(again, NOW + timedelta(minutes=10 + silent), temperature=21, pm25=40)["level"], level)
 
     def test_an_unheated_room_has_no_level_and_a_missing_measure_is_said(self):
         self.assertEqual((judge(Memory(), NOW, temperature=6, heated=False)["level"]), None)

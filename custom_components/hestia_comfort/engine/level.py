@@ -16,9 +16,10 @@ CO2 = (1000, 1500, 2000)
 PM25 = (15, 35, 75)
 # Particles and VOC count once they have lasted: a peak of a few minutes is not a level.
 LASTING = timedelta(minutes=20)
-# A pan that burns does not wait for them: this much smoke for five minutes counts at once (28 December, sixteen days of a
-# kitchen: the same evenings as the twenty minutes, ten to fifteen minutes sooner).
-HEAVY_SMOKE, HEAVY_LASTS = 100, timedelta(minutes=5)
+# A pan that burns does not wait for them: this much smoke for five minutes of the last ten counts at once (28 December,
+# sixteen days of a kitchen: the same evenings as the twenty minutes, ten to fifteen minutes sooner). Not in a row: a hood
+# makes it come and go (30 December: 4 minutes and a half, then 3, then 2, and not a word).
+HEAVY_SMOKE, HEAVY_LASTS, HEAVY_WITHIN = 100, timedelta(minutes=5), timedelta(minutes=10)
 # VOC clearly above the room's usual: this many times its median of the last days. Never more than « acceptable »: each
 # sensor's index has its own scale.
 VOC_USUAL = 1.5
@@ -34,21 +35,46 @@ ORDER = ("co2", "pm25", "temperature", "voc", "humidity")
 
 
 @dataclass
+class HeavySmoke:
+    """How much of the last ten minutes was spent in heavy smoke; each measure holds until the next one."""
+    spans: list = field(default_factory=list)       # [from, to], the last one still growing while `on`
+    on: bool = False
+
+    def add(self, pm25: float | None, now: datetime) -> datetime | None:
+        """Since when, once it makes five minutes; else None."""
+        if self.on:
+            self.spans[-1][1] = now
+        on = pm25 is not None and pm25 >= HEAVY_SMOKE
+        if on and not self.on:
+            self.spans.append([now, now])
+        self.on = on
+        self.spans = [s for s in self.spans if s[1] > now - HEAVY_WITHIN]
+        spent = sum((end - max(start, now - HEAVY_WITHIN) for start, end in self.spans), timedelta(0))
+        return self.spans[0][0] if spent >= HEAVY_LASTS else None
+
+
+@dataclass
 class Memory:
     """What a room's level remembers between two readings."""
     levels: dict = field(default_factory=dict)      # part → (its last level, when)
     since: dict = field(default_factory=dict)       # (part, level) → since when the measure is there
+    heavy: HeavySmoke = field(default_factory=HeavySmoke)
 
     def before(self, part: str, now: datetime) -> int | None:
         level, at = self.levels.get(part, (None, now))
         return level if now - at <= HELD else None
 
     def dump(self) -> dict:
-        """What a restart keeps; the particles and the VOC come back from the journal (`resume`)."""
-        return {part: [level, at.isoformat()] for part, (level, at) in self.levels.items() if part in ("temperature", "co2")}
+        """What a restart keeps: the levels, and since when the particles and the VOC are high."""
+        return {**{part: [level, at.isoformat()] for part, (level, at) in self.levels.items()},
+                "since": [[part, level, at.isoformat()] for (part, level), at in self.since.items()]}
 
     def load(self, saved: dict | None):
-        self.levels = {part: (level, datetime.fromisoformat(at)) for part, (level, at) in (saved or {}).items()}
+        saved = dict(saved or {})
+        since = saved.pop("since", [])
+        self.levels = {part: (level, datetime.fromisoformat(at)) for part, (level, at) in saved.items()}
+        # Saved with their measure: `judge` drops the clocks of a measure that was silent for too long.
+        self.since = {(part, level): datetime.fromisoformat(at) for part, level, at in since}
 
 
 def _above(value, limits):
@@ -107,10 +133,15 @@ def _lasting(memory, part, value, limits, margin, now):
 
 def _heavy(memory, pm25, now):
     """Heavy smoke: each limit counts as lasted, then falls with its own margin."""
-    since = memory.since.setdefault("heavy", now) if pm25 >= HEAVY_SMOKE else memory.since.pop("heavy", None)
-    if pm25 >= HEAVY_SMOKE and now - since >= HEAVY_LASTS:
+    if memory.heavy.add(pm25, now) and pm25 is not None:
         for level in range(1, len(PM25) + 1):
             memory.since[("pm25", level)] = min(now - LASTING, memory.since.get(("pm25", level), now))
+
+
+def _forget(memory, now):
+    """The clocks of a measure silent for longer than they last start again: nobody knows what it did meanwhile."""
+    gone = {part for part in ("pm25", "voc") if part in memory.levels and now - memory.levels[part][1] > LASTING}
+    memory.since = {k: at for k, at in memory.since.items() if k[0] not in gone}
 
 
 def resume(memory: Memory, journal, now: datetime, local: datetime, voc_usual: float | None):
@@ -130,13 +161,14 @@ def judge(memory: Memory, now: datetime, *, temperature: float | None = None, co
     """The room's level now, its cause and each part's own level. A room that is not heated has none; a measure that is
     not there is said (`unmeasured`), never guessed. `humidity_lasts`: the side it has been on for two hours."""
     parts = {}
+    _forget(memory, now)
+    _heavy(memory, pm25, now)
     if temperature is not None:
         level, side = temperature_level(temperature, asleep, memory.before("temperature", now))
         parts["temperature"] = {"level": level, "side": side, "value": temperature}
     if co2 is not None:
         parts["co2"] = {"level": co2_level(co2, memory.before("co2", now)), "value": co2}
     if pm25 is not None:
-        _heavy(memory, pm25, now)
         parts["pm25"] = {"level": _lasting(memory, "pm25", pm25, PM25, MARGINS["pm25"], now), "value": pm25}
     if voc is not None and voc_usual:
         parts["voc"] = {"level": _lasting(memory, "voc", voc / voc_usual, (VOC_USUAL,), MARGINS["voc"], now),

@@ -105,6 +105,11 @@ class Air(unittest.TestCase):
 
 
 class Windows(unittest.TestCase):
+    def test_a_door_opened_to_go_through_is_not_an_airing(self):
+        home = Home()
+        self.assertEqual([home.live(1, {"co2": 700, "open": o})["subject"] for o in (False, True, False, True, True, True)],
+                         ["nothing"] * 5 + ["airing"])
+
     def test_an_airing_from_open_to_close(self):
         home = Home()
         home.live(15, {"co2": 1700, "open": False})
@@ -251,6 +256,11 @@ class Smoke(unittest.TestCase):
         # It falls: still said, less loudly, until it is gone; and never told twice.
         self.assertEqual([home.live(2, {**kitchen, "pm25": v})[k] for v, k in ((60, "mood"), (32, "mood"), (20, "subject"))], ["action", "action", "nothing"])
         self.assertEqual(len(home.said), 1)
+        # Under a hood it comes and goes: the minutes add up, and the smoke is told since its beginning.
+        home = Home()
+        for v in (177, 150, 130, 110, 60, 20, 120):
+            self.assertEqual(home.live(1, {**kitchen, "pm25": v})["subject"], "nothing")
+        self.assertIn("7 minutes", home.live(1, {**kitchen, "pm25": 110})["line"]["fr"])
         # A peak of a few minutes is a meal being cooked.
         home = Home()
         for v in (180, 250, 220, 140, 90, 60, 50):

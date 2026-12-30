@@ -561,7 +561,7 @@ export class ComfortSetup extends LitElement {
   ${listSection(t('Le niveau de confort'),[
    listRow({label:t('Température'),sub:t('Confortable entre 20 et 26 °C ; entre 17 et 24 °C dans une chambre qui dort. Une pièce non chauffée n’est pas jugée.')}),
    listRow({label:t('CO₂'),sub:t('Confortable sous 1 000 ppm, inconfortable dès 1 500, très inconfortable dès 2 000.')}),
-   listRow({label:t('Particules fines'),sub:t('Confortable sous 15 µg/m³, inconfortable dès 35, très inconfortable dès 75, si cela dure 20 minutes, ou 5 minutes dès 100.')}),
+   listRow({label:t('Particules fines'),sub:t('Confortable sous 15 µg/m³, inconfortable dès 35, très inconfortable dès 75, si cela dure 20 minutes, ou 5 minutes sur 10 dès 100.')}),
    listRow({label:t('COV'),sub:t('Au pire « acceptable », quand l’indice dépasse nettement l’habitude de la pièce.')})],
    {help:html`<p>${t('Le niveau de la pièce est le pire des deux : la température ou l’air. Les limites sont les mêmes partout, il n’y a rien à régler.')}</p><p>${t('CO₂ : repères du HCSP. Particules fines : 15 µg/m³, la moyenne sur 24 h recommandée par l’OMS.')}</p>
    <p><a href=${thresholdSources.co2} target="_blank" rel="noopener noreferrer">HCSP</a> · <a href=${thresholdSources.pm25} target="_blank" rel="noopener noreferrer">OMS</a></p>`})}

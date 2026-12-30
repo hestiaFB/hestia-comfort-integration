@@ -34,6 +34,9 @@ _LOGGER = logging.getLogger(__name__)
 BACKFILL = timedelta(days=10)
 # The journal's measures and the room's sources behind them.
 JOURNAL_SOURCES = dict(zip(JOURNAL, ("indoor_temperature", "co2", "pm25", "voc", "indoor_humidity")))
+# A source that goes silent keeps its last value this long: a restart of a bridge or of another Home Assistant takes a
+# minute or two, and neither the level nor an advice should come and go with it.
+SILENT_KEPT = timedelta(minutes=5)
 # The humidity of the last hour and a half, for a shower going on (engine/shower.py).
 SHOWER_KEPT = timedelta(minutes=90)
 
@@ -53,6 +56,7 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         self.stop_listeners = set()
         self.started = dt_util.utcnow()
         self.opened_since = {}
+        self._heard_last = {}       # source key → (its last value, when it was read)
         # window → (its state, since when) as the recorder knows it: a restart gives every state its own hour.
         self.window_since = None
         # What this room last read of Hestia Weather (weather_link.fingerprint).
@@ -168,6 +172,9 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         if entity_id in self.windows:
             if self.window_since and after in ("on", "off") and self.window_since.get(entity_id, (after,))[0] != after:
                 del self.window_since[entity_id]
+            elif self.window_since is not None and before in ("on", "off") and after not in ("on", "off"):
+                # Silent for a moment: it will come back with the hour of its return, not the one it was opened at.
+                self.window_since.setdefault(entity_id, (before, old.last_changed))
             if after != "on" or before not in ("on", "off"):
                 self.opened_since.pop(entity_id, None)
             elif before == "off":
@@ -192,11 +199,26 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
             for key, spec in self.home_configuration.live_sources(self.config).items():
                 if key in READ:
                     readings[key] = exterior_reading(self.hass.states.get(spec["entity_id"]), key, spec, now=now, max_age=self.settings.max_age_seconds)
+        readings = {key: self._keep(key, reading, now) for key, reading in readings.items()}
+        if self.home_configuration:
             self._retain(readings)
         for entity_id in self.windows:
-            reading = self._reading(entity_id, "window", now)
+            reading = self._keep(f"window:{entity_id}", self._reading(entity_id, "window", now), now)
             readings[f"window:{entity_id}"] = replace(reading, detail="debounce") if self._bouncing(entity_id, reading, now) else reading
         return readings
+
+    def _keep(self, key, reading, now):
+        """The reading, or the last one of the same source when it went silent a moment ago. Not the heating: it has its own
+        second source (a valve, a relay), and no advice reads it."""
+        if key == "heating":
+            return reading
+        if reading.value is not None:
+            self._heard_last[key] = reading, now
+        elif reading.detail == "unavailable" and key in self._heard_last:
+            last, at = self._heard_last[key]
+            if last.source == reading.source and now - at <= SILENT_KEPT:
+                return last
+        return reading
 
     def _retain(self, readings):
         """A station in the sun or sheltered from the wind: what Hestia Weather retains instead of its measure."""
@@ -370,7 +392,7 @@ class ComfortCoordinator(VolumeMixin, PresenceMixin, ReadingsMixin, DataUpdateCo
         if state is None or self.window_since is None:
             return None
         kept = self.window_since.get(entity)
-        return kept[1] if kept and kept[0] == state.state else state.last_changed
+        return kept[1] if kept and (kept[0] == state.state or state.state not in ("on", "off")) else state.last_changed
 
     # ---- Small helpers ----
 

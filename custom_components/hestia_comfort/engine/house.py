@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from .i18n import N_
-from .level import HEAVY_LASTS, HEAVY_SMOKE
+from .level import HEAVY_SMOKE, HeavySmoke
 from .weather import GUSTS, STORM, WIND_KEPT, rained_on
 from .words import CAUSES, both, ppm, upper
 
@@ -29,7 +29,7 @@ REMINDERS, EPISODE_LONGEST = 2, timedelta(hours=24)
 HOME_AIR_REST = 180 * MINUTE
 # Smoke (PM2.5): on the card from 35, notified from 75, once it lasted.
 SMOKE, SMOKE_NOTIFIED, SMOKE_LASTS, SMOKE_GONE = 35, 75, 20 * MINUTE, 30
-# Heavy smoke (engine/level.py) is told after five minutes only, then held until it is gone.
+# Heavy smoke (engine/level.py) is told after five minutes of the last ten only, then held until it is gone.
 # The same notification for the same reason waits this long, in one unit.
 SAME_REST = 180 * MINUTE
 # And a window left open is said twice at most, until it is closed.
@@ -40,6 +40,8 @@ HABIT_DAYS, HABIT_WINDOW, HABIT_HOURS, HABIT_WORSE = 3, 14, 1.6, 1.1
 # An airing: over under DONE, or once the CO₂ no longer falls (less than STALLED of its excess in ten minutes).
 DONE, STALLED, FRESH = 900, 0.06, 430
 AIRING_LEAST, AIRING_TRIED = 5 * MINUTE, 15 * MINUTE
+# A door opened to go through is not an airing: nothing is said before, unless « Aérez » asked for it.
+PASSAGE = 2 * MINUTE
 # Without a CO₂ sensor: ten minutes, five when it freezes.
 AIRING_BLIND, AIRING_FROST = 10 * MINUTE, 5 * MINUTE
 # « Vous pouvez refermer » only makes sense while the outside cools the room.
@@ -113,6 +115,7 @@ class Memory:
     air: dict | None = None                         # the episode going on: {"at", "said", "reminded", "times", "max", "usual", "advised", "very"}
     past: list = field(default_factory=list)        # the episodes over: [local ISO, highest]
     smoke: dict = field(default_factory=dict)       # limit → since when
+    heavy: HeavySmoke = field(default_factory=HeavySmoke)
     closing: datetime | None = None                 # « Vous pouvez refermer » said since
     seen: datetime | None = None                    # an airing seen in the CO₂, without a contact
     done: datetime | None = None                    # that airing, over since
@@ -389,9 +392,15 @@ class House:
         def since(limit, down):
             m.smoke[limit] = (m.smoke.get(limit) or out.now) if room is not None and room.pm25 >= down else None
             return m.smoke[limit]
-        heavy = _lasted(m.smoke.get(HEAVY_SMOKE), out.now, HEAVY_LASTS)
-        heavy = _lasted(since(HEAVY_SMOKE, SMOKE_GONE if heavy else HEAVY_SMOKE), out.now, HEAVY_LASTS)
+        began = m.heavy.add(room.pm25 if room else None, out.now)
+        if room is None or room.pm25 < SMOKE_GONE:
+            m.smoke[HEAVY_SMOKE] = None
+        else:
+            m.smoke[HEAVY_SMOKE] = m.smoke.get(HEAVY_SMOKE) or began
+        heavy = m.smoke[HEAVY_SMOKE]
         since(SMOKE, SMOKE_GONE if heavy or _lasted(m.smoke.get(SMOKE), out.now) else SMOKE)
+        if heavy:
+            m.smoke[SMOKE] = min(m.smoke[SMOKE], heavy)
         since(SMOKE_NOTIFIED, SMOKE_NOTIFIED)
         if room is None or not (heavy or _lasted(m.smoke[SMOKE], out.now)) or out.empty or "smoke" in m.wanted:
             return None
@@ -425,7 +434,7 @@ class House:
         rooms = [r for r in unit.rooms if any(w.open for w in r.windows)]
         lasted = out.now - min(o["at"] for o in m.opened.values())
         cooling = out.temperature is not None and out.temperature < COOL_OUTSIDE and any(r.heated for r in rooms)
-        if not cooling and m.air is None:
+        if (not cooling and m.air is None) or (lasted < PASSAGE and not m.asked):
             return None
         room, single = rooms[0], len(m.opened) == 1
         kicker = both(N_("Ouverte depuis {n} minutes") if single else N_("Ouvertes depuis {n} minutes"), n=max(1, int(lasted / MINUTE)))
