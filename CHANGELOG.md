@@ -3,6 +3,7 @@
 ### 🚀 Nouveautés
 
 - Nouvelle extension : l'alarme Ajax par Aegis, lue comme Alarmo (#124)
+- La page de chaque extension, comme dans Chauffage : ce qu'elle est, sa version chez vous, pourquoi Confort s'en sert, ce qu'il y lit, ce qu'il n'y fait jamais, et ses liens
 
 ### 🐛 Corrections
 
