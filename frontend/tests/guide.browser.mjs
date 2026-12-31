@@ -92,7 +92,7 @@ await panel.getByRole('button',{name:'Ouvrir le guide',exact:true}).click();
  await page.evaluate(()=>{state.home.alarm_read='alarm_control_panel.maison';hass={...hass,states:{...hass.states,'alarm_control_panel.maison':{entity_id:'alarm_control_panel.maison',state:'disarmed',attributes:{friendly_name:'Maison Ajax'}}}};shell.hass=hass;});
  await panel.getByRole('switch',{name:'Utiliser dans Confort',exact:true}).click();
  await page.waitForFunction(()=>calls.some(c=>c.type==='hestia_comfort/set_extension'&&c.key==='aegis_ajax'&&c.enabled===false));
- await go('reglages');await panel.getByText('Lu sur Maison Ajax.').waitFor();assert.equal(await panel.getByRole('textbox',{name:'De',exact:true}).count(),0);await panel.getByText('Pas utile chez vous : Maison Ajax dit déjà quand la maison est vide.').waitFor();checks+=5;
+ await go('reglages');await panel.getByText('Lu sur Maison Ajax',{exact:true}).waitFor();assert.equal(await panel.locator('.nk-row .nk-note').count(),0);assert.equal(await panel.getByRole('textbox',{name:'De',exact:true}).count(),0);await panel.getByText('Pas utile chez vous : Maison Ajax dit déjà quand la maison est vide.').waitFor();checks+=5;
  assert.deepEqual(errors,[]);await page.close();
 }}finally{await browser.close();}}}finally{server.close();}
 console.log(JSON.stringify({checks,engines:['Chromium','Firefox'],widths:[1440,390,320]}));

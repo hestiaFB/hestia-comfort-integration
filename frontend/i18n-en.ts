@@ -128,7 +128,6 @@ export const PANEL_EN:Record<string,string>={
  "Capteur introuvable ou incompatible · choisissez-en un autre":"Sensor not found or incompatible · choose another one","Non renseigné":"Not set",
  "Pièce chauffée":"Heated room",
  // Heating and thermostat
- "Versatile Thermostat désactivé":"Versatile Thermostat turned off",
  // Openings
  "Exposition":"Facing",
  "Obligatoire":"Required",
@@ -222,7 +221,7 @@ export const PANEL_EN:Record<string,string>={
  "Aucune lumière couleur trouvée dans Home Assistant. Un bandeau WLED ou une ampoule couleur conviennent.":"No coloured light found in Home Assistant. A WLED strip or a colour bulb will do.",
  "Hestia-FB ne la commande que dans les conditions choisies ici.":"Hestia-FB drives it only under the conditions chosen here.",
  // Information boxes (ECOSYSTEME.md § 8)
- "Bon à savoir":"Good to know","Pièce non chauffée":"Unheated room",
+ "Bon à savoir":"Good to know",
  "Confort · {room}":"Comfort · {room}","Respire":"Breathe","Battement de cœur":"Heartbeat","Clignote":"Blink","Fondu":"Fade","Bougie":"Candle","Chenillard":"Chase","Lent":"Slow","Normal":"Normal","Rapide":"Fast","Votre bandeau WLED":"Your WLED strip","Segment":"Segment","Libre":"Free","Segment {n}":"Segment {n}","1 LED":"1 LED","{n} LED":"{n} LEDs","Votre automatisation « {name} » pilote déjà ce segment. Choisissez un segment libre, ou laissez Hestia-FB le prendre seulement pour un geste ou une alerte.":"Your automation “{name}” already drives this segment. Pick a free segment, or let Hestia-FB take it only for a gesture or an alert.","Une seule LED : seuls les effets visibles sur une LED sont proposés. Vitesse réglable.":"A single LED: only the effects a single LED can show are offered. Adjustable speed.","Bandeau de {n} LED : les effets qui bougent le long du bandeau s’ajoutent (chenillard…). Vitesse réglable.":"A strip of {n} LEDs: effects that move along the strip are added (chase…). Adjustable speed.","Bandeau WLED : ses effets sont proposés pour chaque état. Vitesse réglable.":"WLED strip: its effects are offered for each state. Adjustable speed.","Ampoule couleur avec ses propres effets : ils sont proposés tels quels.":"A colour bulb with its own effects: they are offered as they are.","Ampoule couleur : une couleur et une luminosité. Elle ne sait ni clignoter ni faire d’effet : Hestia-FB ne propose que ce qu’elle sait faire.":"A colour bulb: a colour and a brightness. It can neither blink nor play an effect: Hestia-FB only offers what it can do.","Pour chaque état · effet, vitesse et aperçu":"For each state · effect, speed and preview","Pour chaque état · couleur et luminosité":"For each state · colour and brightness","Vitesse":"Speed","Aperçu":"Preview","Plus d’effets":"More effects","Vitesse : {state}":"Speed: {state}","L’aperçu est une seule LED, comme la vraie. « Plus d’effets » garde les autres effets visibles sur une LED.":"The preview is a single LED, like the real one. “More effects” keeps the other effects a single LED can show.","Une ampoule montre l’état par sa couleur.":"A bulb shows the state by its colour.","Introuvable · choisissez-en une autre":"Not found · choose another one","Quand agir":"When to act",
  "Seulement quand elle est déjà allumée":"Only when it is already on","L’allumer pour un geste ou une alerte, puis la rendre comme avant":"Turn it on for a gesture or an alert, then put it back as it was",
  "Jamais la nuit (de 22 h à 7 h)":"Never at night (10 pm to 7 am)","Seulement si quelqu’un est à la maison":"Only when someone is home","Couleurs Hestia-FB":"Hestia-FB colours",
@@ -259,7 +258,7 @@ export const PANEL_EN:Record<string,string>={
  "Vitesse rapide":"Boost speed",
  "Le dehors":"Outside",
  "Versatile Thermostat":"Versatile Thermostat",
- "Coupé dans Extensions : ce chauffage est lu comme un thermostat ordinaire.":"Turned off in Extensions: this heating is read as an ordinary thermostat.",
+ "Versatile Thermostat est coupé dans Extensions : ce chauffage est lu comme un thermostat ordinaire.":"Versatile Thermostat is turned off in Extensions: this heating is read as an ordinary thermostat.",
  "Pas de contact ici, c’est voulu":"No contact here, on purpose",
  "Hestia-FB ne le proposera plus.":"Hestia-FB will not suggest it again.",
  "Abritée par une avancée ou un balcon":"Sheltered by an overhang or a balcony",
@@ -314,7 +313,7 @@ export const PANEL_EN:Record<string,string>={
  "À":"To",
  "Vers":"Around",
  "Lever du week-end":"Weekend waking up",
- "Lu sur {name}.":"Read from {name}.",
+ "Lu sur {name}":"Read from {name}",
  "Hestia-FB sait quand la maison est vide : rien à répondre.":"Hestia-FB knows when the house is empty: nothing to answer.",
  "Votre maison":"Your house",
  // The installation guide (guide.ts)
@@ -382,7 +381,6 @@ export const PANEL_EN:Record<string,string>={
  "téléphones prévenus":"phones told",
  "téléphone prévenu":"phone told",
  "n’est prévenu":"is told",
- "Sa température n’est pas jugée, et une fenêtre ouverte au froid n’y est pas une fenêtre oubliée.":"Its temperature is not judged, and a window open in the cold is not a forgotten window there.",
  "Une chambre a ses nuits notées ; une cuisine, ses fumées reconnues.":"A bedroom has its nights graded; a kitchen, its fumes recognised.",
  "D’après son nom":"From its name",
  "Sa buée lance la vitesse rapide de la VMC dans « VMC conseillée ».":"Its steam asks for the fast ventilation in “Ventilation advised”.",

@@ -13,6 +13,7 @@
 
 - Barre « Enregistrer » illisible sur téléphone (#126)
 - Un volet disparu de Home Assistant n'empêche plus d'enregistrer une pièce (#126)
+- L'encadré violet ne sert plus qu'aux « Bon à savoir », jamais à un réglage (#126)
 
 ## 4.0.0b2 — L'alarme dit s'il y a quelqu'un
 

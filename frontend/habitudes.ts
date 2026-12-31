@@ -1,6 +1,6 @@
 import {html,nothing,type TemplateResult} from 'lit';
 import {live} from 'lit/directives/live.js';
-import {listSection,listRow,segmented,noteBox,t} from './socle/ui';
+import {listSection,listRow,segmented,t} from './socle/ui';
 import type {Foyer} from './foyer';
 import {normHm} from './heures';
 
@@ -36,7 +36,7 @@ export const hourBox=(label:string,value:string,busy:boolean,set:(v:string)=>voi
 export function weekdaysRows(o:HabitsContext):TemplateResult[]{
  const f=o.foyer,label=t('En semaine, dans la journée'),said=o.sheet?.occupation??(f.journee_vide?'vide_journee':undefined),d=f.journee_vide??EMPTY_HOURS;
  const set=(v:{de:string;a:string})=>o.change({...f,journee_vide:v});
- if(o.absences)return [listRow({label,value:noteBox(t('Lu sur {name}.',{name:o.absences}),t('Hestia-FB sait quand la maison est vide : rien à répondre.'))})];
+ if(o.absences)return [listRow({label,sub:t('Hestia-FB sait quand la maison est vide : rien à répondre.'),value:html`<span class="hb-sheet">${t('Lu sur {name}',{name:o.absences})}</span>`})];
  return [listRow({label,sub:t('Pour ne prévenir personne quand la maison est vide.'),value:html`<span class="hb-sheet">${occupationText(o)}${o.openSheet?html` · <button type="button" class="nk-reset-s" @click=${o.openSheet}>${t('Ma maison')}</button>`:nothing}</span>`}),
   ...(said==='vide_journee'?[listRow({label:t('Heures où la maison est vide'),sub:t('Pour ne prévenir personne à ces heures-là, en semaine.'),value:html`<span class="nk-row-more"><span class="nk-unit">${t('De')}</span>${hourBox(t('De'),d.de,o.busy,v=>set({...d,de:v}))}<span class="nk-unit">${t('à')}</span>${hourBox(t('À'),d.a,o.busy,v=>set({...d,a:v}))}</span>`})]:[])];
 }

@@ -403,7 +403,7 @@ export class ComfortSetup extends LitElement {
   // « Ma maison » says whether the room is heated (socle 1.27): asked there only.
   head=sheet?listRow({label:t('Pièce chauffée'),sub:heatedFor,value:this.saidInSheet(heated?t('Oui'):t('Non'))})
    :listRow({label:t('Pièce chauffée'),sub:heatedFor,value:toggle(t('Pièce chauffée'),heated,on=>this.draft={...this.draft!,heated:on},this.busy)});
-  if(!heated)return html`${listSection(t('Chauffage'),[head])}${noteBox(t('Pièce non chauffée'),t('Sa température n’est pas jugée, et une fenêtre ouverte au froid n’y est pas une fenêtre oubliée.'))}`;
+  if(!heated)return listSection(t('Chauffage'),[head]);
   const list=this.heaters(),all=this.discovery?.candidates.heating??[],free=all.filter(c=>!list.some(h=>h.entity_id===c.entity_id)).map(c=>c.entity_id),found=(id:string)=>all.find(c=>c.entity_id===id),vt=this.uses('versatile_thermostat');
   const add=(id:string)=>({entity_id:id,scope:this.looksLikeStove(id)?'house':'room'} as Heater);
   // Only the heating Confort reads (`sources.heating`); the others said in 3.x stay saved.
@@ -415,7 +415,7 @@ export class ComfortSetup extends LitElement {
    free.length&&!list.length?listRow({label:t('Chauffage'),sub:t('Pour dire que le chauffage tourne quand une fenêtre est ouverte.'),value:this.selector('heating',free,'','',v=>{if(typeof v==='string'&&v)this.setHeaters([...list,add(v)]);})}):nothing,
    ...(d.sources.heating||d.sources.heating_indicator?this.sensorRows('heating_indicator'):[])];
   return html`${listSection(t('Chauffage'),rows)}
-  ${list.some(h=>found(h.entity_id)?.thermostat)&&!vt?noteBox(t('Versatile Thermostat désactivé'),t('Coupé dans Extensions : ce chauffage est lu comme un thermostat ordinaire.')):nothing}`;}
+  ${list.some(h=>found(h.entity_id)?.thermostat)&&!vt?noteBox(t('Bon à savoir'),t('Versatile Thermostat est coupé dans Extensions : ce chauffage est lu comme un thermostat ordinaire.')):nothing}`;}
  /** The room's heatings: the one saved by Confort 2.1 when none is listed yet, a stove proposed for the whole house. */
  private heaters():Heater[]{const d=this.draft!;if(d.heaters?.length)return d.heaters;const id=d.sources.heating;return id?[{entity_id:id,scope:this.looksLikeStove(id)?'house':'room'}]:[];}
  private looksLikeStove(id:string){const c=this.discovery?.candidates.heating?.find(x=>x.entity_id===id);return /po[eê]le|stove|insert|chemin[ée]e|granul/i.test(`${c?.name??''} ${id}`);}
