@@ -7,6 +7,7 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.hestia_comfort.configuration import get_configuration
 from custom_components.hestia_comfort.coordinator import ComfortCoordinator
 from custom_components.hestia_comfort.engine import people
+from custom_components.hestia_comfort.home_sheet import SHEET_HOUSE
 from custom_components.hestia_comfort.room.presence import PANELS
 from tests.test_ha_adapter import AdapterFixture
 
@@ -38,6 +39,23 @@ class Presence(AdapterFixture):
         self.assertFalse(self.empty(EVENING))
         self.assertFalse(self.empty(ana="home"))
         self.assertTrue(self.empty(EVENING, ana="not_home"))
+
+    async def test_the_sheet_says_whether_the_weekdays_are_empty_and_confort_the_hours(self):
+        def sheet(occupation):
+            self.hass.data[SHEET_HOUSE] = {"occupation": occupation} if occupation else {}
+        sheet("vide_journee")
+        self.assertTrue(self.empty())
+        for occupied in ("teletravail", "toujours"):
+            sheet(occupied)
+            self.assertFalse(self.empty(), occupied)
+        # Hours never set in Confort: the usual ones.
+        self.config.home = {**self.config.home, "foyer": {}}
+        sheet("vide_journee")
+        self.assertTrue(self.empty())
+        self.assertFalse(self.empty(EVENING))
+        self.assertFalse(self.empty(ana="home"))
+        sheet(None)
+        self.assertFalse(self.empty())
 
     async def test_an_alarm_disarmed_or_for_the_night_means_someone_is_there(self):
         self.config.home["alarm"] = PANEL

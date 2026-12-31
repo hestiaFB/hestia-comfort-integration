@@ -108,7 +108,7 @@ class EvolutionAdapterTests(AdapterFixture):
 
     async def test_discovery_and_presence_lists(self):
         found = catalog(self.hass, 'salon')
-        for key, eid in [('pm25', 'sensor.pm'), ('voc', 'sensor.voc'), ('illuminance', 'sensor.light'), ('purifier', 'fan.purifier'), ('covers', 'cover.shutter'), ('shutter_override', 'switch.override')]:
+        for key, eid in [('pm25', 'sensor.pm'), ('voc', 'sensor.voc'), ('illuminance', 'sensor.light'), ('purifier', 'fan.purifier')]:
             self.assertIn(eid, [c['entity_id'] for c in found[key]])
         self.assertEqual(set(suggestions(found, 'salon')['presence']), {'binary_sensor.occupied', 'binary_sensor.motion'})
 
@@ -175,17 +175,15 @@ class EvolutionAdapterTests(AdapterFixture):
         self.assertTrue(coord._reading('sensor.voc_index', 'voc', self.now).usable)
         self.assertIsNone(coord._reading('sensor.voc_index', 'voc', self.now).unit)
 
-    async def test_shutter_source_warnings_use_discovery_roles(self):
-        from homeassistant.helpers import area_registry as ar
-        ar.async_get(self.hass).async_create('Bureau')
-        er.async_get(self.hass).async_update_entity('cover.shutter', area_id='bureau')
-        er.async_get(self.hass).async_update_entity('switch.override', area_id='bureau')
-        _, warnings = self.service.validate(self.config())
-        keys = {w['key'] + ':' + w['entity_id'] for w in warnings}
-        self.assertIn('covers:cover.shutter', keys)
-        self.assertIn('shutter_override:switch.override', keys)
-        with self.assertRaises(ValueError): self.service.ensure_acknowledged(warnings, [])
-        self.service.ensure_acknowledged(warnings, sorted(keys))
+    async def test_the_shutters_of_3x_are_kept_and_never_hold_a_room_back(self):
+        """Nothing reads them in 4.0: neither offered, nor confirmed, nor refused when gone, and never erased."""
+        config = self.config()
+        opening = next(m for m in config['openings'].values() if m.get('cover_entity'))
+        opening['cover_entity'] = 'cover.disparu'
+        clean, warnings = self.service.validate(config)
+        self.assertIn('cover.disparu', [m.get('cover_entity') for m in clean['openings'].values()])
+        self.assertEqual([w for w in warnings if w['key'] in ('covers', 'shutter_auto', 'shutter_override')], [])
+        self.assertNotIn('covers', catalog(self.hass))
 
     async def test_the_readings_the_level_needs_are_normalized(self):
         view = await self.coordinator()._async_update_data()

@@ -4,7 +4,7 @@ The alarm (Alarmo or Aegis for Ajax, found by themselves) says more than the pho
 - armed « away » or « vacation »: nobody is at home;
 - armed « night »: people are at home, asleep;
 - disarmed, or armed in part: someone is there, unless every phone left (an alarm forgotten).
-The weekday hours of « Souvent vide » (household.empty_day) speak only when none of them does (issue 118).
+The weekday hours of a home « vide en journée » (household.empty_day) speak only when none of them does (issue 118).
 """
 
 AWAY = ("armed_away", "armed_vacation")

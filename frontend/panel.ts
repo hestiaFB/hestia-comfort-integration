@@ -9,10 +9,9 @@ import {kpis,todoLists,listSection,listRow,saveBar,tabBar,numberField,segmented,
 import {lightEditor,noLights,type Lights,type LightRule,type LightInfo} from './lights';
 import {roomFoyer,sleepSection,FOYER_DEFAULTS,type Foyer} from './foyer';
 import {notifySection,notifySummary} from './prevenir';
-import {habitsStyles,houseSection,weekdaysRow,type HabitsContext,type HouseUses,type Sheet} from './habitudes';
+import {habitsStyles,absenceRows,occupationText,weekdaysRows,type HabitsContext,type Sheet} from './habitudes';
 import {guideFrame,welcome,askOf,guideScreens,nextScreen,guideStyles,type GuideScreen,type GuideState} from './guide';
-import {overhangSketch} from './sketch';
-import {words,labels,outdoor,roomConfirmKeys,multiple,exposures,kinds,measurement,newRoom,coverage,exteriorSummary,livingArea,defaultOpening,warningText,warningId,stages,outdoorGroups,airSource,airChoices,vocPreset,thresholdSources,type Candidate,type Discovery,type Health,type HealthLine,type Target,type Snapshot,type Hass,type Room,type RoomConfig,type Spec,type Extension,ordinarySize,type Heater,type OpeningMeta} from './model';
+import {words,labels,outdoor,roomConfirmKeys,multiple,exposures,measurement,newRoom,coverage,exteriorSummary,livingArea,defaultOpening,warningText,warningId,stages,outdoorGroups,airSource,airChoices,vocPreset,thresholdSources,type Candidate,type Discovery,type Health,type HealthLine,type Target,type Snapshot,type Hass,type Room,type RoomConfig,type Spec,type Extension,type Heater,type OpeningMeta} from './model';
 // Confort's words beside the hub's (socle 1.13): French in the code, English for any other language.
 // Loaded only for a Home Assistant in another language than French (socle 1.23, PLAN-OPTIMISATION-HUB.md point 10).
 addDictionary('en',()=>import('./i18n-en').then(m=>m.PANEL_EN));
@@ -28,6 +27,14 @@ const many=(n:number)=>n>1||n===0&&currentLanguage()!=='fr';
 const num=(v:number,d=1)=>v.toLocaleString(currentLocale(),{maximumFractionDigits:d,minimumFractionDigits:0});
 // A sensor's name in a row of the room's page: the page already says which room.
 const rowLabels:Record<string,string>=words({indoor_temperature:fr('Température'),indoor_humidity:fr('Humidité'),co2:fr('CO₂'),pm25:fr('Particules fines'),voc:fr('COV'),illuminance:fr('Luminosité'),presence:fr('Présence'),purifier:fr('Purificateur'),ventilation:fr('VMC'),ventilation_boost:fr('Vitesse rapide'),heating_indicator:fr('Indicateur de chauffe')});
+/** What each source is for, said beside it: a setting shown is a setting used (Frank, 30 December). */
+const uses:Record<string,string>=words({indoor_temperature:fr('pour le niveau de confort et les nuits'),indoor_humidity:fr('pour le niveau et la VMC'),co2:fr('pour le niveau, et dire quand aérer et refermer'),
+ pm25:fr('pour le niveau et la fumée'),voc:fr('pour le niveau, « acceptable » au pire'),presence:fr('pour dire « Personne », et ne pas croire la maison vide'),
+ purifier:fr('conseillé quand il y a de la fumée'),ventilation:fr('pour « VMC conseillée »'),ventilation_boost:fr('conseillée après une douche ou un air chargé'),heating_indicator:fr('pour savoir s’il chauffe vraiment'),
+ outdoor_temperature:fr('pour une fenêtre oubliée au froid'),outdoor_humidity:fr('pour « VMC conseillée »'),rain:fr('pour une fenêtre ouverte sous la pluie'),
+ wind_gust:fr('pour une fenêtre ouverte dans la tempête'),wind_bearing:fr('pour la pluie poussée dans une fenêtre abritée')});
+/** The same words standing alone on their line. */
+const cap=(s?:string)=>s&&s[0].toUpperCase()+s.slice(1);
 const roomSections=[{stage:0,path:'mesures',label:fr('Mesures'),title:fr('Mesures'),icon:'temperature'},{stage:1,path:'ouvertures',label:fr('Ouvertures'),title:fr('Fenêtres et portes'),icon:'openings'},{stage:3,path:'chauffage',label:fr('Chauffage'),title:fr('Chauffage'),icon:'heating'},{stage:2,path:'equipements',label:fr('Équipements'),title:fr('Équipements'),icon:'air'},{stage:4,path:'piece',label:fr('La pièce'),title:fr('La pièce'),icon:'room'},{stage:7,path:'notifications',label:fr('Notifications'),title:fr('Notifications'),icon:'light'}];
 // A new room goes through the tabs as steps, then its summary; a room that exists opens on its tabs, with the save bar.
 const roomOrder=[0,1,3,2,4,5];
@@ -35,6 +42,8 @@ const roomOrder=[0,1,3,2,4,5];
 const createSections=[...roomSections.filter(x=>x.stage<7),{stage:5,path:'recapitulatif',label:fr('Récapitulatif'),title:fr('Récapitulatif'),icon:'review'}];
 const repository='https://github.com/hestiaFB/hestia-comfort-integration';
 // The third-party integrations by theme on the Extensions page, as in Hestia Weather; one not listed here goes under « Autres ».
+/** Recognised, but read by no advice yet: no switch, since it would change nothing. */
+const LATER=['adaptive_cover_pro','cover_automatic','cover_extender'];
 const themes:[string,string[]][]=[[fr('Chauffage'),['versatile_thermostat']],[fr('Volets'),['adaptive_cover_pro','cover_automatic','cover_extender']],[fr('Présence'),['alarmo','aegis_ajax']],[fr('Lumières'),['wled']],[fr('Autres'),[]]];
 let pickerLoad:Promise<string|null>|undefined;
 // Home Assistant loads its entity picker lazily; a card editor makes it available to this page.
@@ -203,13 +212,6 @@ export class ComfortSetup extends LitElement {
   // As the engine reads it (room/presence.py): the alarm of the extensions, else the people of Home Assistant.
   const alarm=s.home.alarm_read,absences=alarm?String(this.hass?.states?.[alarm]?.attributes?.friendly_name??alarm):s.home.people?t('les personnes de Home Assistant'):null;
   return {foyer:house,busy:this.busy,absences,sheet:this.sheet(),openSheet:()=>this.openSheet(),change:next=>void this.saveFoyer(next)};}
- /** How many windows take each value of « Votre maison ». */
- private houseUses(house:Foyer=this.foyer()):HouseUses{const windows=(this.snapshot?.rooms??[]).flatMap(r=>r.config.windows.map(w=>r.config.openings?.[w]??{}));
-  const said=(n:number,own:number)=>own?t('Repris par {n} ouvrants · {own} différents',{n,own}):t('Repris par {n} ouvrants',{n});
-  // A window « Comme la maison »: no value of its own, or the house's.
-  const glazing=windows.filter(m=>!('glazing' in m&&m.glazing&&m.glazing!==(this.sheet().vitrage??house.vitrage??'double'))).length,
-   shutter=windows.filter(m=>!('shutter' in m&&m.shutter&&m.shutter!==(house.volet??'none'))).length;
-  return {glazing:said(glazing,windows.length-glazing),shutter:said(shutter,windows.length-shutter)};}
  /** The top of the Accueil: the same as every brick's, with its way to the general settings. */
  private head(state?:{level:NkLevel;text:string;detail?:string}){return pageHead({title:t('Confort'),state});}
  /** The rooms, one line each: what it measures; a tap opens the room. */
@@ -296,7 +298,6 @@ export class ComfortSetup extends LitElement {
  private async discover(area_id?:string|null,entry_id?:string){
   const d=await this.ws<Discovery>({type:'hestia_comfort/discover',...(area_id?{area_id}:{}),...(entry_id?{entry_id}:{})});
   // The cover's override switches are sent once when they are its automation's (configuration.py discover).
-  if(!d.candidates.shutter_override&&d.candidates.shutter_auto)d.candidates.shutter_override=d.candidates.shutter_auto;
   return d;
  }
  private begin(){this.confirmRemove=false;this.adding=false;this.busy=true;this.error='';this.saved='';this.preview=undefined;this.search={};this.confirmed=false;this.serverPending=[];}
@@ -373,7 +374,6 @@ export class ComfortSetup extends LitElement {
  // Sensors chosen with a warning that the person has not confirmed yet: one confirmation covers them all.
  private pending(){const keys=this.exteriorDraft?[...outdoor]:[...roomConfirmKeys];const out:{id:string;name:string}[]=[];
   for(const key of keys)for(const id of this.selected(key)){const c=this.discovery?.candidates[key]?.find(x=>x.entity_id===id);if(c?.warnings.length&&!this.acknowledged.includes(warningId(key,id)))out.push({id:warningId(key,id),name:c.name});}
-  if(this.draft)for(const m of Object.values(this.draft.openings))for(const [field,key] of [['cover_entity','covers'],['auto_entity','shutter_auto'],['override_entity','shutter_override']] as const){const id=m[field],c=this.discovery?.candidates[key]?.find(x=>x.entity_id===id);if(c?.warnings.length&&!this.acknowledged.includes(warningId(key,c.entity_id)))out.push({id:warningId(key,c.entity_id),name:c.name});}
   for(const p of this.serverPending)if(!this.acknowledged.includes(p.id)&&!out.some(o=>o.id===p.id))out.push(p);
   return out;}
  private confirmBlock(){const list=this.pending();if(!list.length)return nothing;
@@ -399,20 +399,23 @@ export class ComfortSetup extends LitElement {
  }
  /** Chauffage : d'abord si la pièce est chauffée ; éteint, le thermostat et ses réglages s'effacent (gardés pour un retour). */
  private heatingStage(){const d=this.draft!,sheet=this.sheetRoom(d.area_id),heated=sheet?sheet.heated:d.heated!==false,
+  heatedFor=t('Éteint : jamais jugée sur sa température, ni une fenêtre « oubliée ».'),
   // « Ma maison » says whether the room is heated (socle 1.27): asked there only.
-  head=sheet?listRow({label:t('Pièce chauffée'),sub:t('Dit dans « Ma maison ».'),value:this.saidInSheet(heated?t('Oui'):t('Non'))})
-   :listRow({label:t('Pièce chauffée'),value:toggle(t('Pièce chauffée'),heated,on=>this.draft={...this.draft!,heated:on},this.busy)});
-  if(!heated)return html`${listSection(t('Chauffage'),[head])}${noteBox(t('Pièce non chauffée'),t('Sa température n’est pas jugée, et une fenêtre ouverte au froid n’y est pas une fenêtre oubliée.'))}`;
+  head=sheet?listRow({label:t('Pièce chauffée'),sub:heatedFor,value:this.saidInSheet(heated?t('Oui'):t('Non'))})
+   :listRow({label:t('Pièce chauffée'),sub:heatedFor,value:toggle(t('Pièce chauffée'),heated,on=>this.draft={...this.draft!,heated:on},this.busy)});
+  if(!heated)return listSection(t('Chauffage'),[head]);
   const list=this.heaters(),all=this.discovery?.candidates.heating??[],free=all.filter(c=>!list.some(h=>h.entity_id===c.entity_id)).map(c=>c.entity_id),found=(id:string)=>all.find(c=>c.entity_id===id),vt=this.uses('versatile_thermostat');
   const add=(id:string)=>({entity_id:id,scope:this.looksLikeStove(id)?'house':'room'} as Heater);
-  const rows=[head,...list.flatMap((h,i)=>{const c=found(h.entity_id);return [
-   listRow({label:t('Chauffage'),sub:c?(c.thermostat&&vt?t('Versatile Thermostat'):measurement(c)):t('Capteur introuvable ou incompatible · choisissez-en un autre'),
+  // Only the heating Confort reads (`sources.heating`); the others said in 3.x stay saved.
+  const main=list.find(h=>h.entity_id===d.sources.heating)?.entity_id??list[0]?.entity_id;
+  const rows=[head,...list.flatMap((h,i)=>{if(h.entity_id!==main)return [];const c=found(h.entity_id);return [
+   listRow({label:t('Chauffage'),sub:c?html`${c.thermostat&&vt?t('Versatile Thermostat'):measurement(c)} · ${t('pour dire que le chauffage tourne quand une fenêtre est ouverte')}`:t('Capteur introuvable ou incompatible · choisissez-en un autre'),
     value:this.selector('heating',[h.entity_id,...free],h.entity_id,'',v=>this.setHeaters(typeof v==='string'&&v?list.map((x,j)=>j===i?add(v):x):list.filter((_,j)=>j!==i)))}),
    ];}),
-   free.length?listRow({label:t('Ajouter un chauffage'),value:this.selector('heating',free,'','',v=>{if(typeof v==='string'&&v)this.setHeaters([...list,add(v)]);})}):nothing,
+   free.length&&!list.length?listRow({label:t('Chauffage'),sub:t('Pour dire que le chauffage tourne quand une fenêtre est ouverte.'),value:this.selector('heating',free,'','',v=>{if(typeof v==='string'&&v)this.setHeaters([...list,add(v)]);})}):nothing,
    ...(d.sources.heating||d.sources.heating_indicator?this.sensorRows('heating_indicator'):[])];
-  return html`${listSection(t('Chauffages'),rows)}
-  ${list.some(h=>found(h.entity_id)?.thermostat)&&!vt?noteBox(t('Versatile Thermostat désactivé'),t('Coupé dans Extensions : ce chauffage est lu comme un thermostat ordinaire.')):nothing}`;}
+  return html`${listSection(t('Chauffage'),rows)}
+  ${list.some(h=>found(h.entity_id)?.thermostat)&&!vt?noteBox(t('Bon à savoir'),t('Versatile Thermostat est coupé dans Extensions : ce chauffage est lu comme un thermostat ordinaire.')):nothing}`;}
  /** The room's heatings: the one saved by Confort 2.1 when none is listed yet, a stove proposed for the whole house. */
  private heaters():Heater[]{const d=this.draft!;if(d.heaters?.length)return d.heaters;const id=d.sources.heating;return id?[{entity_id:id,scope:this.looksLikeStove(id)?'house':'room'}]:[];}
  private looksLikeStove(id:string){const c=this.discovery?.candidates.heating?.find(x=>x.entity_id===id);return /po[eê]le|stove|insert|chemin[ée]e|granul/i.test(`${c?.name??''} ${id}`);}
@@ -425,53 +428,31 @@ export class ComfortSetup extends LitElement {
  private sensorRows(key:string){const all=this.discovery?.candidates[key]??[],sel=this.selected(key),free=all.filter(c=>!sel.includes(c.entity_id));
   const order=(xs:Candidate[])=>[...xs.filter(c=>c.local),...xs.filter(c=>!c.local)].map(c=>c.entity_id);
   const rows=sel.map(id=>{const c=all.find(x=>x.entity_id===id);
-   return listRow({label:rowLabels[key]??t(labels[key]),sub:c?html`${measurement(c)}${c.warnings.length?html` · <span class="warning" title=${warningText[c.warnings[0]]??t('Source à vérifier.')}>${t('source à vérifier')}</span>`:nothing}`:t('Capteur introuvable ou incompatible · choisissez-en un autre'),
+   return listRow({label:rowLabels[key]??t(labels[key]),sub:c?html`${measurement(c)}${uses[key]?html` · ${uses[key]}`:nothing}${c.warnings.length?html` · <span class="warning" title=${warningText[c.warnings[0]]??t('Source à vérifier.')}>${t('source à vérifier')}</span>`:nothing}`:t('Capteur introuvable ou incompatible · choisissez-en un autre'),
     value:this.selector(key,[id,...order(free)],id,'',v=>this.replace(key,id,v))});});
   if(multiple.has(key)||!sel.length){const mine=free.find(c=>c.local);
-   rows.push(listRow({label:sel.length?t('Ajouter'):html`${rowLabels[key]??t(labels[key])}${key==='indoor_temperature'?html` <span class="nk-pill">${t('Obligatoire')}</span>`:nothing}`,name:rowLabels[key]??t(labels[key]),
+   rows.push(listRow({label:sel.length?t('Ajouter'):html`${rowLabels[key]??t(labels[key])}${key==='indoor_temperature'?html` <span class="nk-pill">${t('Obligatoire')}</span>`:nothing}`,name:rowLabels[key]??t(labels[key]),sub:sel.length?undefined:cap(uses[key]),
     value:html`${mine&&!sel.length?html`<button class="link" ?disabled=${this.busy} @click=${()=>this.choose(key,mine)}>${t('Utiliser {name}',{name:mine.name})}</button>`:nothing}${this.selector(key,order(free),'','',v=>this.pick(key,v))}`}));}
   return rows;}
  /** The openings: each its contact (changed in place), then what it is; « Ajouter un ouvrant » from a contact. */
  private windowsTab(){const d=this.draft!,all=this.discovery?.candidates.windows??[],free=all.filter(c=>!d.windows.includes(c.entity_id)).map(c=>c.entity_id);
-  return html`${d.windows.length?html`<p class="muted">${t('L’exposition et l’abri disent si la pluie peut entrer. La taille, le vitrage et le volet sont gardés pour les conseils de l’été, dans une prochaine version.')}</p>`:nothing}${d.windows.map(id=>{const c=all.find(x=>x.entity_id===id);
+  return html`${d.windows.length?html`<p class="muted">${t('Pour prévenir d’une fenêtre ouverte sous la pluie ou oubliée au froid, et dire quand refermer.')}</p>`:nothing}${d.windows.map(id=>{const c=all.find(x=>x.entity_id===id);
    return listSection(c?.name??id,[listRow({label:t('Contact'),sub:c?measurement(c):undefined,value:this.selector('windows',[id,...free],id,'',v=>this.replace('windows',id,v))}),...this.openingRows(id),
-    html`<button type="button" class="nk-row nk-row-go danger-row" ?disabled=${this.busy} @click=${()=>this.clear('windows',id)}><span class="nk-row-lab">${t('Retirer cet ouvrant')}</span></button>`],
-    {help:html`<p>${t('L’exposition dit si le vent pousse la pluie vers la fenêtre, et, plus tard, quand le soleil y arrive.')}</p>`});})}
+    html`<button type="button" class="nk-row nk-row-go danger-row" ?disabled=${this.busy} @click=${()=>this.clear('windows',id)}><span class="nk-row-lab">${t('Retirer cet ouvrant')}</span></button>`]);})}
   ${listSection(d.windows.length?'':t('Fenêtres et portes'),[listRow({label:t('Ajouter un ouvrant'),sub:t('Le contact de la porte ou de la fenêtre.'),value:this.selector('windows',free,'','',v=>this.pick('windows',v))}),
    d.windows.length?nothing:listRow({label:t('Pas de contact ici, c’est voulu'),sub:t('Hestia-FB ne le proposera plus.'),value:toggle(t('Pas de contact ici, c’est voulu'),d.windows_unmeasured===true,on=>this.draft={...this.draft!,windows_unmeasured:on})})])}`;}
- /** One opening in rows (CAHIER-HUB.md § 5.3): where it faces, what it is, its size, its shutter; the rest in « Pour aller plus loin ». */
- private openingRows(id:string){const m=this.draft!.openings[id]??defaultOpening(),found=m.shutter==='connected'&&m.cover_entity?this.discovery?.drivers?.[m.cover_entity]:undefined,driver=found&&this.uses(found.driver??'adaptive_cover_pro')?found:undefined;
-  const select=(label:string,value:string|undefined,options:[string,string][],set:(v:string)=>void)=>html`<select aria-label=${label} @change=${(e:Event)=>set((e.target as HTMLSelectElement).value)}>${options.map(([v,l])=>html`<option value=${v} ?selected=${(value??'')===v}>${l}</option>`)}</select>`;
-  const metres=(key:'width'|'height'|'overhang_depth'|'overhang_gap',label:string,placeholder:string)=>html`<input type="number" aria-label=${label} min="0" max="20" step="0.05" placeholder=${placeholder} .value=${m[key]===undefined?'':String(m[key])} @input=${(e:Event)=>{const v=(e.target as HTMLInputElement).value;this.setOpening(id,{[key]:v===''?undefined:Number(v)});}}>`;
-  const pick=(key:'cover_entity'|'auto_entity'|'override_entity',kind:string)=>{const all=this.discovery?.candidates[kind]??[],value=m[key]??'';
-   return this.selector(kind,[...new Set([...(value?[value]:[]),...all.map(c=>c.entity_id)])],value,'',next=>{if(typeof next==='string'){this.acknowledged=this.acknowledged.filter(a=>a!==warningId(kind,value));this.confirmed=false;this.setOpening(id,{...(m.shutter?{}:{shutter:'connected' as const}),[key]:next||undefined});}});};
-  const [w,h]=ordinarySize(m.kind),size=(n:number)=>String(n).replace('.',','),sig=driver?.signals;
-  const signal=(label:string,x:{name:string;on:boolean}|null|undefined,on:string,off:string)=>x?html`<li><b>${label}</b> · ${x.on?on:off}</li>`:nothing;
-  const known=(m.overhang_depth!=null?1:0)+(m.obstacle!=null?1:0)+(m.azimuth!=null?1:0);
+ /** One opening in rows: what tells whether the rain comes in, and nothing else (Frank, 30 December). Its size, glazing,
+  *  shutter, overhang and obstacle, said in 3.x, stay saved for the summer's advice and are asked nowhere until then. */
+ private openingRows(id:string){const m=this.draft!.openings[id]??defaultOpening(),label=t('Exposition');
+  const rows=[listRow({label:t('Abritée par une avancée ou un balcon'),sub:t('Pour savoir si la pluie peut entrer.'),value:toggle(t('Abritée par une avancée ou un balcon'),m.sheltered,on=>this.setOpening(id,{sheltered:on}))})];
+  if(!m.sheltered)return rows;
   // « Ma maison » 1.28 (home_sheet.placed): the bearing of the window's side when the sheet gives one, its side when the room has only one.
   const facades=this.sheetRoom(this.draft!.area_id)?.facades??[],side=m.exposure??(m.azimuth!=null?exposures[Math.round(m.azimuth/45)%8][0]:null),
-   onlySide=!side&&facades.length===1?facades[0]:undefined,facade=onlySide??facades.find(f=>f.side===side),sheetAngle=facade?.azimuth,
-   exposureSub=onlySide?t('Vide : {side} d’après « Ma maison ».',{side:t(exposures.find(([v])=>v===onlySide.side)?.[1]??onlySide.side)}):sheetAngle!=null?t('{n}° d’après « Ma maison ».',{n:sheetAngle}):side&&facades.length&&!facade?t('« Ma maison » ne compte pas ce côté pour cette pièce.'):undefined;
-  // « Votre maison » (HABITUDES-FOYER.md § 3 bis): the window takes the house's glazing and shutter until it sets its own.
-  const house=this.foyer(),houseShutter=house.volet??'none',houseGlazing=this.sheet().vitrage??house.vitrage??'double',shutter=m.shutter??houseShutter;
-  const like=(own:boolean,reset:()=>void)=>own?html`${t('Propre à cet ouvrant')} · <button type="button" class="nk-reset-s" @click=${reset}>${t('Comme la maison')}</button>`:t('Comme la maison');
-  return [listRow({label:t('Exposition'),sub:exposureSub,value:select(t('Exposition'),m.exposure??'',[['',t('Je ne sais pas')],...exposures.map(([v,l])=>[v,t(l)] as [string,string])],v=>this.setOpening(id,{exposure:v||null}))}),
-   listRow({label:t('Type'),value:select(t('Type'),m.kind,kinds.map(([v,l])=>[v,t(l)] as [string,string]),v=>this.setOpening(id,{kind:v}))}),
-   listRow({label:t('Taille'),sub:m.width!=null||m.height!=null?undefined:driver?.width!=null?t('Reprise de {name}.',{name:driver.name}):t('Vide : environ {w} × {h} m.',{w:size(w),h:size(h)}),
-    value:html`${metres('width',t('Largeur (m)'),size(driver?.width??w))}<span class="nk-unit">×</span>${metres('height',t('Hauteur (m)'),size(driver?.height??h))}<span class="nk-unit">m</span>`}),
-   listRow({label:t('Abritée par une avancée ou un balcon'),value:toggle(t('Abritée par une avancée ou un balcon'),m.sheltered,on=>this.setOpening(id,{sheltered:on}))}),
-   listRow({label:t('Vitrage'),sub:like(!!m.glazing&&m.glazing!==houseGlazing,()=>this.setOpening(id,{glazing:undefined})),value:segmented(t('Vitrage'),[['simple',t('Simple')],['double',t('Double')],['triple',t('Triple')]],m.glazing??houseGlazing,v=>this.setOpening(id,{glazing:v===houseGlazing?undefined:v}))}),
-   listRow({label:t('Volet'),sub:like(m.shutter!==undefined&&m.shutter!==houseShutter,()=>this.setOpening(id,{shutter:undefined,cover_entity:undefined,auto_entity:undefined,override_entity:undefined,shutter_habit:undefined})),
-    value:segmented(t('Volet'),[['none',t('Aucun')],['manual',t('À la main')],['connected',t('Motorisé')]],shutter,v=>this.setOpening(id,{shutter:v===houseShutter&&v!=='connected'?undefined:v,cover_entity:undefined,auto_entity:undefined,override_entity:undefined,shutter_habit:undefined}))}),
-   shutter==='connected'?listRow({label:driver?html`${t('Volet motorisé')} ${helpTip(t('Piloté par {name}',{name:driver.name}),html`<p>${t('Ces signaux sont lus tout seuls, rien à renseigner :')}</p><ul>${signal(t('Intégration'),sig?.enabled,t('activée'),t('désactivée : elle ne pilote rien'))}${signal(t('Pilotage automatique'),sig?.auto,t('activé'),t('coupé'))}${signal(t('Suivi du soleil'),sig?.tracking,t('activé'),t('coupé'))}${signal(t('Mode climat'),sig?.climate,t('activé'),t('coupé : il ne ferme pas contre la chaleur'))}${signal(t('Détection de la reprise à la main'),sig?.detection,t('activée'),t('coupée : un volet bougé à la main ne sera pas reconnu'))}</ul>`)}`:t('Volet motorisé'),
-    sub:driver?t('Piloté par {name} : aucun geste demandé.',{name:driver.name}):t('Sa position est lue dans Home Assistant.'),value:pick('cover_entity','covers')}):nothing,
-   moreRow(t('Pour aller plus loin'),t('{n} sur {total}',{n:known,total:3}),[
-    listRow({label:html`${t('Avancée au-dessus')} ${helpTip(t('Avancée au-dessus'),html`${overhangSketch()}<p>${t('Un débord de toit, un balcon de l’étage, une casquette en béton. A : du mur jusqu’au bord, à l’horizontale. B : du dessous de l’avancée jusqu’au haut de la fenêtre. À 10 cm près suffit.')}</p>`)}`,sub:t('A : du mur au bord. B : du dessous au haut de la fenêtre.'),
-     value:html`<span class="nk-unit">A</span>${metres('overhang_depth',t('Profondeur (m)'),'0,60')}<span class="nk-unit">B</span>${metres('overhang_gap',t('Écart (m)'),'0,30')}<span class="nk-unit">m</span>`}),
-    listRow({label:html`${t('Obstacle en face')} ${helpTip(t('Obstacle en face'),html`<p>${t('Une maison voisine, un mur, un grand arbre persistant qui cache le soleil bas. Un peu : le soleil d’hiver du matin et du soir. Beaucoup : tout le soleil d’hiver. Presque tout : aussi le soleil bas du printemps et de l’automne. Le soleil haut de l’été passe au-dessus.')}</p>`)}`,sub:t('Ce qui cache le soleil devant la fenêtre.'),
-     value:segmented(t('Obstacle en face'),[['',t('Aucun')],['low',t('Un peu')],['medium',t('Beaucoup')],['high',t('Presque tout')]],m.obstacle??'',v=>this.setOpening(id,{obstacle:v===''?undefined:v as OpeningMeta['obstacle']}))}),
-    sheetAngle!=null?listRow({label:t('Angle précis'),sub:t('Dit dans « Ma maison ».'),value:this.saidInSheet(sheetAngle+'°')}):listRow({label:t('Angle précis'),sub:t('Nord 0, est 90, sud 180, ouest 270.'),value:html`<input type="number" aria-label=${t('Angle précis')} min="0" max="359" step="1" .value=${m.azimuth!=null?String(m.azimuth):''} @input=${(e:Event)=>{const raw=(e.target as HTMLInputElement).value;this.setOpening(id,{azimuth:raw===''?null:Number(raw)});}}><span class="nk-unit">°</span>`}),
-    ...(m.shutter==='connected'&&!driver?[listRow({label:t('Interrupteur du pilotage automatique'),sub:t('Si une automatisation ouvre et ferme ce volet.'),value:pick('auto_entity','shutter_auto')}),listRow({label:t('Capteur « repris à la main »'),value:pick('override_entity','shutter_override')})]:[])])];}
+   only=!side&&facades.length===1?facades[0].side:undefined,name=(x:string)=>t(exposures.find(([v])=>v===x)?.[1]??x);
+  // Another side chosen: the exact angle of the old one no longer holds.
+  const set=(v:string)=>this.setOpening(id,{exposure:v||null,azimuth:undefined});
+  return [...rows,listRow({label,sub:only?t('Vide : {side} d’après « Ma maison ».',{side:name(only)}):t('Pour savoir si le vent pousse la pluie dessous.'),
+   value:html`<select aria-label=${label} @change=${(e:Event)=>set((e.target as HTMLSelectElement).value)}><option value="" ?selected=${!side}>${t('Je ne sais pas')}</option>${exposures.map(([v])=>html`<option value=${v} ?selected=${v===side}>${name(v)}</option>`)}</select>`})];}
  private go(stage:number){this.stage=stage;this.guideAt=null;if(this.workspaceKey)this.path(this.workspaceKey+'/'+(roomSections.find(x=>x.stage===stage)?.path??'recapitulatif'));this.error='';this.saved='';this.updateComplete.then(()=>{this.renderRoot.querySelector<HTMLElement>('h1')?.focus();});}
  /** What must be right before going on or saving; '' when it is. */
  private problem(all=false){const d=this.draft!;
@@ -516,9 +497,9 @@ export class ComfortSetup extends LitElement {
   const spaced=sheet?this.snapshot!.rooms.filter(r=>r.entry_id!==this.entryId&&this.sheetRoom(r.config.area_id)?.space===sheet.space):[];
   return html`${listSection(t('La pièce'),[listRow({label:t('Nom'),value:html`<input type="text" aria-label=${t('Nom')} maxlength="100" .value=${d.name} @input=${(e:Event)=>this.draft={...this.draft!,name:(e.target as HTMLInputElement).value}}>`}),
    listRow({label:t('Pièce Home Assistant'),sub:d.area_id?undefined:t('Rattachée, ses capteurs sont proposés en premier.'),value:html`<select aria-label=${t('Pièce Home Assistant')} @change=${(e:Event)=>this.changeArea((e.target as HTMLSelectElement).value)}><option value="" ?selected=${!d.area_id}>${t('Aucune (pièce libre)')}</option>${this.snapshot!.areas.filter(a=>!a.outdoor&&(!used.has(a.area_id)||a.area_id===d.area_id)).map(a=>html`<option value=${a.area_id} ?selected=${a.area_id===d.area_id}>${a.name}</option>`)}</select>`}),
-   d.area_id?listRow({label:t('Étage'),sub:t('Repris de Home Assistant.'),value:this.floorName()})
-    :listRow({label:t('Étage'),value:html`<select aria-label=${t('Étage')} @change=${(e:Event)=>this.draft={...this.draft!,floor_id:(e.target as HTMLSelectElement).value||null}}><option value="" ?selected=${!this.snapshot?.floors?.some(f=>f.floor_id===d.floor_id)}>${t('Non renseigné')}</option>${(this.snapshot?.floors??[]).map(f=>html`<option value=${f.floor_id} ?selected=${d.floor_id===f.floor_id}>${f.name}</option>`)}</select>`}),this.roomUse()])}
-  ${others.length||sheet?listSection(t('Même air'),[...(sheet?[listRow({label:t('Pièces ouvertes sur celle-ci'),sub:t('Dit dans « Ma maison ».'),value:this.saidInSheet(spaced.length?spaced.map(r=>r.title).join(', '):t('Aucune'))})]:[]),
+   d.area_id?listRow({label:t('Étage'),sub:t('Pour ranger vos pièces. Repris de Home Assistant.'),value:this.floorName()})
+    :listRow({label:t('Étage'),sub:t('Pour ranger vos pièces.'),value:html`<select aria-label=${t('Étage')} @change=${(e:Event)=>this.draft={...this.draft!,floor_id:(e.target as HTMLSelectElement).value||null}}><option value="" ?selected=${!this.snapshot?.floors?.some(f=>f.floor_id===d.floor_id)}>${t('Non renseigné')}</option>${(this.snapshot?.floors??[]).map(f=>html`<option value=${f.floor_id} ?selected=${d.floor_id===f.floor_id}>${f.name}</option>`)}</select>`}),this.roomUse()])}
+  ${others.length||sheet?listSection(t('Même air'),[...(sheet?[listRow({label:t('Pièces ouvertes sur celle-ci'),sub:t('Pour leur donner un seul et même conseil.'),value:this.saidInSheet(spaced.length?spaced.map(r=>r.title).join(', '):t('Aucune'))})]:[]),
    ...others.map(r=>listRow({label:r.title,sub:theirs(r)?t('Déclaré depuis cette pièce'):undefined,value:toggle(r.title,open.includes(r.entry_id)||theirs(r),on=>this.draft={...this.draft!,open_to:on?[...open,r.entry_id]:open.filter(x=>x!==r.entry_id)},theirs(r))}))],
    {help:html`<p>${t('Les pièces sans mur ni porte entre elles, comme un salon ouvert sur sa cuisine : leurs fenêtres comptent pour les deux, et le même air ne reçoit jamais deux gestes contraires.')}</p>`}):nothing}`;}
  private preferences(){const d=this.draft!;
@@ -533,15 +514,17 @@ export class ComfortSetup extends LitElement {
  /** « Équipements »: the VMC, the purifier, and what loads the air: a kitchen's fumes and a shower's steam are not advised alike. */
  private equipmentTab(){const d=this.draft!,mine=d.equipment??[],mode=d.ventilation_mode??'on_demand';
   const item=(key:string,label:string,sub:string)=>listRow({label,sub,value:toggle(label,mine.includes(key),on=>{this.draft={...this.draft!,equipment:on?[...mine,key]:mine.filter(x=>x!==key)};})});
+  // A hob, an oven or a hood say the same thing to the engine: smoke here is cooking.
+  const COOKING=['hob','oven','hood'],cooks=t('Coin cuisine : plaque, four ou hotte'),cooking=listRow({label:cooks,sub:t('Pour conseiller la hotte d’abord quand il y a de la fumée.'),
+   value:toggle(cooks,mine.some(x=>COOKING.includes(x)),on=>{const rest=mine.filter(x=>!COOKING.includes(x));this.draft={...this.draft!,equipment:on?[...rest,'hob']:rest};})});
   const running=listRow({label:t('Fonctionnement'),sub:mode==='continuous'?t('Une VMC classique : la petite vitesse ne s’arrête jamais, seul le turbo va et vient.'):t('Un extracteur : il tourne quand il aide, jamais la nuit.'),
    value:segmented(t('Fonctionnement'),[['continuous',t('En continu')],['on_demand',t('À la demande')]],mode,v=>{this.draft={...this.draft!,ventilation_mode:v};})});
   return html`${listSection(t('VMC'),[...this.sensorRows('ventilation'),...(d.sources.ventilation?[running,...this.sensorRows('ventilation_boost')]:[])])}
   ${listSection(t('Purificateur'),this.sensorRows('purifier'))}
-  ${listSection(t('Ce qui change l’air de la pièce'),[item('hob',t('Plaque de cuisson'),t('Ses fumées sont dites « cuisson ».')),item('oven',t('Four'),t('Ses fumées sont dites « cuisson ».')),
-   item('hood',t('Hotte'),t('Conseillée d’abord quand la cuisine fume.')),item('shower',t('Douche ou baignoire'),t('Sa buée lance la vitesse rapide de la VMC dans « VMC conseillée ».'))])}`;}
+  ${listSection(t('Ce qui change l’air de la pièce'),[cooking,item('shower',t('Douche ou baignoire'),t('Sa buée lance la vitesse rapide de la VMC dans « VMC conseillée ».'))])}`;}
  private summary(){const d=this.draft!,home=this.snapshot!.home;const name=(key:string,id?:string)=>id?this.discovery?.candidates[key]?.find(v=>v.entity_id===id)?.name??id:'';
   const metas=d.windows.map(id=>d.openings[id]??defaultOpening());const counts=new Map<string,number>();for(const m of metas)if(m.exposure)counts.set(m.exposure,(counts.get(m.exposure)??0)+1);
-  const expo=[...counts].map(([e,n])=>n+' '+t(exposures.find(x=>x[0]===e)![1]).toLowerCase()).join(', ');const unknown=metas.filter(m=>!m.exposure).length,sheltered=metas.filter(m=>m.sheltered).length;
+  const expo=[...counts].map(([e,n])=>n+' '+t(exposures.find(x=>x[0]===e)![1]).toLowerCase()).join(', ');const unknown=metas.filter(m=>m.sheltered&&!m.exposure&&m.azimuth==null).length,sheltered=metas.filter(m=>m.sheltered).length;
   const measures=[name('indoor_temperature',d.sources.indoor_temperature),name('indoor_humidity',d.sources.indoor_humidity)].filter(Boolean).join(' · ');
   return html`${frame(t('Récapitulatif'),html`<dl class="summary compact"><dt>${t(stages[0])}</dt><dd>${measures||'—'}</dd>
    <dt>${t(stages[1])}</dt><dd>${d.windows.length?html`${d.windows.length>1?t('{n} ouvrants',{n:d.windows.length}):t('{n} ouvrant',{n:d.windows.length})}${sheltered?' · '+(sheltered>1?t('{n} abrités',{n:sheltered}):t('{n} abrité',{n:sheltered})):''}${expo?' · '+expo:''}${unknown?' · '+t('{n} sans exposition',{n:unknown}):''}<details><summary>${t('Voir la liste')}</summary>${d.windows.map(id=>html`<div>${name('windows',id)}</div>`)}</details>`:t('Aucun')}</dd>
@@ -567,7 +550,7 @@ export class ComfortSetup extends LitElement {
    listRow({label:t('COV'),sub:t('Au pire « acceptable », quand l’indice dépasse nettement l’habitude de la pièce.')})],
    {help:html`<p>${t('Le niveau de la pièce est le pire des deux : la température ou l’air. Les limites sont les mêmes partout, il n’y a rien à régler.')}</p><p>${t('CO₂ : repères du HCSP. Particules fines : 15 µg/m³, la moyenne sur 24 h recommandée par l’OMS.')}</p>
    <p><a href=${thresholdSources.co2} target="_blank" rel="noopener noreferrer">HCSP</a> · <a href=${thresholdSources.pm25} target="_blank" rel="noopener noreferrer">OMS</a></p>`})}
-  ${this.selected('indoor_humidity').length?listSection(t('Repères'),[listRow({label,value:numberField({label,value:st.humidity_high,unit:'%',dflt:60,step:1,set:v=>this.draft={...this.draft!,settings:{...this.draft!.settings,humidity_high:v??60}}})})],
+  ${this.selected('indoor_humidity').length?listSection(t('Repères'),[listRow({label,sub:t('Pour « Humidité » et « VMC conseillée ».'),value:numberField({label,value:st.humidity_high,unit:'%',dflt:60,step:1,set:v=>this.draft={...this.draft!,settings:{...this.draft!.settings,humidity_high:v??60}}})})],
    {help:html`<p>${t('L’ADEME conseille 40 à 60 %. L’humidité compte peu : « acceptable » au pire, si elle reste deux heures au-dessus de 70 % ou sous 30 %.')}</p><p><a href=${thresholdSources.humidity} target="_blank" rel="noopener noreferrer">ADEME</a></p>`}):nothing}`;}
  private wizard(){const d=this.draft!,creating=!this.entryId,at=roomOrder.indexOf(this.stage);
   const tabs=creating?createSections:roomSections.filter(x=>x.stage!==7||this.lights().mode==='rooms');
@@ -587,7 +570,7 @@ export class ComfortSetup extends LitElement {
  // ---- The installation guide (guide.ts): the drafts of the settings, one question a screen, saved at the end ----
  /** The overview's way in: the house's guide, then one line per room, then a room to add. */
  private guideRows(){const rooms=this.snapshot?.rooms??[];
-  return listSection(t('Guide d’installation'),[listRow({name:t('Le guide de la maison'),label:t('Le guide de la maison'),sub:t('Le dehors, la maison, le sommeil, qui prévenir, la lumière : une question à la fois.'),go:()=>void this.openHouseGuide()}),
+  return listSection(t('Guide d’installation'),[listRow({name:t('Le guide de la maison'),label:t('Le guide de la maison'),sub:t('Le dehors, le sommeil, qui prévenir, la lumière : une question à la fois.'),go:()=>void this.openHouseGuide()}),
    ...rooms.map(r=>listRow({name:t('Le guide de « {name} »',{name:r.title}),label:t('Le guide de « {name} »',{name:r.title}),sub:t('Tous les réglages de la pièce, une question à la fois.'),go:()=>void this.openRoomGuide(r.entry_id)})),
    listRow({name:t('Ajouter une pièce avec le guide'),label:t('Ajouter une pièce avec le guide'),go:()=>{this.adding=true;this.addingGuide=true;this.path('pieces');}})],
    {help:html`<p>${t('Le guide passe par les réglages un par un, avec la raison de chacun. Rien n’est enregistré avant sa dernière étape. Les réglages restent là, inchangés.')}</p>`});}
@@ -622,7 +605,7 @@ export class ComfortSetup extends LitElement {
   return {...this.habitsContext(f),foyer:f,change:next=>{if(this.houseDraft)this.houseDraft={...this.houseDraft,foyer:next};}};}
  private guideState():GuideState{
   if(this.guideKind==='house'){const h=this.houseDraft!;
-   return {kind:'house',foyer:this.sheet().vitrage?{...h.foyer,vitrage:this.sheet().vitrage}:h.foyer,lights:h.lights,notify:h.notify,phones:!!this.snapshot?.home.notify_choices?.length,outside:!!this.weatherEntry||!!this.exteriorDraft?.outdoor_temperature,
+   return {kind:'house',foyer:h.foyer,lights:h.lights,notify:h.notify,phones:!!this.snapshot?.home.notify_choices?.length,outside:!!this.weatherEntry||!!this.exteriorDraft?.outdoor_temperature,
     lightsFound:Object.keys(this.hass?.states??{}).some(id=>id.startsWith('light.'))};}
   const l=this.lights(),id=this.entryId;
   return {kind:'room',room:this.draft!,candidates:this.discovery?.candidates??{},ownLight:l.mode==='rooms'&&!!id,lightSet:!!id&&!!l.rooms[id]};
@@ -642,8 +625,7 @@ export class ComfortSetup extends LitElement {
     intro:s.kind==='house'?t('Ce qui vaut pour toutes les pièces. Chaque pièce a ensuite son propre guide.'):this.entryId?'':t('Hestia-FB a déjà proposé ce qu’il a trouvé dans Home Assistant : vérifiez, corrigez, passez.')});
    // The house
    case 'outside':return html`${head()}${this.outdoorSection()}`;
-   case 'house':{const ctx=this.houseContext();return html`${head()}${houseSection({...ctx,uses:this.houseUses(ctx.foyer)})}`;}
-   case 'sleep':{const ctx=this.houseContext();return html`${head()}${sleepSection({foyer:ctx.foyer,busy:this.busy,change:ctx.change},ctx)}${listSection('',[weekdaysRow(ctx)])}`;}
+   case 'sleep':{const ctx=this.houseContext();return html`${head()}${sleepSection({foyer:ctx.foyer,busy:this.busy,change:ctx.change},ctx)}${listSection('',weekdaysRows(ctx))}`;}
    case 'notify':{const h=this.houseDraft!;return html`${head()}${notifySection({choices:this.snapshot?.home.notify_choices??[],targets:h.notify,busy:this.busy,change:notify=>{this.houseDraft={...this.houseDraft!,notify};}})}`;}
    case 'lights':{const l=this.houseDraft!.lights,set=(next:Lights)=>{this.houseDraft={...this.houseDraft!,lights:next};};
     return html`${head()}${listSection('',[listRow({label:t('Qui pilote la lumière'),value:segmented(t('Qui pilote la lumière'),[['home',t('Tout le logement')],['rooms',t('Pièce par pièce')]],l.mode,m=>set({...l,mode:m}),this.busy)})])}
@@ -656,7 +638,7 @@ export class ComfortSetup extends LitElement {
    case 'presence':return html`${head()}${listSection(t('Présence'),this.sensorRows('presence'))}`;
    case 'openings':return html`${head()}${this.openingsList()}`;
    case 'opening':{const id=screen.item!,c=this.discovery?.candidates.windows?.find(x=>x.entity_id===id);
-    return html`${head(c?.name??id,t('Où il donne, ce qu’il est, son volet. L’exposition dit quand le soleil arrive sur lui.'))}${listSection('',this.openingRows(id))}`;}
+    return html`${head(c?.name??id,t('Ce qui dit si la pluie peut entrer par là.'))}${listSection('',this.openingRows(id))}`;}
    case 'heating':return html`${head()}${this.heatingStage()}`;
    case 'equipment':return html`${head()}${this.equipmentTab()}`;
    case 'room':return html`${head()}${this.roomPlace()}`;
@@ -673,14 +655,13 @@ export class ComfortSetup extends LitElement {
    listRow({label:t('Ajouter un ouvrant'),sub:t('Le contact de la porte ou de la fenêtre.'),value:this.selector('windows',free,'','',v=>this.pick('windows',v))}),
    ...(d.windows.length?[]:[listRow({label:t('Pas de contact ici, c’est voulu'),sub:t('Hestia-FB ne le proposera plus.'),value:toggle(t('Pas de contact ici, c’est voulu'),d.windows_unmeasured===true,on=>this.draft={...this.draft!,windows_unmeasured:on})})])]);}
  /** The house's last screen: what it will be, in one list, then the sensors to confirm. */
- private houseRecap(){const h=this.houseDraft!,f={...FOYER_DEFAULTS,vitrage:'double' as const,...h.foyer},s=this.snapshot!,choices=s.home.notify_choices??[];
+ private houseRecap(){const h=this.houseDraft!,f={...FOYER_DEFAULTS,...h.foyer},s=this.snapshot!,choices=s.home.notify_choices??[];
   const place=this.weatherEntry?s.hestia_weather?.places.find(p=>p.entry_id===this.weatherEntry)?.title??'':'';
-  const glazing={simple:t('Simple vitrage'),double:t('Double vitrage'),triple:t('Triple vitrage')}[this.sheet().vitrage??f.vitrage],shutter={none:t('sans volets'),manual:t('volets à la main'),connected:t('volets motorisés')}[f.volet??'none'];
   const light=h.lights.mode==='rooms'?t('Pièce par pièce'):h.lights.home?String(this.hass?.states?.[h.lights.home.entity_id]?.attributes?.friendly_name??h.lights.home.entity_id):t('aucune');
   const row=(label:string,value:string)=>listRow({label,value});
   return html`<h2 class="hb-title">${t('Tout est prêt')}</h2><p class="muted">${t('Rien n’est enregistré avant le bouton ci-dessous. Tout se change ensuite dans Réglages et Extensions, ou en relançant ce guide.')}</p>
    ${listSection(t('Récapitulatif'),[row(t('Le dehors'),this.weatherEntry?t('Hestia Weather · {place}',{place}):exteriorSummary(this.exteriorDraft!)||t('Non renseigné')),
-    row(t('Votre maison'),`${glazing} · ${shutter}`),row(t('Le sommeil'),`${f.sommeil.debut} – ${f.sommeil.fin}`),
+    row(t('Le sommeil'),`${f.sommeil.debut} – ${f.sommeil.fin}`),
     row(t('Qui est prévenu'),h.notify.map(id=>choices.find(c=>c.id===id)?.name??id).join(', ')||t('Personne')),row(t('La lumière du conseil'),light)])}
    ${this.confirmBlock()}<p class="notice">${t('Ensuite, chaque pièce a son guide, sur la vue d’ensemble.')}</p>`;}
  /** The house's guide saved: the outside first (it may ask to confirm a sensor), then the household, who is told, the lights;
@@ -714,9 +695,9 @@ export class ComfortSetup extends LitElement {
   return [...new Set([...Object.keys(sources),...Object.keys(now)])].filter(k=>JSON.stringify(sources[k])!==JSON.stringify(now[k])).length+((weather??null)!==(this.weatherEntry??null)?1:0);}
  /** « Extensions » (CAHIER-HUB.md § 5.4): where the outside comes from, in one choice, then the integrations Confort reads. */
  private exterior(){const h=this.health,ext=h?.extensions??[];if(this.extKey)return this.extensionPage(ext.find(x=>x.key===this.extKey));
-  const row=(x:Extension)=>{const off=x.state==='off',missing=x.state==='missing';
-   return listRow({label:x.beta?html`${x.name} <span class="nk-pill">${t('bêta')}</span>`:x.name,name:x.name,control:true,sub:missing?t('Pas installée'):off?t('Pas utilisée'):x.rooms.length?x.rooms.slice(0,3).join(', ')+(x.rooms.length>3?'…':''):x.state==='found'?t('Trouvée, pas encore liée'):x.use,
-    value:missing?undefined:toggle(t('Utiliser {name}',{name:x.name}),!off,on=>void this.useExtension(x.key,on),this.busy),go:()=>this.path('extensions/'+x.key)});};
+  const row=(x:Extension)=>{const off=x.state==='off',missing=x.state==='missing',later=LATER.includes(x.key);
+   return listRow({label:x.beta?html`${x.name} <span class="nk-pill">${t('bêta')}</span>`:x.name,name:x.name,control:true,sub:missing?t('Pas installée'):later?t('Pas encore utilisée : pour les conseils de l’été'):off?t('Pas utilisée'):x.rooms.length?x.rooms.slice(0,3).join(', ')+(x.rooms.length>3?'…':''):x.state==='found'?t('Trouvée, pas encore liée'):x.use,
+    value:missing||later?undefined:toggle(t('Utiliser {name}',{name:x.name}),!off,on=>void this.useExtension(x.key,on),this.busy),go:()=>this.path('extensions/'+x.key)});};
   return html`${pageHead({title:t('Extensions'),subtitle:t('D’où vient le dehors, et les intégrations que Confort lit.')})}
   ${this.outdoorSection()}
   ${h?themes.map(([label,keys])=>{const items=ext.filter(x=>!x.official&&(keys.length?keys.includes(x.key):!themes.some(([,k])=>k.includes(x.key))));return items.length?listSection(t(label),items.map(row)):nothing;}):html`<p class="muted" role="status">${t('Recherche des extensions…')}</p>`}
@@ -731,7 +712,7 @@ export class ComfortSetup extends LitElement {
   if(weather&&(nw?.places.length??0)>1)rows.push(listRow({label:t('Lieu Hestia Weather'),value:html`<select aria-label=${t('Lieu Hestia Weather')} @change=${(e:Event)=>void this.useWeather((e.target as HTMLSelectElement).value)}>${nw!.places.map(p=>html`<option value=${p.entry_id} ?selected=${p.entry_id===this.weatherEntry}>${p.title}</option>`)}</select>`}));
   if(!weather){
    for(const key of outdoorGroups.flatMap(([,k])=>k)){const id=this.selected(key)[0]??'',c=all(key).find(x=>x.entity_id===id),ids=all(key).map(x=>x.entity_id);if(!ids.length&&!id)continue;
-    rows.push(listRow({label:t(labels[key]),sub:c?measurement(c):undefined,value:this.selector(key,ids,id,'',v=>{if(v===''||v==null){if(id)this.clear(key,id);}else this.pick(key,v);})}));}
+    rows.push(listRow({label:t(labels[key]),sub:c?html`${measurement(c)}${uses[key]?html` · ${uses[key]}`:nothing}`:cap(uses[key]),value:this.selector(key,ids,id,'',v=>{if(v===''||v==null){if(id)this.clear(key,id);}else this.pick(key,v);})}));}
    const air=this.discovery?.candidates.pollution??[],current=airSource(spec),choices=airChoices(s,air,current).filter(c=>c.available);
    rows.push(listRow({label:t('Air du dehors'),sub:t('Une précaution régionale du jour, pas une mesure à vos fenêtres.'),value:segmented(t('Air du dehors'),choices.map(c=>[c.value,c.label] as [string,string]),current,v=>{if(v===current)return;if(v==='none'){this.clear('pollution');return;}const first=air.find(c=>c.adapter===(v==='atmo'?'atmo_daily':'hestia_index'));if(first)this.choose('pollution',first);},this.busy)}));
    if(spec&&current!=='other'){const zones=air.filter(c=>c.adapter===spec.adapter);if(zones.length>1)rows.push(listRow({label:current==='atmo'?t('Zone Atmo France'):t('Lieu Hestia Weather'),value:this.selector('pollution',[...new Set([...(spec.entity_id?[spec.entity_id]:[]),...zones.map(z=>z.entity_id)])],spec.entity_id??'','',v=>{if(typeof v==='string'&&v)this.pick('pollution',v);})}));}}
@@ -741,8 +722,8 @@ export class ComfortSetup extends LitElement {
  /** One extension's page, on the model of Hestia Chauffage's (Frank, 30 Dec. 2026): the extension itself, whether it is
   *  used here and its version, why Confort uses it, what it reads there, where it serves, what Confort never does with it,
   *  what happens without it, and its links. The texts are in extensions-info.ts; the version comes from Home Assistant. */
- private extensionPage(x?:Extension){if(!x)return html`<p class="muted" role="status">${t('Chargement…')}</p>`;const off=x.state==='off',missing=x.state==='missing',info=EXT_INFO[x.key];
-  const step=x.key==='versatile_thermostat'?'chauffage':['adaptive_cover_pro','cover_automatic','cover_extender'].includes(x.key)?'ouvertures':'',first=this.snapshot?.rooms[0];
+ private extensionPage(x?:Extension){if(!x)return html`<p class="muted" role="status">${t('Chargement…')}</p>`;const later=LATER.includes(x.key),off=!later&&x.state==='off',missing=x.state==='missing',info=EXT_INFO[x.key];
+  const step=x.key==='versatile_thermostat'?'chauffage':'',first=this.snapshot?.rooms[0];
   if(!missing&&!(x.key in this.versions)){this.versions={...this.versions,[x.key]:null};
    this.hass?.callWS<{version?:string}>({type:'manifest/get',integration:x.key}).then(m=>{this.versions={...this.versions,[x.key]:m?.version??null};}).catch(()=>{});}
   const version=this.versions[x.key];
@@ -757,24 +738,26 @@ export class ComfortSetup extends LitElement {
    ...(info?.depot?[html`<a class="ext-btn" href=${`https://github.com/${info.depot}/issues`} target="_blank" rel="noreferrer">${t('Signaler un problème')}</a>`]:[])];
   return html`${pageHead({back:{label:t('Extensions'),onClick:()=>this.path('extensions')},title:x.name,subtitle:info?(info.auteur?t('{summary} Par {author}.',{summary:t(info.resume),author:info.auteur}):t(info.resume)):x.use})}
   ${listSection('',[...(x.beta?[listRow({label:html`<span class="nk-pill">${t('bêta')}</span>`,sub:t('Lecture nouvelle : vos retours sur GitHub la font progresser.')})]:[]),missing?listRow({label:t('Pas installée dans Home Assistant'),sub:x.key==='wled'?undefined:t('Elle s’installe par HACS. Confort la trouve ensuite seul.'),value:install})
+   :later?listRow({label:t('Pas encore utilisée'),sub:t('Elle servira aux conseils de chaleur de l’été. Rien à régler d’ici là.')})
    :listRow({label:t('Utiliser dans Confort'),sub:off?t('Confort l’ignore, sans rien désinstaller.'):undefined,value:toggle(t('Utiliser dans Confort'),!off,on=>void this.useExtension(x.key,on),this.busy)})])}
   ${info?box(t('L’extension'),info.extension):nothing}
   ${!missing?listSection(t('Chez vous'),[listRow({label:version?t('Installée, version {v}',{v:version}):t('Installée'),
     sub:off?t('Coupée dans Confort.'):x.state==='linked'?t('Confort la lit.'):x.text,value:x.state==='linked'?html`<span class="ext-ok">${t('✓ lue')}</span>`:undefined})]):nothing}
   ${info?box(missing?t('Pourquoi l’installer pour Confort'):t('Pourquoi Confort s’en sert'),info.pourquoi):listSection(t('Pourquoi Confort s’en sert'),[listRow({label:x.use})])}
-  ${info?listSection(t('Ce que Confort lit'),info.lit.map(([what,why])=>listRow({label:html`<b>${t(what)}</b>`,sub:t(why)}))):nothing}
-  ${!missing&&!off?listSection(t('Où elle sert'),x.rooms.length?x.rooms.map(n=>listRow({label:n})):x.state==='linked'?[listRow({label:t('Tout le logement'),value:x.text})]:[listRow({label:t('Nulle part pour l’instant.'),value:step&&first?html`<button type="button" class="nk-reset-s" @click=${()=>void this.openRoom(first.entry_id,step)}>${t('Lier dans une pièce')}</button>`:x.key==='wled'?html`<button type="button" class="nk-reset-s" @click=${()=>this.goSettings()}>${t('Régler')}</button>`:undefined})]):nothing}
+  ${info?listSection(later?t('Ce que Confort lira'):t('Ce que Confort lit'),info.lit.map(([what,why])=>listRow({label:html`<b>${t(what)}</b>`,sub:t(why)}))):nothing}
+  ${!missing&&!off&&!later?listSection(t('Où elle sert'),x.rooms.length?x.rooms.map(n=>listRow({label:n})):x.state==='linked'?[listRow({label:t('Tout le logement'),value:x.text})]:[listRow({label:t('Nulle part pour l’instant.'),value:step&&first?html`<button type="button" class="nk-reset-s" @click=${()=>void this.openRoom(first.entry_id,step)}>${t('Lier dans une pièce')}</button>`:x.key==='wled'?html`<button type="button" class="nk-reset-s" @click=${()=>this.goSettings()}>${t('Régler')}</button>`:undefined})]):nothing}
   ${info?listSection(t('Ce que Confort ne fait jamais'),[listRow({label:html`<b>${t(info.jamais[0])}</b>`,sub:t(info.jamais[1])}),
     ...(info.astuce?[listRow({label:html`<b>${t('Astuce')}</b>`,sub:t(info.astuce)})]:[])]):nothing}
   ${x.without?listSection(t('Sans elle'),[listRow({label:x.without})]):nothing}
   ${links.length?html`<section class="nk-lsec"><div class="nk-lsec-h"><h2>${t('Liens')}</h2></div><div class="nk-list"><div class="ext-links">${links}</div></div></section>`:nothing}`;}
  /** Réglages généraux: the rooms to change or add, and how to show their cards; nothing here waits for a save. */
  private settingsPage(){if(this.lightPage)return this.lightScreen();
+  const absence=absenceRows(this.habitsContext());
   return html`${pageHead({title:t('Réglages'),subtitle:t('Ce qui vaut pour toute la maison.'),actions:[{label:t('Le guide de la maison'),onClick:()=>void this.openHouseGuide(),disabled:this.busy}]})}
   ${notifySection({choices:this.snapshot?.home.notify_choices??[],targets:this.snapshot?.home.notify??[],busy:this.busy,change:next=>void this.saveNotify(next)})}
   ${sleepSection({foyer:this.foyer(),busy:this.busy,change:next=>void this.saveFoyer(next)},this.habitsContext())}
-  ${listSection(t('Absence'),[weekdaysRow(this.habitsContext())])}
-  ${houseSection({...this.habitsContext(),uses:this.houseUses()})}
+  ${absence.length?listSection(t('Absence'),absence):nothing}
+  ${this.readInSheet()}
   ${this.lightsCard()}
   ${this.errorBlock()}`;}
  /** « À propos » (socle 1.22): Confort's versions, its advice engine's, how to add a card, the project's links. */
@@ -790,6 +773,18 @@ export class ComfortSetup extends LitElement {
  private sheetRoom(area_id:string|null|undefined){return area_id?this.snapshot?.home.sheet_rooms?.[area_id]:undefined;}
  /** A value said in « Ma maison », with the way there. */
  private saidInSheet(text:string){return html`<span class="hb-sheet">${text} · <button type="button" class="nk-reset-s" @click=${()=>this.openSheet()}>${t('Ma maison')}</button></span>`;}
+ /** Réglages › « Lu dans « Ma maison » »: everything Confort takes from the common sheet, its value and what it is for, and
+  *  nothing it does not use (Frank, 30 December). Shown here, changed there. */
+ private readInSheet(){const ctx=this.habitsContext(),mine=(this.snapshot?.rooms??[]).map(r=>({title:r.title,sheet:this.sheetRoom(r.config.area_id)})).filter(r=>r.sheet);
+  const unheated=mine.filter(r=>!r.sheet!.heated).map(r=>r.title),sided=mine.filter(r=>r.sheet!.facades?.length).length,none=t('Pas encore dit');
+  const spaces=new Map<string,string[]>();for(const r of mine)spaces.set(r.sheet!.space,[...(spaces.get(r.sheet!.space)??[]),r.title]);
+  const open=[...spaces.values()].filter(x=>x.length>1).map(x=>x.join(' + '));
+  return listSection(t('Lu dans « Ma maison »'),[
+   listRow({label:t('En semaine, dans la journée'),sub:ctx.absences?t('Pas utile chez vous : {name} dit déjà quand la maison est vide.',{name:ctx.absences}):t('Pour ne prévenir personne quand la maison est vide.'),value:html`<span class="hb-sheet">${occupationText(ctx)}</span>`}),
+   listRow({label:t('Pièces chauffées'),sub:t('Pour ne pas juger la température d’une pièce sans chauffage.'),value:html`<span class="hb-sheet">${!mine.length?none:unheated.length===mine.length?t('Aucune'):unheated.length?t('Toutes sauf {names}',{names:unheated.join(', ')}):t('Toutes')}</span>`}),
+   listRow({label:t('Pièces ouvertes l’une sur l’autre'),sub:t('Pour leur donner un seul et même conseil.'),value:html`<span class="hb-sheet">${!mine.length?none:open.length?open.join(', '):t('Aucune')}</span>`}),
+   listRow({label:t('Côté des fenêtres'),sub:t('Pour savoir si le vent pousse la pluie dans une fenêtre abritée.'),value:html`<span class="hb-sheet">${sided?t('Dit pour {n} pièces sur {total}',{n:sided,total:mine.length}):none}</span>`}),
+   listRow({label:t('Tout le reste'),sub:t('Époque, DPE, vitrage, murs, ventilation, habitants… Confort ne s’en sert pas encore.'),value:html`<button type="button" class="nk-reset-s" @click=${()=>this.openSheet()}>${t('Ouvrir « Ma maison »')}</button>`})]);}
  /** The hub's page « Ma maison », beside Confort's tab. */
  private openSheet(){const base=(this.route?.prefix??'/hestia/confort').replace(/\/[^/]*$/,'');history.pushState(null,'',base+'/maison');window.dispatchEvent(new CustomEvent('location-changed'));}
  private async saveFoyer(foyer:Foyer){this.busy=true;this.error='';

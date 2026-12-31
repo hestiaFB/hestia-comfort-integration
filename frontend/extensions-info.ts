@@ -25,9 +25,8 @@ export type ExtInfo={
  astuce?:string;
 };
 
-const COVERS_WHY=[fr('Confort rattache chaque volet qu’elle pilote à la fenêtre de sa pièce, et sait ainsi si le volet est fermé parce que le soleil tape, parce que vous l’avez repris à la main, ou parce qu’elle est en pause.'),
- fr('Aujourd’hui, Confort ne fait que les reconnaître et les montrer ici, pièce par pièce. Ils serviront aux <b>conseils de chaleur</b> de l’été : ne pas conseiller « fermez le volet » quand elle s’en charge déjà, et dire quand le soleil chauffe la pièce malgré elle.')];
-const COVERS_NEVER:[string,string]=[fr('Aucun volet commandé'),fr('Confort ne bouge aucun volet et ne change aucun de ses réglages. Il lit seulement ses entités, reconnues par leur intégration, jamais par leur nom.')];
+const COVERS_WHY=[fr('Confort ne s’en sert pas encore. Elle servira aux <b>conseils de chaleur</b> de l’été : ne pas conseiller « fermez le volet » quand elle s’en charge déjà, et dire quand le soleil chauffe la pièce malgré elle.')];
+const COVERS_NEVER:[string,string]=[fr('Aucun volet commandé'),fr('Confort ne bouge aucun volet et ne change aucun de ses réglages. Il lira seulement ses entités, reconnues par leur intégration, jamais par leur nom.')];
 const ALARM_READS:[string,string][]=[
  [fr('Absence ou vacances'),fr('Maison vide : aucune notification, et « Personne » à côté d’une pièce qui n’est pas confortable. Le niveau, lui, ne change jamais.')],
  [fr('Nuit'),fr('Vous dormez : aucune notification pour l’air, seulement ce qui ne peut pas attendre.')],

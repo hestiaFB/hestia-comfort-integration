@@ -81,13 +81,12 @@ class Diagnostics(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await config.set_extension("versatile_thermostat", True))["home"]["disabled"], ["adaptive_cover_pro"])
         with self.assertRaises(ValueError):
             await config.set_extension("scheduler", False)
-        # Turned off, the room reads neither the thermostat's setpoints nor the covers' driver.
+        # Turned off, the room no longer reads the thermostat.
         from custom_components.hestia_comfort.coordinator import ComfortCoordinator
         room = SimpleNamespace(home_configuration=config, hass=self.hass, sources={"heating": "climate.vt"}, config={"openings": {}}, logger=None)
         room._uses = lambda key: ComfortCoordinator._uses(room, key)
         self.assertFalse(room._uses("adaptive_cover_pro"))
         self.assertTrue(room._uses("versatile_thermostat"))
-        self.assertEqual(ComfortCoordinator._drivers(room), {})
 
     async def test_coordinates_are_removed(self):
         from custom_components.hestia_comfort.diagnostics import TO_REDACT

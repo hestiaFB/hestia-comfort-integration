@@ -7,6 +7,7 @@ from homeassistant.helpers import entity_registry as er
 from ..engine import people
 from ..engine.household import empty_day
 from ..foyer import household
+from ..home_sheet import empty_hours
 from ..names import shown_name
 
 
@@ -80,8 +81,8 @@ class PresenceMixin:
 
     def home_empty(self, local):
         """Nobody at home: the alarm armed for an absence, else every person away; only when neither says anything, the
-        weekday hours the person gave (« Souvent vide »). Unknown is not empty."""
+        weekday hours, when « Ma maison » says the home is empty by day. Unknown is not empty."""
         if self.someone_seen():
             return False
         said = people.occupied(self._alarm(), someone_home(self.hass))
-        return empty_day(household(self.home_configuration), local) if said is None else not said
+        return empty_day(empty_hours(self.hass, household(self.home_configuration)), local) if said is None else not said

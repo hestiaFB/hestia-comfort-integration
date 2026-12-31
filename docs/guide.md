@@ -80,8 +80,8 @@ Le menu de l’onglet **Confort** :
 
 - **Vue d’ensemble** : ce qui reste à régler, vos pièces, le guide d’installation.
 - **Pièces** : ouvrir une pièce, en ajouter une.
-- **Réglages** : ce qui vaut pour toute la maison. Qui est prévenu, le sommeil, l’absence, votre maison, la lumière.
-- **Extensions** : Hestia Weather, Versatile Thermostat, Alarmo, Aegis for Ajax, WLED, Adaptive Cover Pro. Chacune dit à quoi elle sert et a un interrupteur.
+- **Réglages** : ce qui vaut pour toute la maison. Qui est prévenu, le sommeil, l’absence, la lumière. L’encart **Lu dans « Ma maison »** montre ce que Confort prend dans cette page commune à toutes les briques, et à quoi il s’en sert.
+- **Extensions** : Hestia Weather, Versatile Thermostat, Alarmo, Aegis for Ajax, WLED… Chacune dit à quoi elle sert et a un interrupteur. Celles des volets attendent les conseils de l’été.
 - **Bilan** : la note de confort sur douze mois ([plus bas](#le-bilan-du-logement)).
 
 ### Hestia-FB part de vos pièces Home Assistant
@@ -126,8 +126,8 @@ Les limites du niveau sont écrites en dessous. Elles sont les mêmes partout ([
 Pour chaque fenêtre ou porte qui donne dehors :
 
 - son **contact** : c’est lui qui permet de prévenir sous la pluie et de dire quand refermer ;
-- son **exposition** et si elle est **abritée** : la pluie n’atteint pas une fenêtre abritée, ni à l’opposé du vent ;
-- sa taille, son vitrage et son volet : facultatifs, pour les conseils de chaleur d’une prochaine version.
+- si elle est **abritée** par une avancée ou un balcon : la pluie n’y entre que si le vent la pousse ;
+- son **exposition**, demandée seulement pour une fenêtre abritée : elle dit si ce vent arrive de face.
 
 Pas de contact dans une pièce ? Avec un capteur de CO₂, Confort voit l’aération à la baisse du CO₂.
 
@@ -141,7 +141,7 @@ Le **thermostat** ou la vanne dit si le chauffage tourne. Un thermostat qui ne l
 
 - **VMC** : son fonctionnement, en continu ou à la demande ([la VMC](#la-vmc)).
 - **Purificateur** : la carte propose de l’allumer s’il y a de la fumée.
-- **Hotte, plaque ou four** : dans une cuisine, la carte dit « Mettez la hotte » avant d’ouvrir.
+- **Coin cuisine** (plaque, four ou hotte) : la carte dit « Mettez la hotte » avant d’ouvrir.
 - **Douche** : elle lance le turbo de la VMC.
 
 ### La pièce
@@ -162,7 +162,7 @@ Confort écrit rarement :
 
 Et il se retient :
 
-- rien quand la maison est vide (l’alarme armée en totale, sinon tous les téléphones partis, sinon les heures « Souvent vide ») ;
+- rien quand la maison est vide (l’alarme armée en totale, sinon tous les téléphones partis, sinon les heures de la semaine si « Ma maison » dit « Vide en journée ») ;
 - rien pour l’air d’une chambre qui dort ;
 - une fenêtre ouverte est dite deux fois au plus ;
 - un problème qui revient trois jours sur quatorze à la même heure reste sur la carte, et n’est notifié que s’il est pire que d’habitude.

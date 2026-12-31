@@ -43,13 +43,14 @@ class HomeSheetTests(unittest.IsolatedAsyncioTestCase):
         self.room("Séjour", self.living, {"surface": 34, "height": 2.6, "outside": ["S"], "uses": "living"})
         self.room("Chambre", self.bedroom, {"surface": 12})
         await socle.async_set_room(self.hass, self.bedroom, {"surface": 14})
-        await home_sheet.async_follow(self.hass, {"vitrage": "double", "murs": "heavy"})
+        await home_sheet.async_follow(self.hass, {"vitrage": "double", "murs": "heavy", "journee_vide": {"de": "09:00", "a": "17:00"}})
         home = await socle.async_home(self.hass)
         rooms = {r["name"]: r for r in home["rooms"]}
         self.assertEqual((rooms["Séjour"]["surface"], rooms["Séjour"]["height"], rooms["Séjour"]["sides"]), (34, 2.6, []))
         self.assertEqual(rooms["Séjour"]["from"], "hestia_comfort")
         self.assertEqual(rooms["Chambre"]["surface"], 14)  # the person's answer stays
-        self.assertEqual(home["house"], {"vitrage": "double", "murs": "lourds"})
+        self.assertEqual(home["house"], {"vitrage": "double", "murs": "lourds", "occupation": "vide_journee"})
+        self.assertEqual(home_sheet.sheet_house(self.hass).get("occupation"), "vide_journee")
 
     async def test_the_sheet_leads_afterwards(self):
         entry = self.room("Chambre", self.bedroom, {"surface": 12, "uses": "bedroom"})

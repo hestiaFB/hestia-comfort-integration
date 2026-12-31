@@ -49,6 +49,8 @@ SPACES_MENDED = "sheet_spaces_mended"
 # Set once Confort's exact window angles went to the sheet (socle 1.28).
 SIDES_GIVEN = "sheet_sides_given"
 DEFAULT_HEIGHT = 2.5
+# The hours a home « vide en journée » is empty, until the person says its own.
+EMPTY_HOURS = {"de": "08:30", "a": "17:30"}
 # The sheet's answers to Confort's insulation (engine/feel.py): the energy label first, else the year built, one step
 # better with insulation work on the roof or the walls.
 LABEL_INSULATION = {"A": "bien", "B": "bien", "C": "bien", "D": "moyenne", "E": "moyenne", "F": "peu", "G": "peu"}
@@ -57,7 +59,8 @@ BETTER = {"peu": "moyenne", "moyenne": "bien", "bien": "bien"}
 
 
 def from_sheet(house: dict) -> dict:
-    """What the sheet's house answers of Confort's « Votre maison »: {vitrage, murs, isolation}, only what it knows."""
+    """What the sheet's house answers of what Confort keeps: {vitrage, murs, isolation, occupation…}, only what it knows.
+    The 4.0 engine reads the occupation only; the others wait for the summer's advice and are shown nowhere."""
     out = {}
     if house.get("vitrage") in ("simple", "double", "triple"):
         out["vitrage"] = house["vitrage"]
@@ -74,7 +77,18 @@ def from_sheet(house: dict) -> dict:
         out["ventilation"] = house["ventilation"]
     if isinstance(house.get("habitants"), int) and house["habitants"] > 0:
         out["habitants"] = house["habitants"]
+    if house.get("occupation") in ("vide_journee", "teletravail", "toujours"):
+        out["occupation"] = house["occupation"]
     return out
+
+
+def empty_hours(hass, foyer: dict | None) -> dict | None:
+    """The weekday hours the home is empty, {de, a}, or None: the sheet says whether it is (« En semaine, la maison
+    est… »), Confort only keeps the hours. A sheet that does not say leaves Confort's own answer of before."""
+    hours, said = (foyer or {}).get("journee_vide"), sheet_house(hass).get("occupation")
+    if said is None:
+        return hours
+    return (hours or dict(EMPTY_HOURS)) if said == "vide_journee" else None
 
 
 def sheet_house(hass) -> dict:
@@ -220,7 +234,8 @@ async def async_follow(hass, foyer, configuration=None):
         return
     hass.data[FOLLOWING] = True
     try:
-        house = {"vitrage": foyer.get("vitrage"), "murs": WALLS.get(foyer.get("murs"))}
+        house = {"vitrage": foyer.get("vitrage"), "murs": WALLS.get(foyer.get("murs")),
+                 "occupation": "vide_journee" if foyer.get("journee_vide") else None}
         rooms = {config["area_id"]: room_values(config) for _, config in linked_rooms(hass)}
         await socle.async_seed_home(hass, DOMAIN, house=house, rooms=rooms)
         if configuration is not None and not configuration.home.get(GIVEN):
