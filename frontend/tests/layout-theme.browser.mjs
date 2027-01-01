@@ -36,6 +36,11 @@ try{for(const engine of [chromium,firefox]){const browser=await engine.launch();
  await page.reload();await shell.getByLabel('Apparence',{exact:true}).waitFor();assert.equal(await shell.getByLabel('Apparence',{exact:true}).inputValue(),'ha');checks++;
  await page.evaluate(()=>{document.body.style.setProperty('--primary-background-color','#263746');document.body.style.setProperty('--ha-font-family-body','serif');});
  await nav(page,'Confort','Vue d’ensemble');const panel=page.locator('hestia-comfort-setup');await panel.getByRole('heading',{name:'Confort',exact:true}).waitFor();assert.equal(await panel.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(38, 55, 70)');assert.equal(await panel.evaluate(e=>getComputedStyle(e).fontFamily),'serif');checks+=2;await height(page);
+ // A theme may make cards see-through (Frosted Glass): what floats above the page keeps the theme's solid card color.
+ await page.evaluate(()=>{document.body.style.setProperty('--card-background-color','#34495a');document.body.style.setProperty('--ha-card-background','transparent');});
+ const floats=await panel.evaluate(e=>{const bg=x=>getComputedStyle(x).backgroundColor,root=e.shadowRoot,help=document.createElement('hestia-hub-help-v1'),bar=document.createElement('div'),list=document.createElement('div');bar.className='nk-savebar';list.className='nk-list';root.append(help,bar,list);return help.updateComplete.then(()=>{const out={help:bg(help.shadowRoot.querySelector('[popover]')),bar:bg(bar),list:bg(list)};help.remove();bar.remove();list.remove();return out;});});
+ assert.equal(floats.help,'rgb(52, 73, 90)');assert.equal(floats.bar,'rgb(52, 73, 90)');assert.equal(floats.list,'rgba(0, 0, 0, 0)');checks++;
+ await page.evaluate(()=>document.body.style.removeProperty('--ha-card-background'));
  await nav(page,'Confort','Pièces');await panel.getByRole('button',{name:'Salon',exact:true}).first().click();await panel.getByRole('heading',{name:'Salon',exact:true}).waitFor();
  // The tabs line up with the lists under them (CAHIER-HUB.md § 5.3).
  const rect=await panel.evaluate(e=>({tabs:e.shadowRoot.querySelector('.nk-tabs').getBoundingClientRect().width,list:e.shadowRoot.querySelector('.nk-list').getBoundingClientRect().width}));assert.ok(Math.abs(rect.tabs-rect.list)<2,JSON.stringify(rect));checks++;
